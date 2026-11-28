@@ -952,6 +952,10 @@ class AppLocalizationsNl extends AppLocalizations {
   String get symptomFever => 'Fever present';
 
   @override
+  String get symptomNewOrDifferent =>
+      'Nieuw of anders dan uw andere moedervlekken';
+
+  @override
   String get symptomNonHealing => 'Non-healing sore (4+ weeks)';
 
   @override

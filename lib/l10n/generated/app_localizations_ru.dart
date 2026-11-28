@@ -943,6 +943,10 @@ class AppLocalizationsRu extends AppLocalizations {
   String get symptomFever => 'Есть температура';
 
   @override
+  String get symptomNewOrDifferent =>
+      'Новое образование или отличается от других родинок';
+
+  @override
   String get symptomNonHealing => 'Незаживающая рана (4+ нед.)';
 
   @override

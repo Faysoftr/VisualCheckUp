@@ -367,12 +367,36 @@ class _DoctorCard extends StatelessWidget {
                               ),
                             ),
                           ),
-                          if (doctor.isVerified) ...[
+                          if (doctor.isVerified && !doctor.isSampleDoctor) ...[
                             const SizedBox(width: 5),
                             const Icon(
                               Icons.verified_rounded,
                               size: 17,
                               color: Color(0xFF0284C7),
+                            ),
+                          ],
+                          if (doctor.isSampleDoctor) ...[
+                            const SizedBox(width: 5),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFFFF7ED),
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(
+                                  color: const Color(0xFFF59E0B),
+                                ),
+                              ),
+                              child: const Text(
+                                'ORNEK PROFIL',
+                                style: TextStyle(
+                                  fontSize: 9,
+                                  fontWeight: FontWeight.w800,
+                                  color: Color(0xFFB45309),
+                                ),
+                              ),
                             ),
                           ],
                         ],

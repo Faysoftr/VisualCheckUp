@@ -170,6 +170,8 @@ extension SkinSymptomFlagL10n on SkinSymptomFlag {
         return l10n.symptomSpreading;
       case SkinSymptomFlag.fever:
         return l10n.symptomFever;
+      case SkinSymptomFlag.newOrDifferentFromOthers:
+        return l10n.symptomNewOrDifferent;
       case SkinSymptomFlag.nonHealingSore:
         return l10n.symptomNonHealing;
       case SkinSymptomFlag.over6mmOrIrregular:
@@ -340,8 +342,7 @@ extension FollowUpTrackStatusL10n on FollowUpTrackStatus {
   String? localizedLatestValueSummary(AppLocalizations l10n) {
     if (latestBp != null) {
       final bp = latestBp!;
-      final pulseText =
-          bp.pulse != null ? l10n.vitalsLastPulse(bp.pulse!) : '';
+      final pulseText = bp.pulse != null ? l10n.vitalsLastPulse(bp.pulse!) : '';
       return l10n.latestSummaryPrefix(
         '${bp.systolic}/${bp.diastolic} mmHg$pulseText (${bp.category.localizedLabel(l10n)})',
       );
@@ -361,9 +362,7 @@ extension FollowUpTrackStatusL10n on FollowUpTrackStatus {
       return l10n.latestLabValuesSummary(lab.items.length, abnormal);
     }
     if (latestCheck != null) {
-      return l10n.latestSummaryPrefix(
-        latestCheck!.localizedSummaryTitle(l10n),
-      );
+      return l10n.latestSummaryPrefix(latestCheck!.localizedSummaryTitle(l10n));
     }
     return latestValueSummary;
   }
@@ -372,10 +371,7 @@ extension FollowUpTrackStatusL10n on FollowUpTrackStatus {
 /// Modal bottom sheet for selecting any of the 11 supported languages
 /// (10 most spoken global languages + Turkish) or System Default.
 class LanguagePickerSheet extends StatelessWidget {
-  const LanguagePickerSheet({
-    super.key,
-    required this.localeController,
-  });
+  const LanguagePickerSheet({super.key, required this.localeController});
 
   final LocaleController localeController;
 
@@ -393,9 +389,8 @@ class LanguagePickerSheet extends StatelessWidget {
         initialChildSize: 0.72,
         minChildSize: 0.45,
         maxChildSize: 0.9,
-        builder: (_, scrollController) => LanguagePickerSheet(
-          localeController: localeController,
-        ),
+        builder: (_, scrollController) =>
+            LanguagePickerSheet(localeController: localeController),
       ),
     );
   }
@@ -429,8 +424,9 @@ class LanguagePickerSheet extends StatelessWidget {
               borderRadius: BorderRadius.circular(14),
             ),
             selected: current == null,
-            selectedTileColor:
-                colorScheme.primaryContainer.withValues(alpha: 0.45),
+            selectedTileColor: colorScheme.primaryContainer.withValues(
+              alpha: 0.45,
+            ),
             leading: const Icon(Icons.phonelink_setup_rounded),
             title: Text(
               l10n.languageSystem,
@@ -451,12 +447,14 @@ class LanguagePickerSheet extends StatelessWidget {
                 borderRadius: BorderRadius.circular(14),
               ),
               selected: current?.languageCode == lang.code,
-              selectedTileColor:
-                  colorScheme.primaryContainer.withValues(alpha: 0.45),
+              selectedTileColor: colorScheme.primaryContainer.withValues(
+                alpha: 0.45,
+              ),
               leading: CircleAvatar(
                 radius: 16,
-                backgroundColor:
-                    colorScheme.primaryContainer.withValues(alpha: 0.6),
+                backgroundColor: colorScheme.primaryContainer.withValues(
+                  alpha: 0.6,
+                ),
                 child: Text(
                   lang.code.toUpperCase(),
                   style: TextStyle(
@@ -861,8 +859,3 @@ extension HealthMoodL10n on HealthMood {
     }
   }
 }
-
-
-
-
-

@@ -98,8 +98,7 @@ class SkinVisualMetrics {
 
   bool get hasIrregularBorder => borderIrregularityIndex >= 1.80;
   bool get hasMultiDermoscopicColor =>
-      dermoscopicColors.length >= 3 ||
-      dermoscopicColors.contains('Mavi-Gri');
+      dermoscopicColors.length >= 3 || dermoscopicColors.contains('Mavi-Gri');
   bool get hasAnnularClearingRing => annularClearingIndex >= 0.06;
 }
 
@@ -112,9 +111,7 @@ class SkinVisualMetrics {
 /// Fitzpatrick ITA° phototype, and detects annular ring clearing.
 /// This is NOT a medical diagnostic tool.
 class SkinConditionAnalyzer implements HealthAnalyzer {
-  const SkinConditionAnalyzer({
-    this.skinContext = const SkinCheckContext(),
-  });
+  const SkinConditionAnalyzer({this.skinContext = const SkinCheckContext()});
 
   final SkinCheckContext skinContext;
 
@@ -158,8 +155,9 @@ class SkinConditionAnalyzer implements HealthAnalyzer {
     var riskLevel = result.riskLevel;
 
     if (options.baseline != null) {
-      final comp =
-          options.baseline!.compare(LabColor.fromColor(metrics.centerColor));
+      final comp = options.baseline!.compare(
+        LabColor.fromColor(metrics.centerColor),
+      );
       baselineDeltaE = comp.deltaE;
       baselineNote = comp.note;
       extraObservations.add(comp.note);
@@ -335,7 +333,8 @@ class SkinConditionAnalyzer implements HealthAnalyzer {
 
     for (int y = (h * 0.10).round(); y < (h * 0.90).round(); y += ringStepY) {
       for (int x = (w * 0.10).round(); x < (w * 0.90).round(); x += ringStepX) {
-        final inInner = x >= (w * 0.25) &&
+        final inInner =
+            x >= (w * 0.25) &&
             x <= (w * 0.75) &&
             y >= (h * 0.25) &&
             y <= (h * 0.75);
@@ -380,7 +379,8 @@ class SkinConditionAnalyzer implements HealthAnalyzer {
     final ringRedness = (avgRingR - avgRingG) / 255.0;
     final erythemaDelta = centerRedness - ringRedness;
     final darknessDelta = avgRingV - meanV;
-    final erythemaIndexDelta = ColorCalibrator.erythemaIndex(
+    final erythemaIndexDelta =
+        ColorCalibrator.erythemaIndex(
           avgR.round().clamp(0, 255),
           avgG.round().clamp(0, 255),
         ) -
@@ -393,8 +393,7 @@ class SkinConditionAnalyzer implements HealthAnalyzer {
     final yellowCrustRatio = yellowCrustCount / safeCenter;
     final bluePurpleRatio = bluePurpleCount / safeCenter;
     final yellowGreenBruiseRatio = yellowGreenBruiseCount / safeCenter;
-    final roughTextureIndex =
-        roughGradN > 0 ? roughGradSum / roughGradN : 0.0;
+    final roughTextureIndex = roughGradN > 0 ? roughGradSum / roughGradN : 0.0;
     // Pinpoint black dots only count when overall surface isn't uniformly pitch-black.
     final blackDotRatio = meanV > 0.30 ? (darkDotCount / safeCenter) : 0.0;
 
@@ -442,7 +441,8 @@ class SkinConditionAnalyzer implements HealthAnalyzer {
     double shapeAsymmetryScore,
     List<String> dermoscopicColors,
     double annularClearingIndex,
-  }) _extractQuantitativeAbcdAndRing({
+  })
+  _extractQuantitativeAbcdAndRing({
     required img.Image decoded,
     required LabColor ringLab,
     WhiteBalanceGains? gains,
@@ -459,8 +459,14 @@ class SkinConditionAnalyzer implements HealthAnalyzer {
     const n = 64;
     final cropX = (decoded.width * 0.20).round();
     final cropY = (decoded.height * 0.20).round();
-    final cropW = (decoded.width * 0.60).round().clamp(12, decoded.width - cropX);
-    final cropH = (decoded.height * 0.60).round().clamp(12, decoded.height - cropY);
+    final cropW = (decoded.width * 0.60).round().clamp(
+      12,
+      decoded.width - cropX,
+    );
+    final cropH = (decoded.height * 0.60).round().clamp(
+      12,
+      decoded.height - cropY,
+    );
     var roi = img.copyResize(
       img.copyCrop(decoded, x: cropX, y: cropY, width: cropW, height: cropH),
       width: n,
@@ -557,7 +563,8 @@ class SkinConditionAnalyzer implements HealthAnalyzer {
     for (var y = 0; y < n; y++) {
       for (var x = 0; x < n; x++) {
         if (!mask[y * n + x]) continue;
-        final isEdge = x == 0 ||
+        final isEdge =
+            x == 0 ||
             y == 0 ||
             x == n - 1 ||
             y == n - 1 ||
@@ -590,9 +597,8 @@ class SkinConditionAnalyzer implements HealthAnalyzer {
         if (cur != vMirror) vMismatch++;
       }
     }
-    final shapeAsymmetryScore = (math.max(hMismatch, vMismatch) /
-            (2.0 * lesionArea))
-        .clamp(0.0, 1.0);
+    final shapeAsymmetryScore =
+        (math.max(hMismatch, vMismatch) / (2.0 * lesionArea)).clamp(0.0, 1.0);
 
     final minColorPixels = math.max(4, (lesionArea * 0.04).round());
     final colors = <String>[
@@ -614,15 +620,16 @@ class SkinConditionAnalyzer implements HealthAnalyzer {
 
   AnalysisResult analyzeMetrics(SkinVisualMetrics m) {
     final now = DateTime.now();
-    final id = '${CheckCategory.skinCondition.id}_${now.microsecondsSinceEpoch}';
+    final id =
+        '${CheckCategory.skinCondition.id}_${now.microsecondsSinceEpoch}';
     final areaPrefix = skinContext.bodyArea != null
         ? 'Seçilen bölge: ${skinContext.bodyArea}. '
         : '';
 
     final allowsDarkTarget =
         skinContext.concernType == SkinConcernType.molePigment ||
-            skinContext.concernType == SkinConcernType.skinCancerRisk ||
-            skinContext.concernType == SkinConcernType.bruise;
+        skinContext.concernType == SkinConcernType.skinCancerRisk ||
+        skinContext.concernType == SkinConcernType.bruise;
 
     // Guard for underexposed image unless user checks a dark mole/bruise
     if (m.centerValue < 0.12 && m.darknessDelta < 0.15 && !allowsDarkTarget) {
@@ -634,9 +641,7 @@ class SkinConditionAnalyzer implements HealthAnalyzer {
         summaryDetail:
             'Görüntü çok karanlık olduğu için cilt tonu ve lezyon sınırları güvenilir okunamadı.',
         dominantColorValue: m.centerColor.toARGB32(),
-        observations: const [
-          'Örneklenen cilt bölgesinde parlaklık çok düşük.',
-        ],
+        observations: const ['Örneklenen cilt bölgesinde parlaklık çok düşük.'],
         recommendations: const [
           'Doğal gün ışığı alan aydınlık bir ortamda, gölge düşmeden tekrar çekin.',
           'Lezyona 10–15 cm mesafeden odaklanarak net bir görüntü alın.',
@@ -653,18 +658,25 @@ class SkinConditionAnalyzer implements HealthAnalyzer {
     final isDarkPigmented = m.skinPhototype.isDarkerSkinOfColor
         ? m.darknessDelta >= 0.22
         : (m.darknessDelta >= 0.22 ||
-            (m.centerValue < 0.34 && m.darknessDelta >= 0.12));
-    final effectiveAsymmetry = math.max(m.asymmetryScore, m.shapeAsymmetryScore);
-    final isVariegatedOrAsymmetric = m.colorVariegation >= 0.28 ||
+              (m.centerValue < 0.34 && m.darknessDelta >= 0.12));
+    final effectiveAsymmetry = math.max(
+      m.asymmetryScore,
+      m.shapeAsymmetryScore,
+    );
+    final isVariegatedOrAsymmetric =
+        m.colorVariegation >= 0.28 ||
         effectiveAsymmetry >= 0.14 ||
         m.hasIrregularBorder ||
         m.hasMultiDermoscopicColor;
-    final isStrongRedness = m.erythemaDelta >= 0.08 ||
+    final isStrongRedness =
+        m.erythemaDelta >= 0.08 ||
         m.erythemaIndexDelta >= 7.5 ||
-        ((m.centerHue <= 16 || m.centerHue >= 342) && m.centerSaturation >= 0.46);
+        ((m.centerHue <= 16 || m.centerHue >= 342) &&
+            m.centerSaturation >= 0.46);
     final hasYellowCrust = m.yellowCrustRatio >= 0.18;
     final hasScaling = m.scalingIndex >= 0.26;
-    final hasAnnularRing = m.hasAnnularClearingRing &&
+    final hasAnnularRing =
+        m.hasAnnularClearingRing &&
         (m.erythemaDelta >= 0.03 ||
             isStrongRedness ||
             hasScaling ||
@@ -691,21 +703,11 @@ class SkinConditionAnalyzer implements HealthAnalyzer {
         );
       case SkinConcernType.bruise:
         return attachMetrics(
-          _analyzeBruise(
-            id: id,
-            now: now,
-            areaPrefix: areaPrefix,
-            m: m,
-          ),
+          _analyzeBruise(id: id, now: now, areaPrefix: areaPrefix, m: m),
         );
       case SkinConcernType.wart:
         return attachMetrics(
-          _analyzeWart(
-            id: id,
-            now: now,
-            areaPrefix: areaPrefix,
-            m: m,
-          ),
+          _analyzeWart(id: id, now: now, areaPrefix: areaPrefix, m: m),
         );
       case SkinConcernType.facialSpot:
         return attachMetrics(
@@ -845,13 +847,15 @@ class SkinConditionAnalyzer implements HealthAnalyzer {
           id: id,
           category: CheckCategory.skinCondition,
           riskLevel: RiskLevel.attention,
-          summaryTitle: 'Halka Şeklinde Kenarı Kızarık Lezyon (Yüzeysel Mantar İpucu)',
+          summaryTitle:
+              'Halka Şeklinde Kenarı Kızarık Lezyon (Yüzeysel Mantar İpucu)',
           summaryDetail:
               '${areaPrefix}Lezyonun kenar halkası orta kısmına kıyasla daha kızarık ve belirgin ölçüldü (halka deseni). Bu görünüm yüzeysel cilt mantarı (tinea) veya halka şeklinde dermatit açısından dermatoloji değerlendirmesi gerektirir.',
           dominantColorValue: m.centerColor.toARGB32(),
           observations: [
             'Kenar halkada orta merkeze kıyasla belirgin kızarıklık farkı (merkezi açılma / anüler desen) saptandı.',
-            if (hasScaling) 'Kenar boyunca kuruluk / pullanma kontrastı eşlik ediyor.',
+            if (hasScaling)
+              'Kenar boyunca kuruluk / pullanma kontrastı eşlik ediyor.',
             ..._symptomObservations(),
           ],
           recommendations: const [
@@ -1001,10 +1005,15 @@ class SkinConditionAnalyzer implements HealthAnalyzer {
     required bool isDarkPigmented,
     required bool isVariegatedOrAsymmetric,
   }) {
-    final hasNonHealingSore =
-        skinContext.symptoms.contains(SkinSymptomFlag.nonHealingSore);
-    final effectiveAsymmetry = math.max(m.asymmetryScore, m.shapeAsymmetryScore);
-    final highRisk = (isDarkPigmented && isVariegatedOrAsymmetric) ||
+    final hasNonHealingSore = skinContext.symptoms.contains(
+      SkinSymptomFlag.nonHealingSore,
+    );
+    final effectiveAsymmetry = math.max(
+      m.asymmetryScore,
+      m.shapeAsymmetryScore,
+    );
+    final highRisk =
+        (isDarkPigmented && isVariegatedOrAsymmetric) ||
         skinContext.hasAbcdeRedFlag ||
         hasNonHealingSore;
 
@@ -1014,9 +1023,9 @@ class SkinConditionAnalyzer implements HealthAnalyzer {
         category: CheckCategory.skinCondition,
         riskLevel: RiskLevel.urgent,
         summaryTitle:
-            'Cilt Kanseri Risk Ön Tarama — Acil Dermatoloji (Dermoskopi) Önerilir',
+            'Şüpheli Cilt Bulgusu — Dermatoloji (Dermoskopi) Değerlendirmesi',
         summaryDetail:
-            '${areaPrefix}ABCDE kriterleri (asimetri, kenar düzensizliği, çok renklilik, hızlı değişim/6 mm+) veya iyileşmeyen yara/kanama belirtisi saptandı. Bu bir kesin kanser teşhisi değildir; ancak güvenli dışlama için dermoskopik muayene şarttır.',
+            '${areaPrefix}ABCDE kriterleri veya iyileşmeyen yara/kanama belirtisi bildirildi ya da görüntüde şüpheli ipuçları ölçüldü. Bu bir tanı değildir; dermatoloji değerlendirmesi gerekir. 6 mm’den küçük lezyonlar da şüpheli olabilir.',
         dominantColorValue: m.centerColor.toARGB32(),
         observations: [
           if (isDarkPigmented)
@@ -1083,7 +1092,8 @@ class SkinConditionAnalyzer implements HealthAnalyzer {
     required String areaPrefix,
     required SkinVisualMetrics m,
   }) {
-    final isFreshOrMid = m.bluePurpleRatio >= 0.14 ||
+    final isFreshOrMid =
+        m.bluePurpleRatio >= 0.14 ||
         (m.erythemaDelta >= 0.08 && m.darknessDelta >= 0.08);
     final isHealing = m.yellowGreenBruiseRatio >= 0.14;
 
@@ -1124,7 +1134,8 @@ class SkinConditionAnalyzer implements HealthAnalyzer {
         id: id,
         category: CheckCategory.skinCondition,
         riskLevel: RiskLevel.attention,
-        summaryTitle: 'Morluk Takibi — Taze / Orta Evre (Kırmızı-Mor / Lacivert)',
+        summaryTitle:
+            'Morluk Takibi — Taze / Orta Evre (Kırmızı-Mor / Lacivert)',
         summaryDetail:
             '${areaPrefix}Cilt altında kan birikimi (ekimoz) ile uyumlu koyu mor, kırmızımsı veya lacivert tonlar gözlendi. Darbe sonrası genellikle ilk 0–5 gün içinde bu renk evresi görülür.',
         dominantColorValue: m.centerColor.toARGB32(),
@@ -1202,11 +1213,13 @@ class SkinConditionAnalyzer implements HealthAnalyzer {
   }) {
     final hasRedFlags =
         skinContext.symptoms.contains(SkinSymptomFlag.bleedingOrOozing) ||
-            skinContext.symptoms.contains(SkinSymptomFlag.rapidChange) ||
-            skinContext.symptoms.contains(SkinSymptomFlag.nonHealingSore);
+        skinContext.symptoms.contains(SkinSymptomFlag.rapidChange) ||
+        skinContext.symptoms.contains(SkinSymptomFlag.nonHealingSore);
     final isSensitiveArea = skinContext.bodyArea == 'Yüz / Boyun';
-    final hasRoughSurface = m.roughTextureIndex >= 0.05 || m.scalingIndex >= 0.22;
-    final hasBlackDots = m.blackDotRatio >= 0.012 ||
+    final hasRoughSurface =
+        m.roughTextureIndex >= 0.05 || m.scalingIndex >= 0.22;
+    final hasBlackDots =
+        m.blackDotRatio >= 0.012 ||
         skinContext.symptoms.contains(SkinSymptomFlag.roughBlackDots);
 
     if (hasRedFlags) {
@@ -1247,7 +1260,9 @@ class SkinConditionAnalyzer implements HealthAnalyzer {
       id: id,
       category: CheckCategory.skinCondition,
       riskLevel: RiskLevel.attention,
-      summaryTitle: 'Siğil Benzeri Pütürlü Kabartı — Ön Değerlendirme',
+      summaryTitle: hasRoughSurface || hasBlackDots
+          ? 'Siğil Benzeri Yüzey İpuçları — Ön Değerlendirme'
+          : 'Siğil Görsel İpucu Net Değil',
       summaryDetail: '$areaPrefix$wartDetail',
       dominantColorValue: m.centerColor.toARGB32(),
       observations: [
@@ -1285,7 +1300,8 @@ class SkinConditionAnalyzer implements HealthAnalyzer {
     required bool isVariegatedOrAsymmetric,
     required bool isStrongRedness,
   }) {
-    final suspiciousPigment = (isDarkPigmented && isVariegatedOrAsymmetric) ||
+    final suspiciousPigment =
+        (isDarkPigmented && isVariegatedOrAsymmetric) ||
         skinContext.hasAbcdeRedFlag;
 
     if (suspiciousPigment) {
@@ -1346,7 +1362,8 @@ class SkinConditionAnalyzer implements HealthAnalyzer {
       );
     }
 
-    final hasTanPigment = m.darknessDelta >= 0.08 ||
+    final hasTanPigment =
+        m.darknessDelta >= 0.08 ||
         skinContext.symptoms.contains(SkinSymptomFlag.sunOrHormoneHistory);
     if (hasTanPigment) {
       return AnalysisResult(
@@ -1399,7 +1416,10 @@ class SkinConditionAnalyzer implements HealthAnalyzer {
   }
 
   Map<String, String> _buildSkinMetrics(SkinVisualMetrics m) {
-    final effectiveAsymmetry = math.max(m.asymmetryScore, m.shapeAsymmetryScore);
+    final effectiveAsymmetry = math.max(
+      m.asymmetryScore,
+      m.shapeAsymmetryScore,
+    );
     return {
       'Fitzpatrick Fototip':
           '${m.skinPhototype.shortLabel} (ITA ${m.surroundingSkinIta.toStringAsFixed(0)}°)',

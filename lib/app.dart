@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:visualcheckup/core/cloud/cloud_backup_service.dart';
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:visualcheckup/core/l10n/locale_controller.dart';
 import 'package:visualcheckup/core/preferences/feature_preferences_controller.dart';
 import 'package:visualcheckup/core/profile/family_profile_controller.dart';
@@ -224,7 +224,22 @@ class _VisualCheckUpAppState extends State<VisualCheckUpApp> {
   }
 
   Future<void> _handleDeleteAccount() async {
-    await const CloudBackupService().deleteAllCloudData();
+    try {
+      await FirebaseFunctions.instanceFor(region: 'europe-west1')
+          .httpsCallable('deleteAccountData')
+          .call();
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Bulut hesabı silinemedi. Hesabınız korunmuş olabilir; tekrar deneyin.',
+            ),
+          ),
+        );
+      }
+      return;
+    }
     await _activeHistoryRepository.clearAllUserData();
     await _activeLabsVitalsRepository.clearAll();
     await _activeMedicationRepository.clearAll();

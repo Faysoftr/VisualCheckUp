@@ -955,6 +955,10 @@ class AppLocalizationsTr extends AppLocalizations {
   String get symptomFever => 'Ateş eşlik ediyor';
 
   @override
+  String get symptomNewOrDifferent =>
+      'Yeni çıktı veya diğer benlerinizden farklı görünüyor';
+
+  @override
   String get symptomNonHealing => '4+ haftadır iyileşmeyen yara/kabuk';
 
   @override

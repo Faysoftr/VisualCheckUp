@@ -943,6 +943,9 @@ class AppLocalizationsUr extends AppLocalizations {
   String get symptomFever => 'بخار ساتھ ہے';
 
   @override
+  String get symptomNewOrDifferent => 'نیا یا آپ کے دوسرے تلوں سے مختلف';
+
+  @override
   String get symptomNonHealing => '4+ ہفتوں سے نہ بھرنے والا زخم';
 
   @override

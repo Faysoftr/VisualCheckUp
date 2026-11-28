@@ -156,7 +156,7 @@ void main() {
       await tester.tap(playBtn);
       await tester.pumpAndSettle();
 
-      expect(find.textContaining('Google Play ile Satın Alındı'), findsOneWidget);
+      expect(find.textContaining('Google Play ile Satın Alındı'), findsNothing);
 
       // Scroll to submit button and click
       await tester.scrollUntilVisible(
@@ -170,7 +170,7 @@ void main() {
       final myApp = await doctorRepo.loadMyApplication('dr_tester_1');
       expect(myApp, isNotNull);
       expect(myApp!.licenseNumber, equals('DR-998811'));
-      expect(myApp.isPaid, isTrue);
+      expect(myApp.isPaid, isFalse);
     });
   });
 

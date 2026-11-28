@@ -20,7 +20,8 @@ class VeinAnalysisScreen extends StatefulWidget {
 
   final VeinRepository? repository;
   final VeinVisualAnalyzer? visualAnalyzer;
-  final Future<Uint8List?> Function(ImageSource source)? imageBytesPickerOverride;
+  final Future<Uint8List?> Function(ImageSource source)?
+  imageBytesPickerOverride;
   final CameraPermissionService permissionService;
 
   @override
@@ -96,9 +97,8 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
 
     final capturedBytes = await Navigator.of(context).push<Uint8List>(
       MaterialPageRoute<Uint8List>(
-        builder: (_) => _VeinLiveCameraScreen(
-          permissionService: widget.permissionService,
-        ),
+        builder: (_) =>
+            _VeinLiveCameraScreen(permissionService: widget.permissionService),
       ),
     );
     if (capturedBytes != null && mounted) {
@@ -138,11 +138,8 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
 
     setState(() {
       _visualScanResult = scanResult;
-      _selectedStage = scanResult.suggestedStage;
       _isScanningPhoto = false;
     });
-
-    _calculateAndSaveEvaluation(fromCameraScan: true);
   }
 
   void _clearCapturedPhoto() {
@@ -152,7 +149,7 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
     });
   }
 
-  Future<void> _calculateAndSaveEvaluation({bool fromCameraScan = false}) async {
+  Future<void> _calculateAndSaveEvaluation() async {
     final symptoms = VeinSymptomAssessment(
       hasHeavyLegsEvening: _heavyLegs,
       hasNightCramps: _nightCramps,
@@ -163,17 +160,13 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
       hasSuddenPainOrAsymmetricSwelling: _dvtSuddenPain,
     );
 
-    final eval = evaluateVeinHealth(
-      stage: _selectedStage,
-      symptoms: symptoms,
-    );
+    final eval = evaluateVeinHealth(stage: _selectedStage, symptoms: symptoms);
 
     final record = VeinCheckRecord(
       id: DateTime.now().millisecondsSinceEpoch.toString(),
       recordedAt: DateTime.now(),
       stage: _selectedStage,
       symptomScore: symptoms.riskScore,
-      notes: fromCameraScan ? _visualScanResult?.summaryTitle : null,
     );
 
     await _repository.saveRecord(record);
@@ -186,11 +179,7 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
       });
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
-            fromCameraScan
-                ? 'Kamera görüntüsü analiz edildi ve CEAP evresi güncellendi!'
-                : 'Venöz Sağlık Değerlendirmeniz Hazırlandı!',
-          ),
+          content: const Text('Venöz Sağlık Değerlendirmeniz Hazırlandı!'),
           behavior: SnackBarBehavior.floating,
           duration: const Duration(seconds: 2),
         ),
@@ -208,8 +197,11 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
         title: const Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.airline_seat_legroom_extra_rounded,
-                color: Color(0xFF0284C7), size: 24),
+            Icon(
+              Icons.airline_seat_legroom_extra_rounded,
+              color: Color(0xFF0284C7),
+              size: 24,
+            ),
             SizedBox(width: 8),
             Text(
               'Damar & Varis Taraması',
@@ -222,8 +214,10 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
           indicatorColor: const Color(0xFF0284C7),
           labelColor: const Color(0xFF0284C7),
           unselectedLabelColor: isDark ? Colors.white60 : Colors.black54,
-          labelStyle:
-              const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5),
+          labelStyle: const TextStyle(
+            fontWeight: FontWeight.w700,
+            fontSize: 13.5,
+          ),
           tabs: const [
             Tab(
               icon: Icon(Icons.camera_enhance_outlined, size: 20),
@@ -240,10 +234,7 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
           ? const Center(child: CircularProgressIndicator())
           : TabBarView(
               controller: _tabController,
-              children: [
-                _buildAnalysisTab(isDark),
-                _buildExercisesTab(isDark),
-              ],
+              children: [_buildAnalysisTab(isDark), _buildExercisesTab(isDark)],
             ),
     );
   }
@@ -279,7 +270,7 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
                   SizedBox(width: 14),
                   Expanded(
                     child: Text(
-                      'Kılcal damar ağı, mavi-yeşil ven kontrastı ve CEAP evresi analiz ediliyor...',
+                      'Kılcal damar ağı ve görünen venöz renk kontrastı inceleniyor...',
                       style: TextStyle(
                         fontWeight: FontWeight.w600,
                         fontSize: 13,
@@ -353,8 +344,9 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
 
           // DVT Alert Checkbox
           Material(
-            color:
-                const Color(0xFFEF4444).withValues(alpha: isDark ? 0.2 : 0.08),
+            color: const Color(
+              0xFFEF4444,
+            ).withValues(alpha: isDark ? 0.2 : 0.08),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(12),
               side: BorderSide(
@@ -362,8 +354,10 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
               ),
             ),
             child: CheckboxListTile(
-              contentPadding:
-                  const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 10,
+                vertical: 2,
+              ),
               activeColor: const Color(0xFFEF4444),
               title: const Text(
                 '⚠️ Tek bacakta ANİ gelişen şiddetli ağrı ve belirgin şişlik var mı?',
@@ -466,7 +460,7 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
                     ),
                     SizedBox(height: 3),
                     Text(
-                      'Bacak veya bilek bölgesinin fotoğrafını çekin; kılcal damar ağı, yüzeyel varis kontrastı ve CEAP ön evresini otomatik analiz edelim.',
+                      'Bacak veya bilek bölgesinin fotoğrafını çekin; görünür kılcal damar, renk kontrastı ve yüzey cilt ipuçlarını inceleyelim.',
                       style: TextStyle(
                         color: Colors.white,
                         fontSize: 12,
@@ -533,7 +527,7 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
   }
 
   Widget _buildVisualScanResultCard(VeinVisualScanResult scan, bool isDark) {
-    final stageColor = scan.suggestedStage.color;
+    const stageColor = Color(0xFF0284C7);
 
     return Container(
       key: const Key('vein_visual_scan_result_card'),
@@ -595,7 +589,7 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Text(
-                            'Önerilen Evre: ${scan.suggestedStage.code}',
+                            'Görsel ipuçları · CEAP evresi değildir',
                             style: TextStyle(
                               color: stageColor,
                               fontWeight: FontWeight.w800,
@@ -609,7 +603,9 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
                             vertical: 3,
                           ),
                           decoration: BoxDecoration(
-                            color: const Color(0xFF0284C7).withValues(alpha: 0.12),
+                            color: const Color(
+                              0xFF0284C7,
+                            ).withValues(alpha: 0.12),
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Text(
@@ -657,8 +653,8 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
             children: [
               Expanded(
                 child: _buildMetricChip(
-                  label: 'Kılcal Ağ',
-                  value: '%${scan.capillaryDensityPercent}',
+                  label: 'Kılcal sinyal',
+                  value: '${scan.capillaryDensityPercent}/100',
                   color: const Color(0xFF06B6D4),
                   isDark: isDark,
                 ),
@@ -666,8 +662,8 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
               const SizedBox(width: 8),
               Expanded(
                 child: _buildMetricChip(
-                  label: 'Ven Kontrastı',
-                  value: '%${scan.prominentVeinContrastPercent}',
+                  label: 'Ven sinyali',
+                  value: '${scan.prominentVeinContrastPercent}/100',
                   color: const Color(0xFFF59E0B),
                   isDark: isDark,
                 ),
@@ -675,8 +671,8 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
               const SizedBox(width: 8),
               Expanded(
                 child: _buildMetricChip(
-                  label: 'Pigmentasyon',
-                  value: '%${scan.pigmentationChangePercent}',
+                  label: 'Renk sinyali',
+                  value: '${scan.pigmentationChangePercent}/100',
                   color: const Color(0xFFEF4444),
                   isDark: isDark,
                 ),
@@ -930,8 +926,11 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(Icons.check_circle_outline_rounded,
-                      color: Color(0xFF0284C7), size: 16),
+                  const Icon(
+                    Icons.check_circle_outline_rounded,
+                    color: Color(0xFF0284C7),
+                    size: 16,
+                  ),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
@@ -952,8 +951,11 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
             ),
             child: Row(
               children: [
-                const Icon(Icons.medical_services_outlined,
-                    color: Color(0xFF0284C7), size: 16),
+                const Icon(
+                  Icons.medical_services_outlined,
+                  color: Color(0xFF0284C7),
+                  size: 16,
+                ),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
@@ -1004,7 +1006,9 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
                       Text(
                         '${item.stage.code} — Skor: ${item.symptomScore}',
                         style: const TextStyle(
-                            fontSize: 13, fontWeight: FontWeight.w600),
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                       if (item.notes != null && item.notes!.isNotEmpty)
                         Text(
@@ -1065,8 +1069,11 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
                       color: const Color(0xFF0284C7).withValues(alpha: 0.12),
                       shape: BoxShape.circle,
                     ),
-                    child:
-                        Icon(ex.icon, color: const Color(0xFF0284C7), size: 22),
+                    child: Icon(
+                      ex.icon,
+                      color: const Color(0xFF0284C7),
+                      size: 22,
+                    ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -1076,7 +1083,9 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
                         Text(
                           ex.title,
                           style: const TextStyle(
-                              fontWeight: FontWeight.bold, fontSize: 14),
+                            fontWeight: FontWeight.bold,
+                            fontSize: 14,
+                          ),
                         ),
                         Text(
                           ex.subtitle,
@@ -1089,8 +1098,10 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
                     ),
                   ),
                   Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
                     decoration: BoxDecoration(
                       color: const Color(0xFF0284C7).withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(8),
@@ -1122,8 +1133,11 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.lightbulb_outline_rounded,
-                        color: Color(0xFFF59E0B), size: 16),
+                    const Icon(
+                      Icons.lightbulb_outline_rounded,
+                      color: Color(0xFFF59E0B),
+                      size: 16,
+                    ),
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(
@@ -1148,9 +1162,7 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
 /// Dedicated live camera preview screen with a leg/calf framing guide,
 /// torch control, lens switcher, and gallery fallback.
 class _VeinLiveCameraScreen extends StatefulWidget {
-  const _VeinLiveCameraScreen({
-    required this.permissionService,
-  });
+  const _VeinLiveCameraScreen({required this.permissionService});
 
   final CameraPermissionService permissionService;
 
@@ -1331,116 +1343,113 @@ class _VeinLiveCameraScreenState extends State<_VeinLiveCameraScreen> {
       body: _isInitializing
           ? const Center(child: CircularProgressIndicator(color: Colors.white))
           : (_hasError || ctrl == null || !ctrl.value.isInitialized)
-              ? Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
+          ? Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(
+                    Icons.videocam_off_outlined,
+                    color: Colors.white70,
+                    size: 54,
+                  ),
+                  const SizedBox(height: 16),
+                  const Text(
+                    'Kamera erişimi sağlanamadı veya cihazda aktif kamera bulunamadı.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: Colors.white, fontSize: 15),
+                  ),
+                  const SizedBox(height: 20),
+                  FilledButton.icon(
+                    onPressed: _pickGalleryFallback,
+                    icon: const Icon(Icons.photo_library_outlined),
+                    label: const Text('Galeriden Fotoğraf Seç'),
+                  ),
+                ],
+              ),
+            )
+          : Stack(
+              fit: StackFit.expand,
+              children: [
+                Center(child: CameraPreview(ctrl)),
+                // Leg / Calf Framing Overlay Guide
+                IgnorePointer(
+                  child: Center(
+                    child: Container(
+                      width: 260,
+                      height: 360,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(28),
+                        border: Border.all(
+                          color: const Color(0xFF38BDF8),
+                          width: 2.2,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  top: 16,
+                  left: 20,
+                  right: 20,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 10,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.65),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: const Text(
+                      'Ayakta dururken gün ışığında bacak/bilek damar bölgesini mavi çerçeveye hizalayın (20-30 cm mesafe).',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: Colors.white, fontSize: 12),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  left: 24,
+                  right: 24,
+                  bottom: 32,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                     children: [
-                      const Icon(
-                        Icons.videocam_off_outlined,
-                        color: Colors.white70,
-                        size: 54,
-                      ),
-                      const SizedBox(height: 16),
-                      const Text(
-                        'Kamera erişimi sağlanamadı veya cihazda aktif kamera bulunamadı.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(color: Colors.white, fontSize: 15),
-                      ),
-                      const SizedBox(height: 20),
-                      FilledButton.icon(
+                      IconButton.filledTonal(
                         onPressed: _pickGalleryFallback,
-                        icon: const Icon(Icons.photo_library_outlined),
-                        label: const Text('Galeriden Fotoğraf Seç'),
+                        icon: const Icon(Icons.photo_library_rounded),
                       ),
+                      GestureDetector(
+                        onTap: _isTakingPicture ? null : _capturePhoto,
+                        child: Container(
+                          width: 74,
+                          height: 74,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(color: Colors.white, width: 4),
+                            color: const Color(0xFF0284C7),
+                          ),
+                          child: _isTakingPicture
+                              ? const Padding(
+                                  padding: EdgeInsets.all(20),
+                                  child: CircularProgressIndicator(
+                                    color: Colors.white,
+                                    strokeWidth: 3,
+                                  ),
+                                )
+                              : const Icon(
+                                  Icons.camera_alt_rounded,
+                                  color: Colors.white,
+                                  size: 32,
+                                ),
+                        ),
+                      ),
+                      const SizedBox(width: 48),
                     ],
                   ),
-                )
-              : Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    Center(child: CameraPreview(ctrl)),
-                    // Leg / Calf Framing Overlay Guide
-                    IgnorePointer(
-                      child: Center(
-                        child: Container(
-                          width: 260,
-                          height: 360,
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(28),
-                            border: Border.all(
-                              color: const Color(0xFF38BDF8),
-                              width: 2.2,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                    Positioned(
-                      top: 16,
-                      left: 20,
-                      right: 20,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 10,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.black.withValues(alpha: 0.65),
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        child: const Text(
-                          'Ayakta dururken gün ışığında bacak/bilek damar bölgesini mavi çerçeveye hizalayın (20-30 cm mesafe).',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(color: Colors.white, fontSize: 12),
-                        ),
-                      ),
-                    ),
-                    Positioned(
-                      left: 24,
-                      right: 24,
-                      bottom: 32,
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                        children: [
-                          IconButton.filledTonal(
-                            onPressed: _pickGalleryFallback,
-                            icon: const Icon(Icons.photo_library_rounded),
-                          ),
-                          GestureDetector(
-                            onTap: _isTakingPicture ? null : _capturePhoto,
-                            child: Container(
-                              width: 74,
-                              height: 74,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: Colors.white,
-                                  width: 4,
-                                ),
-                                color: const Color(0xFF0284C7),
-                              ),
-                              child: _isTakingPicture
-                                  ? const Padding(
-                                      padding: EdgeInsets.all(20),
-                                      child: CircularProgressIndicator(
-                                        color: Colors.white,
-                                        strokeWidth: 3,
-                                      ),
-                                    )
-                                  : const Icon(
-                                      Icons.camera_alt_rounded,
-                                      color: Colors.white,
-                                      size: 32,
-                                    ),
-                            ),
-                          ),
-                          const SizedBox(width: 48),
-                        ],
-                      ),
-                    ),
-                  ],
                 ),
+              ],
+            ),
     );
   }
 }

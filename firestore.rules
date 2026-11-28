@@ -376,7 +376,8 @@ service cloud.firestore {
 
     function isAdmin() {
       return isAuthenticated() &&
-        request.auth.token.email == 'f.s.yuksek@gmail.com';
+        (request.auth.token.admin == true ||
+         request.auth.token.email == 'f.s.yuksek@gmail.com');
     }
 
     function isValidCommunityProfile(data, userId) {
@@ -561,9 +562,8 @@ service cloud.firestore {
 
     match /subscriptions/{userId} {
       allow read: if isOwner(userId) || isAdmin();
-      // Subscriptions must only be granted/updated server-side (verified IAP / Admin),
-      // never directly by the client to prevent self-granting isPro = true.
-      allow create, update: if isAdmin();
+      // Client applications may not grant themselves premium entitlements.
+      allow create, update: if false;
       allow delete: if isAdmin();
     }
 

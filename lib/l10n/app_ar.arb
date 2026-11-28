@@ -282,6 +282,7 @@
   "symptomBleeding": "نزيف / إفرازات",
   "symptomSpreading": "ينتشر بسرعة",
   "symptomFever": "ترافقه حمى",
+  "symptomNewOrDifferent": "جديد أو مختلف عن الشامات الأخرى",
   "symptomNonHealing": "جرح لا يلتئم (+4 أسابيع)",
   "symptomOver6mm": "أكبر من 6 مم أو حواف غير منتظمة",
   "symptomNoTrauma": "ظهر تلقائياً دون إصابة",

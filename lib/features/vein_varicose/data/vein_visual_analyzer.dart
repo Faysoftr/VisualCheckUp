@@ -1,18 +1,16 @@
 import 'dart:convert';
 import 'dart:math' as math;
-import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart';
 import 'package:image/image.dart' as img;
 import 'package:visualcheckup/core/ai/ai_vision_contract.dart';
 import 'package:visualcheckup/core/ai/gemini_vision_ai_client.dart';
+import 'package:visualcheckup/core/ai/image_preprocessor.dart';
 import 'package:visualcheckup/features/checkup/domain/check_category.dart';
-import 'package:visualcheckup/features/vein_varicose/domain/vein_models.dart';
 
 /// Result of camera / photo visual screening for leg veins & varicosities.
 class VeinVisualScanResult {
   const VeinVisualScanResult({
-    required this.suggestedStage,
-    required this.confidence,
     required this.summaryTitle,
     required this.summaryDetail,
     required this.visualFindings,
@@ -23,8 +21,6 @@ class VeinVisualScanResult {
     required this.usedCloudAi,
   });
 
-  final CeapStage suggestedStage;
-  final double confidence;
   final String summaryTitle;
   final String summaryDetail;
   final List<String> visualFindings;
@@ -38,14 +34,37 @@ class VeinVisualScanResult {
 /// Hybrid (On-Device Vascular Chromophore + Optional Gemini Vision AI)
 /// analyzer for leg spider veins, reticular/varicose veins, and stasis skin signs.
 class VeinVisualAnalyzer {
-  VeinVisualAnalyzer({
-    VisionAiClient? aiClient,
-  }) : _aiClient = aiClient ?? GeminiVisionAiClient.fromEnvironment();
+  VeinVisualAnalyzer({VisionAiClient? aiClient})
+    : _aiClient = aiClient ?? GeminiVisionAiClient.fromEnvironment();
 
   final VisionAiClient? _aiClient;
 
+  static const Map<String, String> _visualCueCopy = {
+    'fine_red_purple_lines':
+        'İnce kırmızı-mor çizgisel renk kontrastı görülebilir.',
+    'prominent_blue_green_lines':
+        'Mavi-yeşil çizgisel renk kontrastı görülebilir.',
+    'brown_skin_discoloration':
+        'Bölgede çevre ciltten farklı kahverengi renk alanları görülebilir.',
+    'visible_skin_break':
+        'Cilt yüzeyinde açık yara olabilecek bir alan görülebilir; sağlık uzmanı değerlendirmelidir.',
+    'no_clear_visual_cue':
+        'Bu karede belirgin renk/kontrast ipucu seçilemedi; bu, damar hastalığını dışlamaz.',
+  };
+
   Future<VeinVisualScanResult> analyzePhoto(Uint8List imageBytes) async {
+    final decoded = img.decodeImage(imageBytes);
+    if (decoded == null) return _unreadableResult();
+
+    final preprocessed = ImagePreprocessor.prepare(
+      decoded: decoded,
+      category: CheckCategory.skinCondition,
+    );
     final local = analyzeOnDevice(imageBytes);
+    if (!preprocessed.passesQualityGate) {
+      return _qualityFailure(local, usedCloudAi: false);
+    }
+
     final client = _aiClient;
     if (client == null || !local.lightingQualityOk) {
       return local;
@@ -54,86 +73,98 @@ class VeinVisualAnalyzer {
     try {
       final request = AiVisionRequest(
         category: CheckCategory.skinCondition,
-        imageBytes: imageBytes,
+        imageBytes: preprocessed.jpegBytes,
         mimeType: 'image/jpeg',
         modelTier: AiModelTier.standard,
         recommendedModel: AiVisionPromptBuilder.standardModelId,
         maxOutputTokens: 450,
         thinkingLevel: 'low',
         systemInstruction:
-            'VisualCheckUp bacak damar ve varis görsel ön tarama asistanısın. '
-            'Tıbbi teşhis koymazsın; CEAP (C0-C6) görsel sınıflamasına göre ön farkındalık sunarsın. '
-            'Işık yansımalarını veya tüyleri damar sayma. Yalnızca geçerli Türkçe JSON döndür: '
-            '{"image_quality_ok":bool,"ceap_stage":"c0|c1|c2|c3|c4|c5|c6",'
-            '"summary_title":str,"summary_detail":str,"findings":[str],"confidence":0..1}.',
+            'VisualCheckUp bacak fotoğrafındaki görünür renk ve çizgi ipuçlarını '
+            'betimleyen, tanı koymayan bir asistandır. Tek fotoğraftan CEAP evresi, '
+            'varis/venöz yetmezlik veya DVT tanısı koyma ya da bunları dışlama. '
+            'Ödem, ülserin iyileşmiş olup olmadığı ve damar çapı için klinik muayene '
+            'gerekir. Işık yansımalarını veya tüyleri damar sayma. Görüntü net değilse '
+            'image_quality_ok=false ver. Yalnızca şu JSON biçimini döndür: '
+            '{"image_quality_ok":bool,"visible_cue_ids":[str]}.',
         userPrompt:
-            'Bacak fotoğrafını kılcal damar (C1), belirgin kıvrımlı varis (C2), '
-            'ödem/şişlik (C3), staz pigmentasyonu (C4) ve ülser (C5-C6) açısından incele. '
-            'Cihaz telemetrisi: kılcal=%${local.capillaryDensityPercent}, '
-            'mavi-yeşil ven kontrastı=%${local.prominentVeinContrastPercent}, '
-            'pigmentasyon=%${local.pigmentationChangePercent}.',
-        allowedFindingIds: const ['c0', 'c1', 'c2', 'c3', 'c4', 'c5', 'c6'],
+            'Yalnızca aşağıdaki görünür ipuçlarını seç; CEAP evresi veya hastalık '
+            'hakkında sonuç çıkarma: ${_visualCueCopy.keys.join(', ')}. '
+            'Cihazın piksel sinyalleri: ince kırmızı-mor çizgiler='
+            '${local.capillaryDensityPercent >= 16}, '
+            'mavi-yeşil çizgiler=${local.prominentVeinContrastPercent >= 14}, '
+            'kahverengi renk alanları=${local.pigmentationChangePercent >= 20}.',
+        allowedFindingIds: const [
+          'fine_red_purple_lines',
+          'prominent_blue_green_lines',
+          'brown_skin_discoloration',
+          'visible_skin_break',
+          'no_clear_visual_cue',
+        ],
       );
 
       final rawJson = await client.analyzeWithVisionAi(request);
       final parsed = jsonDecode(rawJson) as Map<String, dynamic>;
-      final qualityOk = parsed['image_quality_ok'] as bool? ?? true;
-      final stageCode = (parsed['ceap_stage'] as String? ?? '').toLowerCase();
-      final aiStage = CeapStage.values.firstWhere(
-        (s) => s.name == stageCode,
-        orElse: () => local.suggestedStage,
-      );
-      final findingsRaw = parsed['findings'] as List<dynamic>? ?? const [];
-      final aiFindings = findingsRaw
-          .map((e) => e.toString().trim())
-          .where((s) => s.isNotEmpty)
-          .toList();
+      if (parsed['image_quality_ok'] != true) {
+        return _qualityFailure(local, usedCloudAi: true);
+      }
+      final cueIds = (parsed['visible_cue_ids'] as List<dynamic>? ?? const [])
+          .whereType<String>()
+          .where(_visualCueCopy.containsKey)
+          .toSet();
+      final findings = <String>{
+        ...local.visualFindings.where(
+          (finding) => !_visualCueCopy.containsValue(finding),
+        ),
+        ...cueIds.map((id) => _visualCueCopy[id]!),
+      };
+      if (findings.isEmpty) {
+        findings.add(_visualCueCopy['no_clear_visual_cue']!);
+      }
 
       return VeinVisualScanResult(
-        suggestedStage: aiStage,
-        confidence:
-            ((parsed['confidence'] as num?)?.toDouble() ?? local.confidence)
-                .clamp(0.35, 0.96),
-        summaryTitle:
-            (parsed['summary_title'] as String?)?.trim().isNotEmpty == true
-                ? (parsed['summary_title'] as String).trim()
-                : local.summaryTitle,
+        summaryTitle: 'Fotoğraftaki Görsel İpuçları',
         summaryDetail:
-            (parsed['summary_detail'] as String?)?.trim().isNotEmpty == true
-                ? (parsed['summary_detail'] as String).trim()
-                : local.summaryDetail,
-        visualFindings:
-            aiFindings.isNotEmpty ? aiFindings : local.visualFindings,
+            'Bu piksel tabanlı ipuçları CEAP evresi veya tanı değildir. '
+            'Damar yakınmaları sürüyorsa sağlık uzmanına başvurun.',
+        visualFindings: findings.toList(),
         capillaryDensityPercent: local.capillaryDensityPercent,
         prominentVeinContrastPercent: local.prominentVeinContrastPercent,
         pigmentationChangePercent: local.pigmentationChangePercent,
-        lightingQualityOk: qualityOk,
+        lightingQualityOk: true,
         usedCloudAi: true,
       );
-    } catch (_) {
+    } catch (error, stackTrace) {
+      debugPrint('Vein visual description failed; using pixel cues: $error');
+      debugPrintStack(stackTrace: stackTrace);
       return local;
     }
+  }
+
+  VeinVisualScanResult _qualityFailure(
+    VeinVisualScanResult local, {
+    required bool usedCloudAi,
+  }) {
+    return VeinVisualScanResult(
+      summaryTitle: 'Görüntü Kalitesi Yetersiz',
+      summaryDetail:
+          'Fotoğraftan güvenilir görsel ipucu alınamadı. Bu sonuç damar hastalığını dışlamaz.',
+      visualFindings: const [
+        'Flaşı kapatıp bacağı doğal, eşit ışıkta ve net şekilde yeniden çekin.',
+      ],
+      capillaryDensityPercent: local.capillaryDensityPercent,
+      prominentVeinContrastPercent: local.prominentVeinContrastPercent,
+      pigmentationChangePercent: local.pigmentationChangePercent,
+      lightingQualityOk: false,
+      usedCloudAi: usedCloudAi,
+    );
   }
 
   /// Deterministic on-device pixel chromophore & linear vessel contrast scan.
   VeinVisualScanResult analyzeOnDevice(Uint8List imageBytes) {
     final decoded = img.decodeImage(imageBytes);
     if (decoded == null || decoded.width < 16 || decoded.height < 16) {
-      return const VeinVisualScanResult(
-        suggestedStage: CeapStage.c0,
-        confidence: 0.40,
-        summaryTitle: 'Görüntü Okunamadı — Daha Net Fotoğraf Çekin',
-        summaryDetail:
-            'Fotoğraf çözümlenemedi veya çok düşük çözünürlüklü. Gün ışığında bacak bölgesini net şekilde çerçeveleyerek tekrar deneyin.',
-        visualFindings: [
-          'Yeterli çözünürlükte görüntü alınamadı.',
-        ],
-        capillaryDensityPercent: 0,
-        prominentVeinContrastPercent: 0,
-        pigmentationChangePercent: 0,
-        lightingQualityOk: false,
-        usedCloudAi: false,
-      );
+      return _unreadableResult();
     }
 
     final sample = decoded.width > 240
@@ -167,18 +198,7 @@ class VeinVisualAnalyzer {
     }
 
     if (total == 0) {
-      return const VeinVisualScanResult(
-        suggestedStage: CeapStage.c0,
-        confidence: 0.45,
-        summaryTitle: 'Görünür Belirgin Damar Saptanmadı (C0)',
-        summaryDetail: 'Merkez bölgede belirgin vasküler kontrast izlenmedi.',
-        visualFindings: ['Cilt tonu homojen görünüyor.'],
-        capillaryDensityPercent: 0,
-        prominentVeinContrastPercent: 0,
-        pigmentationChangePercent: 0,
-        lightingQualityOk: true,
-        usedCloudAi: false,
-      );
+      return _unreadableResult();
     }
 
     final meanR = sumR / total;
@@ -186,6 +206,20 @@ class VeinVisualAnalyzer {
     final meanB = sumB / total;
     final meanLuma = sumLuma / total;
     final lightingOk = meanLuma >= 38 && meanLuma <= 242;
+    if (!lightingOk) {
+      return const VeinVisualScanResult(
+        summaryTitle: 'Görüntü Kalitesi Yetersiz',
+        summaryDetail:
+            'Işık düzeyi renk ve çizgi ipuçlarını güvenilir okumaya uygun değil. '
+            'Bu görüntüden damar hastalığı dışlanamaz.',
+        visualFindings: ['Flaşı kapatıp doğal ve eşit ışıkta yeniden çekin.'],
+        capillaryDensityPercent: 0,
+        prominentVeinContrastPercent: 0,
+        pigmentationChangePercent: 0,
+        lightingQualityOk: false,
+        usedCloudAi: false,
+      );
+    }
 
     int capillaryPixels = 0;
     int blueVeinPixels = 0;
@@ -204,8 +238,7 @@ class VeinVisualAnalyzer {
         final pDown = sample.getPixel(x, y + 1);
         final lumaRight =
             0.299 * pRight.r + 0.587 * pRight.g + 0.114 * pRight.b;
-        final lumaDown =
-            0.299 * pDown.r + 0.587 * pDown.g + 0.114 * pDown.b;
+        final lumaDown = 0.299 * pDown.r + 0.587 * pDown.g + 0.114 * pDown.b;
         final edgeGrad = (luma - lumaRight).abs() + (luma - lumaDown).abs();
 
         if (edgeGrad > 22) {
@@ -215,13 +248,15 @@ class VeinVisualAnalyzer {
         // 1. Red-purple / magenta spider-vein chromophore contrast vs baseline skin
         final redMagentaExcess = (r - g) - (meanR - meanG);
         final purpleShift = (b - g) - (meanB - meanG);
-        if ((redMagentaExcess > 14 || (redMagentaExcess > 7 && purpleShift > 6)) &&
+        if ((redMagentaExcess > 14 ||
+                (redMagentaExcess > 7 && purpleShift > 6)) &&
             luma < meanLuma - 6) {
           capillaryPixels++;
         }
 
         // 2. Blue-green / cyan tortuous subcutaneous vein shift vs surrounding skin
-        final blueCyanShift = ((b + g * 0.6) - r) - ((meanB + meanG * 0.6) - meanR);
+        final blueCyanShift =
+            ((b + g * 0.6) - r) - ((meanB + meanG * 0.6) - meanR);
         if (blueCyanShift > 13 && luma < meanLuma - 8) {
           blueVeinPixels++;
         }
@@ -239,80 +274,55 @@ class VeinVisualAnalyzer {
     final edgeRatio = linearEdgePixels / total;
 
     final capPct = (capRatio * 320).round().clamp(0, 100);
-    final veinPct = ((veinRatio * 340) + (edgeRatio * 45)).round().clamp(0, 100);
+    final veinPct = ((veinRatio * 340) + (edgeRatio * 45)).round().clamp(
+      0,
+      100,
+    );
     final pigPct = (pigRatio * 260).round().clamp(0, 100);
 
-    CeapStage stage;
-    String title;
-    String detail;
     final findings = <String>[];
 
-    if (!lightingOk) {
-      findings.add(
-        meanLuma < 38
-            ? 'Ortam ışığı düşük algılandı; gün ışığında çekim doğruluğu artırır.'
-            : 'Aşırı parlama tespit edildi; doğrudan flaş yansımasından kaçının.',
-      );
+    if (capPct >= 16) {
+      findings.add(_visualCueCopy['fine_red_purple_lines']!);
     }
-
-    if (pigPct >= 38 && (veinPct >= 22 || capPct >= 22)) {
-      stage = CeapStage.c4;
-      title = 'Ciltte Staz Renk Değişimi & Damar Kontrastı (C4 Ön Bulgusu)';
-      detail =
-          'Fotoğrafta belirgin kahverengi/kızarık renk koyulaşması ve vasküler izler saptandı. Kronik venöz staz açısından uzman değerlendirmesi önerilir.';
-      findings.add(
-        'Çevre cilt tonuna göre belirgin pigmentasyon / renk koyulaşması (%$pigPct) izlendi.',
-      );
-      findings.add(
-        'Yüzeyel damar kontrastı (%$veinPct) ve kılcal ağ izleri (%$capPct) eşlik ediyor.',
-      );
-    } else if (veinPct >= 26) {
-      stage = CeapStage.c2;
-      title = 'Belirgin Yüzeyel Ven / Varis Kontrastı (C2 Ön Bulgusu)';
-      detail =
-          'Cilt altında mavi-yeşil tonlu belirgin damar hattı ve kenar kontrastı algılandı. CEAP C2 evresiyle uyumlu olabilir.';
-      findings.add(
-        'Mavi-yeşil yüzeyel ven kontrastı (%$veinPct) normal cilt homojenliğinin üzerinde.',
-      );
-      if (capPct >= 15) {
-        findings.add(
-          'Çevrede ince kırmızı-mor kılcal damar (telenjiektazi) yoğunluğu (%$capPct) mevcut.',
-        );
-      }
-    } else if (capPct >= 16 || veinPct >= 14) {
-      stage = CeapStage.c1;
-      title = 'İnce Kılcal / Retiküler Damar İzleri (C1 Ön Bulgusu)';
-      detail =
-          'Cilt yüzeyinde hafif kırmızı-mor kılcal damar veya ince retiküler ağ kontrastı saptandı. Erken koruyucu evre (C1) ile uyumlu görünüyor.';
-      findings.add(
-        'Yüzeyel ince kılcal / örümcek damar kontrastı (%$capPct) tespit edildi.',
-      );
-      findings.add(
-        'Derin kıvrımlı varis paketi veya ileri staz lekelenmesi ön planda değil.',
-      );
-    } else {
-      stage = CeapStage.c0;
-      title = 'Belirgin Yüzeyel Varis Saptanmadı (C0 Ön Bulgusu)';
-      detail =
-          'Fotoğraftaki cilt bölgesinde belirgin kılcal çatlama veya kabarık varis kontrastı izlenmedi. Ağrı/ağırlık şikayetiniz varsa aşağıdaki semptom formunu işaretleyin.';
-      findings.add(
-        'Cilt renk dağılımı dengeli; belirgin mavi-mor damar ağı görülmedi.',
-      );
+    if (veinPct >= 14) {
+      findings.add(_visualCueCopy['prominent_blue_green_lines']!);
     }
-
-    final confidence = lightingOk ? 0.78 : 0.54;
+    if (pigPct >= 20) {
+      findings.add(_visualCueCopy['brown_skin_discoloration']!);
+    }
+    if (findings.isEmpty) {
+      findings.add(_visualCueCopy['no_clear_visual_cue']!);
+    }
 
     return VeinVisualScanResult(
-      suggestedStage: stage,
-      confidence: confidence,
-      summaryTitle: title,
-      summaryDetail: detail,
+      summaryTitle: 'Fotoğraftaki Görsel İpuçları',
+      summaryDetail:
+          'Bu piksel tabanlı ipuçları CEAP evresi veya tanı değildir. '
+          'Fotoğrafta belirgin ipucu olmaması damar hastalığını dışlamaz.',
       visualFindings: findings,
       capillaryDensityPercent: capPct,
       prominentVeinContrastPercent: veinPct,
       pigmentationChangePercent: pigPct,
       lightingQualityOk: lightingOk,
       usedCloudAi: false,
+    );
+  }
+
+  VeinVisualScanResult _unreadableResult({bool usedCloudAi = false}) {
+    return VeinVisualScanResult(
+      summaryTitle: 'Görüntü Okunamadı',
+      summaryDetail:
+          'Fotoğraf çözümlenemedi veya çok düşük çözünürlüklü; tekrar çekin. '
+          'Bu sonuç damar hastalığını dışlamaz.',
+      visualFindings: const [
+        'Bacak bölgesini doğal ışıkta, net ve tüm hedef alan kadraja girecek şekilde çekin.',
+      ],
+      capillaryDensityPercent: 0,
+      prominentVeinContrastPercent: 0,
+      pigmentationChangePercent: 0,
+      lightingQualityOk: false,
+      usedCloudAi: usedCloudAi,
     );
   }
 }

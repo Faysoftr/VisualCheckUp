@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:visualcheckup/core/storage/secure_health_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:visualcheckup/features/labs_vitals/domain/lab_models.dart';
 import 'package:visualcheckup/features/labs_vitals/domain/vital_models.dart';
@@ -51,8 +52,7 @@ class LabsVitalsRepository {
   }
 
   Future<List<LabReportRecord>> loadLabReports() async {
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getStringList(_labReportsKey) ?? <String>[];
+    final raw = await SecureHealthStorage.getStringList(_labReportsKey);
     final items = <LabReportRecord>[];
     for (final entry in raw) {
       try {
@@ -68,31 +68,28 @@ class LabsVitalsRepository {
   }
 
   Future<void> saveLabReport(LabReportRecord report) async {
-    final prefs = await SharedPreferences.getInstance();
     final current = await loadLabReports();
     final updated = [
       report,
       ...current.where((r) => r.id != report.id),
     ].take(100).toList();
-    await prefs.setStringList(
+    await SecureHealthStorage.setStringList(
       _labReportsKey,
       updated.map((e) => jsonEncode(e.toJson())).toList(),
     );
   }
 
   Future<void> deleteLabReport(String id) async {
-    final prefs = await SharedPreferences.getInstance();
     final current = await loadLabReports();
     final updated = current.where((r) => r.id != id).toList();
-    await prefs.setStringList(
+    await SecureHealthStorage.setStringList(
       _labReportsKey,
       updated.map((e) => jsonEncode(e.toJson())).toList(),
     );
   }
 
   Future<List<BloodPressureReading>> loadBloodPressureReadings() async {
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getStringList(_bpReadingsKey) ?? <String>[];
+    final raw = await SecureHealthStorage.getStringList(_bpReadingsKey);
     final items = <BloodPressureReading>[];
     for (final entry in raw) {
       try {
@@ -108,13 +105,12 @@ class LabsVitalsRepository {
   }
 
   Future<void> saveBloodPressure(BloodPressureReading reading) async {
-    final prefs = await SharedPreferences.getInstance();
     final current = await loadBloodPressureReadings();
     final updated = [
       reading,
       ...current.where((r) => r.id != reading.id),
     ].take(200).toList();
-    await prefs.setStringList(
+    await SecureHealthStorage.setStringList(
       _bpReadingsKey,
       updated.map((e) => jsonEncode(e.toJson())).toList(),
     );
@@ -122,10 +118,9 @@ class LabsVitalsRepository {
   }
 
   Future<void> deleteBloodPressure(String id) async {
-    final prefs = await SharedPreferences.getInstance();
     final current = await loadBloodPressureReadings();
     final updated = current.where((r) => r.id != id).toList();
-    await prefs.setStringList(
+    await SecureHealthStorage.setStringList(
       _bpReadingsKey,
       updated.map((e) => jsonEncode(e.toJson())).toList(),
     );
@@ -133,8 +128,7 @@ class LabsVitalsRepository {
   }
 
   Future<List<BloodSugarReading>> loadBloodSugarReadings() async {
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getStringList(_sugarReadingsKey) ?? <String>[];
+    final raw = await SecureHealthStorage.getStringList(_sugarReadingsKey);
     final items = <BloodSugarReading>[];
     for (final entry in raw) {
       try {
@@ -150,13 +144,12 @@ class LabsVitalsRepository {
   }
 
   Future<void> saveBloodSugar(BloodSugarReading reading) async {
-    final prefs = await SharedPreferences.getInstance();
     final current = await loadBloodSugarReadings();
     final updated = [
       reading,
       ...current.where((r) => r.id != reading.id),
     ].take(200).toList();
-    await prefs.setStringList(
+    await SecureHealthStorage.setStringList(
       _sugarReadingsKey,
       updated.map((e) => jsonEncode(e.toJson())).toList(),
     );
@@ -164,10 +157,9 @@ class LabsVitalsRepository {
   }
 
   Future<void> deleteBloodSugar(String id) async {
-    final prefs = await SharedPreferences.getInstance();
     final current = await loadBloodSugarReadings();
     final updated = current.where((r) => r.id != id).toList();
-    await prefs.setStringList(
+    await SecureHealthStorage.setStringList(
       _sugarReadingsKey,
       updated.map((e) => jsonEncode(e.toJson())).toList(),
     );
@@ -175,10 +167,9 @@ class LabsVitalsRepository {
   }
 
   Future<void> clearAll() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(_labReportsKey);
-    await prefs.remove(_bpReadingsKey);
-    await prefs.remove(_sugarReadingsKey);
+    await SecureHealthStorage.remove(_labReportsKey);
+    await SecureHealthStorage.remove(_bpReadingsKey);
+    await SecureHealthStorage.remove(_sugarReadingsKey);
     await _notifyAndSyncWidget();
   }
 }

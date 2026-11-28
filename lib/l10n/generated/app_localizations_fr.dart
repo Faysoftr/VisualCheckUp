@@ -951,6 +951,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get symptomFever => 'Fièvre associée';
 
   @override
+  String get symptomNewOrDifferent =>
+      'Nouveau ou différent de vos autres grains de beauté';
+
+  @override
   String get symptomNonHealing => 'Plaie non cicatrisée (4+ sem.)';
 
   @override

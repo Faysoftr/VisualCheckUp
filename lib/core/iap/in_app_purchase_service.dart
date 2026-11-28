@@ -1,10 +1,8 @@
 import 'dart:async';
-import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:visualcheckup/features/doctors/data/doctor_repository.dart';
 import 'package:visualcheckup/features/subscription/data/subscription_repository.dart';
-import 'package:visualcheckup/features/subscription/domain/subscription_models.dart';
 
 /// Cross-platform in-app purchase service handling iOS StoreKit and Android
 /// Google Play Billing for Pro Subscriptions, Doctor Applications, and
@@ -38,7 +36,6 @@ class HealthInAppPurchaseService {
   SubscriptionRepository? subscriptionRepository;
   DoctorRepository? doctorRepository;
 
-  String? _pendingDoctorUserId;
   Function(bool success)? _onDoctorPurchaseCallback;
   Function(String message, {bool isError})? onPurchaseStatus;
 
@@ -103,17 +100,11 @@ class HealthInAppPurchaseService {
   /// Initiates non-consumable Pro subscription (Monthly or Yearly).
   Future<bool> buySubscription(String productId, {String? userId}) async {
     if (!_isAvailable) {
-      debugPrint('[IAP] Fallback: Store unavailable, activating locally.');
-      final tier = productId == proYearly
-          ? SubscriptionTier.proYearly
-          : SubscriptionTier.proMonthly;
-      await subscriptionRepository?.activatePlan(
-        uid: userId,
-        tier: tier,
-        storeSource: Platform.isIOS ? 'app_store' : 'play_store',
+      onPurchaseStatus?.call(
+        'Mağaza şu anda kullanılamıyor. Ödeme doğrulanmadan abonelik etkinleştirilemez.',
+        isError: true,
       );
-      onPurchaseStatus?.call('Aboneliğiniz başarıyla aktif edildi.');
-      return true;
+      return false;
     }
 
     var targetProduct = getProduct(productId);
@@ -145,20 +136,16 @@ class HealthInAppPurchaseService {
     required String doctorUserId,
     Function(bool success)? onCompleted,
   }) async {
-    _pendingDoctorUserId = doctorUserId;
     _onDoctorPurchaseCallback = onCompleted;
 
     if (!_isAvailable) {
-      debugPrint('[IAP] Fallback: Store unavailable, activating doctor package locally.');
-      if (doctorRepository != null) {
-        await doctorRepository!.markApplicationPaid(
-          doctorUserId,
-          purchasedPackage: 'doctor_standard_verified',
-        );
-      }
-      _onDoctorPurchaseCallback?.call(true);
+      onPurchaseStatus?.call(
+        'Mağaza şu anda kullanılamıyor. Doktor paketi ödeme doğrulanmadan etkinleştirilemez.',
+        isError: true,
+      );
+      _onDoctorPurchaseCallback?.call(false);
       _onDoctorPurchaseCallback = null;
-      return true;
+      return false;
     }
 
     var targetProduct = getProduct(doctorApplication);
@@ -189,9 +176,11 @@ class HealthInAppPurchaseService {
   /// Restores previous purchases (Strict Apple App Store Guideline 3.1.1 requirement).
   Future<bool> restorePurchases({String? userId}) async {
     if (!_isAvailable) {
-      debugPrint('[IAP] Fallback: Checking local subscription.');
-      final sub = await subscriptionRepository?.loadSubscription(uid: userId);
-      return sub?.isPro ?? false;
+      onPurchaseStatus?.call(
+        'Mağaza şu anda kullanılamıyor.',
+        isError: true,
+      );
+      return false;
     }
 
     try {
@@ -222,25 +211,17 @@ class HealthInAppPurchaseService {
 
         // 1. Pro Subscriptions
         if (subscriptionIds.contains(productId)) {
-          final tier = productId == proYearly
-              ? SubscriptionTier.proYearly
-              : SubscriptionTier.proMonthly;
-          await subscriptionRepository?.activatePlan(
-            tier: tier,
-            storeSource: Platform.isIOS ? 'app_store' : 'play_store',
+          onPurchaseStatus?.call(
+            'Satın alma mağaza tarafından alındı. Sunucu doğrulaması bekleniyor.',
           );
-          onPurchaseStatus?.call('VisualCheckUp Pro aboneliğiniz aktif edildi!');
         }
 
         // 2. Doctor Application Package
         if (consumableIds.contains(productId)) {
-          if (_pendingDoctorUserId != null && doctorRepository != null) {
-            await doctorRepository!.markApplicationPaid(
-              _pendingDoctorUserId!,
-              purchasedPackage: productId,
-            );
-          }
-          _onDoctorPurchaseCallback?.call(true);
+          onPurchaseStatus?.call(
+            'Ödeme mağaza tarafından alındı. Doktor paketi sunucu doğrulaması bekleniyor.',
+          );
+          _onDoctorPurchaseCallback?.call(false);
           _onDoctorPurchaseCallback = null;
           onPurchaseStatus?.call('Doktor başvuru paketiniz başarıyla onaylandı!');
         }

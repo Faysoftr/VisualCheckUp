@@ -64,18 +64,15 @@ class _ProPaywallScreenState extends State<ProPaywallScreen> {
     if (!mounted) return;
 
     if (success) {
-      final updated = await widget.repository.activatePlan(
-        uid: widget.userId,
-        tier: _selectedTier,
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Ödeme işlemi mağazada başlatıldı. Mağaza doğrulaması tamamlanınca abonelik aktifleşecek.',
+          ),
+        ),
       );
       if (!mounted) return;
-      setState(() {
-        _current = updated;
-        _submitting = false;
-      });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(context.l10n.proActivatedToast)),
-      );
+      setState(() => _submitting = false);
       Navigator.of(context).pop(true);
     } else {
       setState(() => _submitting = false);

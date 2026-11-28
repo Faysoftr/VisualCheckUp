@@ -950,6 +950,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get symptomFever => 'Com febre';
 
   @override
+  String get symptomNewOrDifferent => 'Novo ou diferente das outras pintas';
+
+  @override
   String get symptomNonHealing => 'Ferida sem cicatrização (4+ sem.)';
 
   @override

@@ -5,6 +5,89 @@ const { getSignedUrl } = require('@aws-sdk/s3-request-presigner');
 
 admin.initializeApp();
 
+// Permanently deletes private backups and social/profile records for the
+// authenticated account. The Firebase Auth user is deleted in the same flow.
+exports.deleteAccountData = functions
+  .region('europe-west1')
+  .https.onCall(async (data, context) => {
+    if (!context.auth) {
+      throw new functions.https.HttpsError(
+        'unauthenticated',
+        'Authentication required to delete an account.',
+      );
+    }
+
+    const uid = context.auth.uid;
+    const db = admin.firestore();
+    const privateCollections = [
+      'labReports',
+      'bloodPressure',
+      'bloodSugar',
+      'visualChecks',
+    ];
+    const directCollections = [
+      'community_profiles',
+      'community_safety',
+      'community_conversations',
+      'community_reports',
+      'community_friendships',
+      'support_groups',
+      'wellness_posts',
+      'moderation_appeals',
+      'subscriptions',
+      'doctor_profiles',
+      'doctor_applications',
+      'doctor_followups',
+    ];
+
+    try {
+      const userRef = db.collection('users').doc(uid);
+      for (const collectionName of privateCollections) {
+        const snap = await userRef.collection(collectionName).get();
+        const batch = db.batch();
+        snap.docs.forEach((doc) => batch.delete(doc.ref));
+        if (!snap.empty) await batch.commit();
+      }
+      await userRef.delete();
+
+      for (const collectionName of directCollections) {
+        const ownedRefs = [];
+        const collection = db.collection(collectionName);
+        const byUid = await collection.where('uid', '==', uid).get().catch(() => null);
+        if (byUid) byUid.forEach((doc) => ownedRefs.push(doc.ref));
+        const byUserId = await collection.where('userId', '==', uid).get().catch(() => null);
+        if (byUserId) byUserId.forEach((doc) => ownedRefs.push(doc.ref));
+        const byPatient = await collection.where('patientUid', '==', uid).get().catch(() => null);
+        if (byPatient) byPatient.forEach((doc) => ownedRefs.push(doc.ref));
+        const byDoctor = await collection.where('doctorUid', '==', uid).get().catch(() => null);
+        if (byDoctor) byDoctor.forEach((doc) => ownedRefs.push(doc.ref));
+        if (collectionName === 'community_profiles' ||
+            collectionName === 'community_safety' ||
+            collectionName === 'subscriptions' ||
+            collectionName === 'doctor_applications') {
+          ownedRefs.push(collection.doc(uid));
+        }
+        const uniqueRefs = Array.from(new Map(
+          ownedRefs.map((ref) => [ref.path, ref]),
+        ).values());
+        if (uniqueRefs.length) {
+          const batch = db.batch();
+          uniqueRefs.forEach((ref) => batch.delete(ref));
+          await batch.commit();
+        }
+      }
+
+      await admin.auth().deleteUser(uid);
+      return { deleted: true };
+    } catch (error) {
+      console.error('Account deletion failed:', uid, error);
+      throw new functions.https.HttpsError(
+        'internal',
+        'Account deletion could not be completed. Please try again.',
+      );
+    }
+  });
+
 // ── VisualCheckUp Cloudflare R2 Configuration ──────────────────────────────
 const R2_ACCOUNT_ID = process.env.R2_ACCOUNT_ID;
 const R2_ACCESS_KEY_ID = process.env.R2_ACCESS_KEY_ID;
@@ -290,6 +373,96 @@ const ALLOWED_GEMINI_MODELS = new Set([
   'gemini-2.5-flash-lite',
 ]);
 
+exports.extractLabReport = functions
+  .region('europe-west1')
+  .runWith({ secrets: ['GEMINI_API_KEY'] })
+  .https.onCall(async (data, context) => {
+    if (!context.auth) {
+      throw new functions.https.HttpsError(
+        'unauthenticated',
+        'Authentication required for laboratory report analysis.',
+      );
+    }
+    if (!GEMINI_API_KEY) {
+      throw new functions.https.HttpsError(
+        'failed-precondition',
+        'Laboratory report analysis is not configured.',
+      );
+    }
+
+    const documentBase64 = String((data && data.documentBase64) || '');
+    const mimeType = String((data && data.mimeType) || '');
+    if (!documentBase64 ||
+        documentBase64.length > 4 * 1024 * 1024 ||
+        !['application/pdf', 'image/jpeg', 'image/png'].includes(mimeType)) {
+      throw new functions.https.HttpsError(
+        'invalid-argument',
+        'Invalid or oversized laboratory document.',
+      );
+    }
+
+    const systemInstruction =
+      'You are a high-precision clinical laboratory report parser. ' +
+      'Extract every numeric test result from the supplied PDF or photograph. ' +
+      'Never invent or omit numeric rows. Return strictly valid JSON only.';
+    const userPrompt =
+      'Return JSON with this exact shape: ' +
+      '{"hospitalName":"string or null","reportDate":"YYYY-MM-DD or null","items":[{"name":"string","value":0,"unit":"string","refMin":null,"refMax":null}]}. ' +
+      'Include all numeric lab tests and preserve the exact printed unit. ' +
+      'Do not include patient identity, page numbers, or section headers.';
+
+    const endpoint =
+      'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
+    const response = await fetch(endpoint, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-goog-api-key': GEMINI_API_KEY,
+      },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: systemInstruction }] },
+        contents: [{
+          role: 'user',
+          parts: [
+            { inlineData: { mimeType, data: documentBase64 } },
+            { text: userPrompt },
+          ],
+        }],
+        generationConfig: {
+          temperature: 0,
+          maxOutputTokens: 4096,
+          responseMimeType: 'application/json',
+        },
+      }),
+    });
+
+    if (!response.ok) {
+      const errBody = await response.text();
+      console.error('Gemini lab report HTTP error:', response.status, errBody);
+      throw new functions.https.HttpsError(
+        'internal',
+        `Laboratory report analysis HTTP ${response.status}`,
+      );
+    }
+
+    const json = await response.json();
+    const text =
+      json &&
+      json.candidates &&
+      json.candidates[0] &&
+      json.candidates[0].content &&
+      json.candidates[0].content.parts &&
+      json.candidates[0].content.parts[0] &&
+      json.candidates[0].content.parts[0].text;
+    if (!text || !String(text).trim()) {
+      throw new functions.https.HttpsError(
+        'internal',
+        'Laboratory report analysis returned empty content.',
+      );
+    }
+    return { text: String(text) };
+  });
+
 /**
  * Server-side Gemini Vision proxy so GEMINI_API_KEY stays strictly in
  * Cloud Functions environment variables (`process.env.GEMINI_API_KEY`) and
@@ -297,6 +470,7 @@ const ALLOWED_GEMINI_MODELS = new Set([
  */
 exports.analyzeVisualHealth = functions
   .region('europe-west1')
+  .runWith({ secrets: ['GEMINI_API_KEY'] })
   .https.onCall(async (data, context) => {
     if (!context.auth) {
       throw new functions.https.HttpsError(

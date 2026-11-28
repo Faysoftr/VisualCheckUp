@@ -1442,12 +1442,33 @@ class _SocialProfileViewState extends State<SocialProfileView> {
                                 ),
                               ),
                             ),
-                            if (profile.isVerified) ...[
+                            if (profile.isVerified && !profile.isSampleProfile) ...[
                               const SizedBox(width: 4),
                               const Icon(
                                 Icons.verified_rounded,
                                 color: Color(0xFF0284C7),
                                 size: 18,
+                              ),
+                            ],
+                            if (profile.isSampleProfile) ...[
+                              const SizedBox(width: 5),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFFFF7ED),
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: const Text(
+                                  'ORNEK PROFIL',
+                                  style: TextStyle(
+                                    fontSize: 9,
+                                    fontWeight: FontWeight.w800,
+                                    color: Color(0xFFB45309),
+                                  ),
+                                ),
                               ),
                             ],
                           ],

@@ -1816,6 +1816,12 @@ abstract class AppLocalizations {
   /// **'Fever present'**
   String get symptomFever;
 
+  /// No description provided for @symptomNewOrDifferent.
+  ///
+  /// In en, this message translates to:
+  /// **'New or different from your other moles'**
+  String get symptomNewOrDifferent;
+
   /// No description provided for @symptomNonHealing.
   ///
   /// In en, this message translates to:

@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:visualcheckup/core/storage/checkup_photo_storage.dart';
+import 'package:visualcheckup/core/storage/secure_health_storage.dart';
 import 'package:visualcheckup/features/checkup/domain/analysis_result.dart';
 import 'package:visualcheckup/features/checkup/domain/category_baseline.dart';
 import 'package:visualcheckup/features/checkup/domain/check_category.dart';
@@ -26,8 +27,7 @@ class HistoryRepository {
   String get _followUpTracksKey => _scoped(_followUpTracksBase);
 
   Future<List<AnalysisResult>> loadHistory() async {
-    final prefs = await SharedPreferences.getInstance();
-    final rawList = prefs.getStringList(_historyKey) ?? <String>[];
+    final rawList = await SecureHealthStorage.getStringList(_historyKey);
     final results = <AnalysisResult>[];
     for (final raw in rawList) {
       try {
@@ -42,45 +42,39 @@ class HistoryRepository {
   }
 
   Future<void> saveResult(AnalysisResult result) async {
-    final prefs = await SharedPreferences.getInstance();
     final current = await loadHistory();
     final updated = [result, ...current].take(100).toList();
     final encoded = updated.map((e) => jsonEncode(e.toJson())).toList();
-    await prefs.setStringList(_historyKey, encoded);
+    await SecureHealthStorage.setStringList(_historyKey, encoded);
   }
 
   Future<void> deleteResult(String id) async {
-    final prefs = await SharedPreferences.getInstance();
     final current = await loadHistory();
     for (final item in current.where((e) => e.id == id)) {
       await CheckupPhotoStorage.deletePhoto(item.imagePath);
     }
     final updated = current.where((e) => e.id != id).toList();
     final encoded = updated.map((e) => jsonEncode(e.toJson())).toList();
-    await prefs.setStringList(_historyKey, encoded);
+    await SecureHealthStorage.setStringList(_historyKey, encoded);
   }
 
   Future<void> clearHistory() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(_historyKey);
+    await SecureHealthStorage.remove(_historyKey);
   }
 
   /// Removes all user-scoped local health check records, baselines, and AI cache.
   Future<void> clearAllUserData() async {
+    await SecureHealthStorage.remove(_historyKey);
+    await SecureHealthStorage.remove(_baselinesKey);
+    await SecureHealthStorage.remove(_aiCacheKey);
+    await SecureHealthStorage.remove(_followUpTracksKey);
     final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(_historyKey);
-    await prefs.remove(_baselinesKey);
-    await prefs.remove(_aiCacheKey);
     await prefs.remove(_cloudAiEnabledKey);
-    await prefs.remove(_followUpTracksKey);
   }
 
   Future<Set<FollowUpTrack>> loadFollowUpTracks() async {
-    final prefs = await SharedPreferences.getInstance();
-    final saved = prefs.getStringList(_followUpTracksKey);
-    if (saved == null) {
-      return FollowUpTrackX.defaultEnabled();
-    }
+    final saved = await SecureHealthStorage.getStringList(_followUpTracksKey);
+    if (saved.isEmpty) return FollowUpTrackX.defaultEnabled();
     return saved
         .map(FollowUpTrackX.tryFromId)
         .whereType<FollowUpTrack>()
@@ -88,8 +82,7 @@ class HistoryRepository {
   }
 
   Future<void> saveFollowUpTracks(Set<FollowUpTrack> tracks) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setStringList(
+    await SecureHealthStorage.setStringList(
       _followUpTracksKey,
       tracks.map((t) => t.id).toList(),
     );
@@ -133,7 +126,6 @@ class HistoryRepository {
     String fingerprint,
     AnalysisResult result,
   ) async {
-    final prefs = await SharedPreferences.getInstance();
     final map = await _loadAiCacheMap();
     map.remove(fingerprint);
     map[fingerprint] = result.toJson();
@@ -142,17 +134,15 @@ class HistoryRepository {
     while (map.length > _maxAiCacheEntries) {
       map.remove(map.keys.first);
     }
-    await prefs.setString(_aiCacheKey, jsonEncode(map));
+    await SecureHealthStorage.setString(_aiCacheKey, jsonEncode(map));
   }
 
   Future<void> clearAiCache() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(_aiCacheKey);
+    await SecureHealthStorage.remove(_aiCacheKey);
   }
 
   Future<Map<String, dynamic>> _loadAiCacheMap() async {
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_aiCacheKey);
+    final raw = await SecureHealthStorage.getString(_aiCacheKey);
     if (raw == null || raw.isEmpty) return <String, dynamic>{};
     try {
       final decoded = jsonDecode(raw);
@@ -166,8 +156,7 @@ class HistoryRepository {
   }
 
   Future<Map<CheckCategory, CategoryBaseline>> loadBaselines() async {
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_baselinesKey);
+    final raw = await SecureHealthStorage.getString(_baselinesKey);
     if (raw == null || raw.isEmpty) return {};
 
     try {
@@ -195,24 +184,22 @@ class HistoryRepository {
   }
 
   Future<void> saveBaseline(CategoryBaseline baseline) async {
-    final prefs = await SharedPreferences.getInstance();
     final baselines = await loadBaselines();
     baselines[baseline.category] = baseline;
     final payload = {
       for (final entry in baselines.entries)
         entry.key.id: entry.value.toJson(),
     };
-    await prefs.setString(_baselinesKey, jsonEncode(payload));
+    await SecureHealthStorage.setString(_baselinesKey, jsonEncode(payload));
   }
 
   Future<void> deleteBaseline(CheckCategory category) async {
-    final prefs = await SharedPreferences.getInstance();
     final baselines = await loadBaselines();
     baselines.remove(category);
     final payload = {
       for (final entry in baselines.entries)
         entry.key.id: entry.value.toJson(),
     };
-    await prefs.setString(_baselinesKey, jsonEncode(payload));
+    await SecureHealthStorage.setString(_baselinesKey, jsonEncode(payload));
   }
 }

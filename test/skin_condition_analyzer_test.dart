@@ -98,10 +98,7 @@ void main() {
       const analyzer = SkinConditionAnalyzer(
         skinContext: SkinCheckContext(
           concernType: SkinConcernType.rashRedness,
-          symptoms: {
-            SkinSymptomFlag.painOrWarmth,
-            SkinSymptomFlag.spreading,
-          },
+          symptoms: {SkinSymptomFlag.painOrWarmth, SkinSymptomFlag.spreading},
         ),
       );
 
@@ -143,9 +140,7 @@ void main() {
         centerRightRgb: (205, 140, 130),
       );
       const analyzer = SkinConditionAnalyzer(
-        skinContext: SkinCheckContext(
-          concernType: SkinConcernType.scalyDry,
-        ),
+        skinContext: SkinCheckContext(concernType: SkinConcernType.scalyDry),
       );
 
       final result = await analyzer.analyzeImage(
@@ -174,213 +169,260 @@ void main() {
     });
   });
 
-  group('SkinConditionAnalyzer — 4 dedicated sub-modules (Cancer Risk, Wart, Bruise, Facial Spot)', () {
-    test('skinCancerRisk flags non-healing sore as urgent with dermoscopy guidance', () async {
-      final bytes = _buildSyntheticSkinImage(
-        outerRgb: (220, 188, 168),
-        centerLeftRgb: (170, 95, 85),
-        centerRightRgb: (165, 92, 82),
-      );
-      const analyzer = SkinConditionAnalyzer(
-        skinContext: SkinCheckContext(
-          concernType: SkinConcernType.skinCancerRisk,
-          symptoms: {SkinSymptomFlag.nonHealingSore},
-          bodyArea: 'Yüz / Boyun',
-        ),
+  group(
+    'SkinConditionAnalyzer — 4 dedicated sub-modules (Cancer Risk, Wart, Bruise, Facial Spot)',
+    () {
+      test(
+        'skinCancerRisk flags non-healing sore as urgent with dermoscopy guidance',
+        () async {
+          final bytes = _buildSyntheticSkinImage(
+            outerRgb: (220, 188, 168),
+            centerLeftRgb: (170, 95, 85),
+            centerRightRgb: (165, 92, 82),
+          );
+          const analyzer = SkinConditionAnalyzer(
+            skinContext: SkinCheckContext(
+              concernType: SkinConcernType.skinCancerRisk,
+              symptoms: {SkinSymptomFlag.nonHealingSore},
+              bodyArea: 'Yüz / Boyun',
+            ),
+          );
+
+          final result = await analyzer.analyzeImage(
+            category: CheckCategory.skinCondition,
+            imageBytes: bytes,
+          );
+
+          expect(result.riskLevel, RiskLevel.urgent);
+          expect(result.summaryTitle, contains('Dermoskopi'));
+          expect(result.summaryDetail, contains('Bu bir tanı değildir'));
+        },
       );
 
-      final result = await analyzer.analyzeImage(
-        category: CheckCategory.skinCondition,
-        imageBytes: bytes,
+      test(
+        'bruise detects fresh blue-purple stage, healing green-yellow stage, and escalates spontaneous bruise',
+        () async {
+          final purpleBruise = _buildSyntheticSkinImage(
+            outerRgb: (220, 188, 168),
+            centerLeftRgb: (96, 72, 136),
+            centerRightRgb: (92, 68, 130),
+          );
+          const freshAnalyzer = SkinConditionAnalyzer(
+            skinContext: SkinCheckContext(
+              concernType: SkinConcernType.bruise,
+              bodyArea: 'Bacak / Ayak',
+            ),
+          );
+          final freshResult = await freshAnalyzer.analyzeImage(
+            category: CheckCategory.skinCondition,
+            imageBytes: purpleBruise,
+          );
+          expect(freshResult.riskLevel, RiskLevel.attention);
+          expect(freshResult.summaryTitle, contains('Taze / Orta Evre'));
+
+          const spontaneousAnalyzer = SkinConditionAnalyzer(
+            skinContext: SkinCheckContext(
+              concernType: SkinConcernType.bruise,
+              symptoms: {SkinSymptomFlag.spontaneousNoTrauma},
+            ),
+          );
+          final spontaneousResult = await spontaneousAnalyzer.analyzeImage(
+            category: CheckCategory.skinCondition,
+            imageBytes: purpleBruise,
+          );
+          expect(spontaneousResult.riskLevel, RiskLevel.urgent);
+          expect(spontaneousResult.summaryTitle, contains('Darbesiz Morluk'));
+
+          final healingBruise = _buildSyntheticSkinImage(
+            outerRgb: (220, 188, 168),
+            centerLeftRgb: (152, 165, 84),
+            centerRightRgb: (158, 168, 88),
+          );
+          final healingResult = await freshAnalyzer.analyzeImage(
+            category: CheckCategory.skinCondition,
+            imageBytes: healingBruise,
+          );
+          expect(healingResult.riskLevel, RiskLevel.normal);
+          expect(healingResult.summaryTitle, contains('İyileşme Evresi'));
+        },
       );
 
-      expect(result.riskLevel, RiskLevel.urgent);
-      expect(result.summaryTitle, contains('Dermoskopi'));
-      expect(result.summaryDetail, contains('kesin kanser teşhisi değildir'));
-    });
+      test(
+        'wart detects rough textured surface + pinpoint dots and warns against facial OTC acid',
+        () async {
+          final wartBytes = _buildRoughWartImage();
+          const wartAnalyzer = SkinConditionAnalyzer(
+            skinContext: SkinCheckContext(
+              concernType: SkinConcernType.wart,
+              bodyArea: 'Yüz / Boyun',
+            ),
+          );
 
-    test('bruise detects fresh blue-purple stage, healing green-yellow stage, and escalates spontaneous bruise', () async {
-      final purpleBruise = _buildSyntheticSkinImage(
-        outerRgb: (220, 188, 168),
-        centerLeftRgb: (96, 72, 136),
-        centerRightRgb: (92, 68, 130),
-      );
-      const freshAnalyzer = SkinConditionAnalyzer(
-        skinContext: SkinCheckContext(
-          concernType: SkinConcernType.bruise,
-          bodyArea: 'Bacak / Ayak',
-        ),
-      );
-      final freshResult = await freshAnalyzer.analyzeImage(
-        category: CheckCategory.skinCondition,
-        imageBytes: purpleBruise,
-      );
-      expect(freshResult.riskLevel, RiskLevel.attention);
-      expect(freshResult.summaryTitle, contains('Taze / Orta Evre'));
+          final result = await wartAnalyzer.analyzeImage(
+            category: CheckCategory.skinCondition,
+            imageBytes: wartBytes,
+          );
 
-      const spontaneousAnalyzer = SkinConditionAnalyzer(
-        skinContext: SkinCheckContext(
-          concernType: SkinConcernType.bruise,
-          symptoms: {SkinSymptomFlag.spontaneousNoTrauma},
-        ),
-      );
-      final spontaneousResult = await spontaneousAnalyzer.analyzeImage(
-        category: CheckCategory.skinCondition,
-        imageBytes: purpleBruise,
-      );
-      expect(spontaneousResult.riskLevel, RiskLevel.urgent);
-      expect(spontaneousResult.summaryTitle, contains('Darbesiz Morluk'));
-
-      final healingBruise = _buildSyntheticSkinImage(
-        outerRgb: (220, 188, 168),
-        centerLeftRgb: (152, 165, 84),
-        centerRightRgb: (158, 168, 88),
-      );
-      final healingResult = await freshAnalyzer.analyzeImage(
-        category: CheckCategory.skinCondition,
-        imageBytes: healingBruise,
-      );
-      expect(healingResult.riskLevel, RiskLevel.normal);
-      expect(healingResult.summaryTitle, contains('İyileşme Evresi'));
-    });
-
-    test('wart detects rough textured surface + pinpoint dots and warns against facial OTC acid', () async {
-      final wartBytes = _buildRoughWartImage();
-      const wartAnalyzer = SkinConditionAnalyzer(
-        skinContext: SkinCheckContext(
-          concernType: SkinConcernType.wart,
-          bodyArea: 'Yüz / Boyun',
-        ),
+          expect(result.riskLevel, RiskLevel.attention);
+          expect(result.summaryTitle, contains('Siğil'));
+          expect(
+            result.recommendations.any(
+              (r) => r.contains('reçetesiz siğil asidi'),
+            ),
+            isTrue,
+          );
+        },
       );
 
-      final result = await wartAnalyzer.analyzeImage(
-        category: CheckCategory.skinCondition,
-        imageBytes: wartBytes,
+      test(
+        'does not present a wart finding when the selected photo has no visible cue',
+        () async {
+          final bytes = _buildSyntheticSkinImage(
+            outerRgb: (220, 188, 168),
+            centerLeftRgb: (220, 188, 168),
+            centerRightRgb: (220, 188, 168),
+          );
+          const analyzer = SkinConditionAnalyzer(
+            skinContext: SkinCheckContext(concernType: SkinConcernType.wart),
+          );
+
+          final result = await analyzer.analyzeImage(
+            category: CheckCategory.skinCondition,
+            imageBytes: bytes,
+          );
+
+          expect(result.summaryTitle, 'Siğil Görsel İpucu Net Değil');
+          expect(result.riskLevel, RiskLevel.attention);
+        },
       );
 
-      expect(result.riskLevel, RiskLevel.attention);
-      expect(result.summaryTitle, contains('Siğil'));
-      expect(
-        result.recommendations.any((r) => r.contains('reçetesiz siğil asidi')),
-        isTrue,
+      test(
+        'facialSpot distinguishes uniform sunspot pigment from suspicious asymmetric facial dark lesion',
+        () async {
+          final sunspotBytes = _buildSyntheticSkinImage(
+            outerRgb: (226, 196, 174),
+            centerLeftRgb: (172, 134, 108),
+            centerRightRgb: (170, 132, 106),
+          );
+          const facialAnalyzer = SkinConditionAnalyzer(
+            skinContext: SkinCheckContext(
+              concernType: SkinConcernType.facialSpot,
+              symptoms: {SkinSymptomFlag.sunOrHormoneHistory},
+              bodyArea: 'Yüz / Boyun',
+            ),
+          );
+
+          final sunspotResult = await facialAnalyzer.analyzeImage(
+            category: CheckCategory.skinCondition,
+            imageBytes: sunspotBytes,
+          );
+          expect(sunspotResult.riskLevel, RiskLevel.attention);
+          expect(sunspotResult.summaryTitle, contains('Güneş / Melazma'));
+
+          final suspiciousFacialBytes = _buildSyntheticSkinImage(
+            outerRgb: (226, 196, 174),
+            centerLeftRgb: (44, 30, 24),
+            centerRightRgb: (140, 96, 72),
+          );
+          final suspiciousResult = await facialAnalyzer.analyzeImage(
+            category: CheckCategory.skinCondition,
+            imageBytes: suspiciousFacialBytes,
+          );
+          expect(suspiciousResult.riskLevel, RiskLevel.urgent);
+          expect(suspiciousResult.summaryTitle, contains('Dermoskopi'));
+        },
       );
-    });
 
-    test('facialSpot distinguishes uniform sunspot pigment from suspicious asymmetric facial dark lesion', () async {
-      final sunspotBytes = _buildSyntheticSkinImage(
-        outerRgb: (226, 196, 174),
-        centerLeftRgb: (172, 134, 108),
-        centerRightRgb: (170, 132, 106),
+      testWidgets(
+        'Drawer Cilt category launches SkinCheckScreen directly into Morluk Takibi',
+        (tester) async {
+          tester.view.physicalSize = const Size(430, 932);
+          tester.view.devicePixelRatio = 1.0;
+          addTearDown(() {
+            tester.view.resetPhysicalSize();
+            tester.view.resetDevicePixelRatio();
+          });
+          tester.platformDispatcher.localesTestValue = const [Locale('tr')];
+          addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+          SharedPreferences.setMockInitialValues({
+            'visualcheckup_disclaimer_v1': true,
+          });
+
+          await tester.pumpWidget(
+            const VisualCheckUpApp(
+              initialUser: AuthUser(
+                id: 'u_skin',
+                displayName: 'Ece Arslan',
+                provider: AuthProviderType.apple,
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          // Open left drawer and expand Visual Checks accordion, then Cilt (Ben, Siğil, Morluk, Leke)
+          final scaffoldState = tester.firstState<ScaffoldState>(
+            find.byType(Scaffold),
+          );
+          scaffoldState.openDrawer();
+          await tester.pumpAndSettle();
+
+          final drawerScrollable = find
+              .descendant(
+                of: find.byType(Drawer),
+                matching: find.byType(Scrollable),
+              )
+              .first;
+
+          final visualAccordion = find.byKey(const Key('drawer_group_visual'));
+          await tester.scrollUntilVisible(
+            visualAccordion,
+            150,
+            scrollable: drawerScrollable,
+          );
+          await tester.ensureVisible(visualAccordion);
+          await tester.pumpAndSettle();
+          await tester.tap(visualAccordion);
+          await tester.pumpAndSettle();
+
+          expect(find.text('Göz (Sklera)'), findsAtLeastNWidgets(1));
+          expect(find.text('Dil'), findsAtLeastNWidgets(1));
+          expect(find.text('Tırnak'), findsAtLeastNWidgets(1));
+
+          final ciltTile = find.text('Cilt (Ben, Siğil, Morluk, Leke)');
+          await tester.scrollUntilVisible(
+            ciltTile,
+            200,
+            scrollable: drawerScrollable,
+          );
+          await tester.ensureVisible(ciltTile);
+          await tester.pumpAndSettle();
+          await tester.tap(ciltTile);
+          await tester.pumpAndSettle();
+
+          final morlukTile = find.text('Morluk Takibi');
+          await tester.scrollUntilVisible(
+            morlukTile,
+            200,
+            scrollable: drawerScrollable,
+          );
+          await tester.ensureVisible(morlukTile);
+          await tester.pumpAndSettle();
+          await tester.tap(morlukTile);
+          await tester.pumpAndSettle();
+
+          expect(find.text('Cilt Hastalıkları Ön Kontrol'), findsOneWidget);
+          await tester.scrollUntilVisible(
+            find.text('Morluk Renk Evreleri Rehberi'),
+            250,
+            scrollable: find.byType(Scrollable).first,
+          );
+          expect(find.text('Morluk Renk Evreleri Rehberi'), findsOneWidget);
+          expect(
+            find.text('Darbe olmadan kendiliğinden çıktı'),
+            findsOneWidget,
+          );
+        },
       );
-      const facialAnalyzer = SkinConditionAnalyzer(
-        skinContext: SkinCheckContext(
-          concernType: SkinConcernType.facialSpot,
-          symptoms: {SkinSymptomFlag.sunOrHormoneHistory},
-          bodyArea: 'Yüz / Boyun',
-        ),
-      );
-
-      final sunspotResult = await facialAnalyzer.analyzeImage(
-        category: CheckCategory.skinCondition,
-        imageBytes: sunspotBytes,
-      );
-      expect(sunspotResult.riskLevel, RiskLevel.attention);
-      expect(sunspotResult.summaryTitle, contains('Güneş / Melazma'));
-
-      final suspiciousFacialBytes = _buildSyntheticSkinImage(
-        outerRgb: (226, 196, 174),
-        centerLeftRgb: (44, 30, 24),
-        centerRightRgb: (140, 96, 72),
-      );
-      final suspiciousResult = await facialAnalyzer.analyzeImage(
-        category: CheckCategory.skinCondition,
-        imageBytes: suspiciousFacialBytes,
-      );
-      expect(suspiciousResult.riskLevel, RiskLevel.urgent);
-      expect(suspiciousResult.summaryTitle, contains('Dermoskopi'));
-    });
-
-    testWidgets('Drawer Cilt category launches SkinCheckScreen directly into Morluk Takibi', (
-      tester,
-    ) async {
-      tester.view.physicalSize = const Size(430, 932);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(() {
-        tester.view.resetPhysicalSize();
-        tester.view.resetDevicePixelRatio();
-      });
-      tester.platformDispatcher.localesTestValue = const [Locale('tr')];
-      addTearDown(tester.platformDispatcher.clearLocalesTestValue);
-      SharedPreferences.setMockInitialValues({
-        'visualcheckup_disclaimer_v1': true,
-      });
-
-      await tester.pumpWidget(
-        const VisualCheckUpApp(
-          initialUser: AuthUser(
-            id: 'u_skin',
-            displayName: 'Ece Arslan',
-            provider: AuthProviderType.apple,
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      // Open left drawer and expand Visual Checks accordion, then Cilt (Ben, Siğil, Morluk, Leke)
-      final scaffoldState = tester.firstState<ScaffoldState>(find.byType(Scaffold));
-      scaffoldState.openDrawer();
-      await tester.pumpAndSettle();
-
-      final drawerScrollable = find.descendant(
-        of: find.byType(Drawer),
-        matching: find.byType(Scrollable),
-      ).first;
-
-      final visualAccordion = find.byKey(const Key('drawer_group_visual'));
-      await tester.scrollUntilVisible(
-        visualAccordion,
-        150,
-        scrollable: drawerScrollable,
-      );
-      await tester.ensureVisible(visualAccordion);
-      await tester.pumpAndSettle();
-      await tester.tap(visualAccordion);
-      await tester.pumpAndSettle();
-
-      expect(find.text('Göz (Sklera)'), findsAtLeastNWidgets(1));
-      expect(find.text('Dil'), findsAtLeastNWidgets(1));
-      expect(find.text('Tırnak'), findsAtLeastNWidgets(1));
-
-      final ciltTile = find.text('Cilt (Ben, Siğil, Morluk, Leke)');
-      await tester.scrollUntilVisible(
-        ciltTile,
-        200,
-        scrollable: drawerScrollable,
-      );
-      await tester.ensureVisible(ciltTile);
-      await tester.pumpAndSettle();
-      await tester.tap(ciltTile);
-      await tester.pumpAndSettle();
-
-      final morlukTile = find.text('Morluk Takibi');
-      await tester.scrollUntilVisible(
-        morlukTile,
-        200,
-        scrollable: drawerScrollable,
-      );
-      await tester.ensureVisible(morlukTile);
-      await tester.pumpAndSettle();
-      await tester.tap(morlukTile);
-      await tester.pumpAndSettle();
-
-      expect(find.text('Cilt Hastalıkları Ön Kontrol'), findsOneWidget);
-      await tester.scrollUntilVisible(
-        find.text('Morluk Renk Evreleri Rehberi'),
-        250,
-        scrollable: find.byType(Scrollable).first,
-      );
-      expect(find.text('Morluk Renk Evreleri Rehberi'), findsOneWidget);
-      expect(find.text('Darbe olmadan kendiliğinden çıktı'), findsOneWidget);
-    });
-  });
+    },
+  );
 }

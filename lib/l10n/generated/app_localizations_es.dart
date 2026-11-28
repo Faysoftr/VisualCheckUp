@@ -951,6 +951,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get symptomFever => 'Con fiebre';
 
   @override
+  String get symptomNewOrDifferent => 'Nuevo o diferente de sus otros lunares';
+
+  @override
   String get symptomNonHealing => 'Herida que no sana (4+ sem.)';
 
   @override

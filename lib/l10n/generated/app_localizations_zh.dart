@@ -913,6 +913,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get symptomFever => '伴有发热';
 
   @override
+  String get symptomNewOrDifferent => '新出现或与其他痣不同';
+
+  @override
   String get symptomNonHealing => '超过4周未愈合溃疡/结痂';
 
   @override

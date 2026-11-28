@@ -941,6 +941,9 @@ class AppLocalizationsHi extends AppLocalizations {
   String get symptomFever => 'बुखार साथ है';
 
   @override
+  String get symptomNewOrDifferent => 'नया या आपके अन्य तिलों से अलग';
+
+  @override
   String get symptomNonHealing => '4+ सप्ताह से न भरने वाला घाव';
 
   @override

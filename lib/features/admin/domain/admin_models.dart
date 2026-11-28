@@ -12,13 +12,17 @@ class AdminUtils {
     String? uid,
     Map<String, dynamic>? userData,
   }) {
-    if (email != null && email.trim().toLowerCase() == adminEmail) return true;
     if (userData != null) {
-      final userEmail = userData['email']?.toString().trim().toLowerCase();
-      if (userEmail == adminEmail) return true;
       if (userData['isAdmin'] == true || userData['role'] == 'admin') {
         return true;
       }
+      final userEmail = userData['email']?.toString().trim().toLowerCase();
+      if (userEmail == adminEmail) return true;
+    }
+    // Legacy migration fallback only. New admins must use server custom claims.
+    if (email != null &&
+        email.trim().toLowerCase() == adminEmail) {
+      return true;
     }
     return false;
   }

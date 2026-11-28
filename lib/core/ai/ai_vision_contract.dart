@@ -7,12 +7,11 @@ import 'package:visualcheckup/features/checkup/data/module_reference_catalog.dar
 import 'package:visualcheckup/features/checkup/domain/analysis_result.dart';
 import 'package:visualcheckup/features/checkup/domain/category_baseline.dart';
 import 'package:visualcheckup/features/checkup/domain/check_category.dart';
+import 'package:visualcheckup/features/checkup/domain/health_analyzer.dart';
+import 'package:visualcheckup/features/checkup/domain/module_reference.dart';
 import 'package:visualcheckup/features/skin/domain/skin_check_context.dart';
 
-enum AiModelTier {
-  lite,
-  standard,
-}
+enum AiModelTier { lite, standard }
 
 /// Structured, token-optimized payload sent to a multimodal Vision AI backend
 /// (Firebase AI Logic / Gemini API / custom REST proxy).
@@ -74,8 +73,12 @@ class AiVisionPromptBuilder {
       'VisualCheckUp görsel ön farkındalık asistanısın. Tıbbi teşhis koymazsın. '
       'Fotoğrafı verilen modülün sağlıklı/sağlıksız referanslarıyla, renk ve doku '
       'telemetrisiyle kıyasla. Flaş/lamba parlamalarını, ışık yansımalarını veya doğal bombelik '
-      'gölgelerini asla çizgi ya da hastalık sayma (artefaktır); şüphede veya genel sağlıklı dokuda normal referansı seç. '
-      'Yalnızca geçerli, kısa Türkçe JSON döndür: '
+      'gölgelerini asla çizgi ya da hastalık sayma (artefaktır). Görüntü veya bulgu belirsizse '
+      'normal deme; görüntü kalitesi kötüyse image_quality_ok=false ver, görüntü net ama bulgu '
+      'belirsizse matched_finding_ids listesini boş bırakıp risk_level=attention seç. Belirsizliği '
+      'açıkça belirt ve yeniden çekim ya da sağlık uzmanı değerlendirmesi öner. Normal görünüm '
+      'hiçbir hastalığı dışlamaz. '
+      'Yalnızca geçerli, kısa JSON döndür: '
       '{"image_quality_ok":bool,"matched_finding_ids":[str],'
       '"risk_level":"normal|attention|urgent","summary_title":str,'
       '"summary_detail":str,"observations":[str],"recommendations":[str],'
@@ -111,12 +114,27 @@ class AiVisionPromptBuilder {
     StructuralFeatures? structuralFeatures,
     CategoryBaseline? baseline,
     SkinCheckContext? skinContext,
+    EyeScanMode eyeScanMode = EyeScanMode.sclera,
   }) {
     final spec = ModuleReferenceCatalog.forCategory(category);
     final tier = tierForCategory(category);
+    final findings = spec.findings.where((finding) {
+      if (category != CheckCategory.eye) return true;
+      if (eyeScanMode == EyeScanMode.sclera) {
+        return const {
+          'eye_healthy_white',
+          'eye_mild_redness',
+          'eye_localized_yellow_spot',
+          'eye_jaundice_sclera',
+          'eye_subconjunctival_hemorrhage',
+        }.contains(finding.id);
+      }
+      return finding.id == 'eye_conjunctiva_pallor' ||
+          finding.id == 'eye_healthy_pink_conjunctiva';
+    }).toList();
 
     // Compact pipe-delimited rubric cuts ~55% of prompt tokens vs verbose JSON.
-    final rubricLines = spec.findings
+    final rubricLines = findings
         .map(
           (f) =>
               '- ${f.id}|${f.isHealthyReference ? 'healthy' : f.riskLevel.name}: ${f.title} (${f.visualSignature})',
@@ -164,16 +182,21 @@ class AiVisionPromptBuilder {
         'Önemli: Tırnak üstündeki flaş parlaması, tepe ışığı şeridi veya doğal yansımayı asla dikey çizgi, oluk ya da melanoniki sayma. Gerçek pigmentli bant yoksa nail_healthy_pink seç.\n',
       CheckCategory.tongue =>
         'Önemli: Dilin tam ortasındaki doğal anatomik orta çizgiyi (median sulcus), normal papilla pütürlerini, diş aralarını, boğaz/ağız köşesi gölgelerini veya görsel filigranları asla çatlak/yarık (tongue_fissured_grooves) sayma. Dil dokusu içinde belirgin derin ve çoklu yarıklar yoksa tongue_healthy_pink seç.\n',
+      CheckCategory.eye =>
+        eyeScanMode == EyeScanMode.sclera
+            ? 'Önemli: Yalnızca göz akını (sklera) değerlendir. Alt göz kapağı içini kansızlık açısından yorumlama; göz fotoğrafıyla anemi tanısı koyma. Yaygın sklera sarılığını yerel sarı lekeyle karıştırma. Görüntü net değilse image_quality_ok=false ver.\n'
+            : 'Önemli: Yalnızca aşağı çekilmiş alt göz kapağının iç mukozasını (palpebral konjonktiva) değerlendir. Sklera sarılığı, göz kızarıklığı veya gözbebeği bulgularını yorumlama. Solukluk anemi tanısı değildir; sonuç ancak laboratuvar testiyle değerlendirilir. Görüntü net değilse image_quality_ok=false ver.\n',
       _ => '',
     };
 
-    final userPrompt = '''
+    final userPrompt =
+        '''
 Modül: ${category.title} (${category.id})
 Yanıt dili (ISO-639-1): $languageCode
 Referanslar:
 $rubricLines
 Telemetri: ${telemetryParts.isEmpty ? 'yok' : telemetryParts.join(' | ')}
-${categorySpecialRule}Kural: Sadece listedeki matched_finding_ids kullan, tüm metin alanlarını $languageCode dilinde yaz, en fazla 2 gözlem ve 2 öneri yaz, yalnızca JSON döndür.''';
+${categorySpecialRule}Kural: Sadece listedeki matched_finding_ids kullan; belirsiz bulguda listeyi boş bırak ve risk_level=attention seç. Tüm metin alanlarını $languageCode dilinde yaz, en fazla 2 gözlem ve 2 öneri yaz, yalnızca JSON döndür.''';
 
     return AiVisionRequest(
       category: category,
@@ -185,7 +208,7 @@ ${categorySpecialRule}Kural: Sadece listedeki matched_finding_ids kullan, tüm m
       thinkingLevel: tier == AiModelTier.standard ? 'low' : 'minimal',
       systemInstruction: systemInstruction,
       userPrompt: userPrompt,
-      allowedFindingIds: spec.findings.map((f) => f.id).toList(),
+      allowedFindingIds: findings.map((f) => f.id).toList(),
     );
   }
 }
@@ -198,6 +221,8 @@ class AiVisionResponseParser {
     required String rawResponse,
     required CheckCategory category,
     required int dominantColorValue,
+    List<String>? allowedFindingIds,
+    String languageCode = 'tr',
     bool whiteBalanceCalibrated = false,
     String? lightingNote,
     double? baselineDeltaE,
@@ -210,56 +235,116 @@ class AiVisionResponseParser {
 
     final timestamp = now ?? DateTime.now();
     final id = '${category.id}_ai_${timestamp.microsecondsSinceEpoch}';
-    final imageQualityOk = (decoded['image_quality_ok'] as bool?) ?? true;
-
-    final riskLevel = imageQualityOk
-        ? RiskLevelX.fromName(
-            (decoded['risk_level'] as String?) ?? 'attention',
-          )
-        : RiskLevel.attention;
+    final imageQualityOk = decoded['image_quality_ok'] == true;
 
     final summaryTitle = (decoded['summary_title'] as String?)?.trim();
     final summaryDetail = (decoded['summary_detail'] as String?)?.trim();
     final observations = _stringList(decoded['observations']);
     final recommendations = _stringList(decoded['recommendations']);
     final warningFlags = _stringList(decoded['warning_flags']);
-    final allowedIds = ModuleReferenceCatalog.forCategory(category)
-        .findings
-        .map((f) => f.id)
-        .toSet();
-    final matchedIds = _stringList(decoded['matched_finding_ids'])
-        .where(allowedIds.contains)
-        .toList();
-    final rawConfidence =
-        ((decoded['confidence'] as num?)?.toDouble() ?? 0.65).clamp(0.15, 0.95);
+    final allowedIds =
+        (allowedFindingIds ??
+                ModuleReferenceCatalog.forCategory(
+                  category,
+                ).findings.map((f) => f.id).toList())
+            .toSet();
+    final matchedIds = _stringList(
+      decoded['matched_finding_ids'],
+    ).where(allowedIds.contains).toSet().toList();
+    final matchedRisk = matchedIds
+        .map(
+          (findingId) =>
+              ModuleReferenceCatalog.findById(findingId, category: category),
+        )
+        .whereType<ReferenceFinding>()
+        .map((finding) => finding.riskLevel)
+        .fold<RiskLevel>(RiskLevel.normal, (current, next) {
+          return next.index > current.index ? next : current;
+        });
+    final modelRisk = RiskLevelX.fromName(
+      (decoded['risk_level'] as String?) ?? 'attention',
+    );
+    final riskLevel = !imageQualityOk || matchedIds.isEmpty
+        ? (modelRisk.index > RiskLevel.attention.index
+              ? modelRisk
+              : RiskLevel.attention)
+        : (matchedRisk.index > modelRisk.index ? matchedRisk : modelRisk);
+    final rawConfidence = ((decoded['confidence'] as num?)?.toDouble() ?? 0.25)
+        .clamp(0.15, 0.95)
+        .toDouble();
+    final ungradable = !imageQualityOk || matchedIds.isEmpty;
+    final copy = _ungradableCopy(languageCode, imageQualityOk);
 
     return AnalysisResult(
       id: id,
       category: category,
       riskLevel: riskLevel,
-      summaryTitle: (summaryTitle != null && summaryTitle.isNotEmpty)
+      summaryTitle: ungradable
+          ? copy.title
+          : (summaryTitle != null && summaryTitle.isNotEmpty)
           ? summaryTitle
-          : (imageQualityOk
-              ? '${category.title} Ön Değerlendirmesi'
-              : 'Görüntü Kalitesi Yetersiz'),
-      summaryDetail: (summaryDetail != null && summaryDetail.isNotEmpty)
+          : '${category.title} Ön Değerlendirmesi',
+      summaryDetail: ungradable
+          ? copy.detail
+          : (summaryDetail != null && summaryDetail.isNotEmpty)
           ? summaryDetail
           : 'Görsel değerlendirme tamamlandı. Kesin tanı için bir hekime başvurun.',
       dominantColorValue: dominantColorValue,
-      observations: observations,
-      recommendations: recommendations.isNotEmpty
+      observations: ungradable ? [copy.detail] : observations,
+      recommendations: ungradable
+          ? [copy.recommendation]
+          : recommendations.isNotEmpty
           ? recommendations
           : const ['Kesin değerlendirme için bir sağlık uzmanına danışın.'],
-      warningFlags: warningFlags,
-      confidence: imageQualityOk ? rawConfidence : 0.25,
+      warningFlags: ungradable ? [copy.detail] : warningFlags,
+      confidence: ungradable ? 0.25 : rawConfidence,
       createdAt: timestamp,
       whiteBalanceCalibrated: whiteBalanceCalibrated,
       lightingNote: lightingNote,
       baselineDeltaE: baselineDeltaE,
       baselineComparisonNote: baselineComparisonNote,
-      matchedFindingIds: matchedIds,
+      matchedFindingIds: ungradable ? const [] : matchedIds,
       clinicalMetrics: clinicalMetrics,
     );
+  }
+
+  static ({String title, String detail, String recommendation}) _ungradableCopy(
+    String languageCode,
+    bool imageQualityOk,
+  ) {
+    final isTurkish = languageCode.toLowerCase() == 'tr';
+    if (!imageQualityOk) {
+      return isTurkish
+          ? (
+              title: 'Görüntü Kalitesi Yetersiz',
+              detail:
+                  'Bu görüntüden güvenilir görsel ön değerlendirme yapılamadı. Bu, bir sağlık sorunu olmadığı anlamına gelmez.',
+              recommendation:
+                  'Daha net ve iyi aydınlatılmış bir fotoğrafla tekrar deneyin; belirti veya endişeniz sürüyorsa sağlık uzmanına danışın.',
+            )
+          : (
+              title: 'Image Quality Insufficient',
+              detail:
+                  'A reliable visual pre-assessment could not be made. This does not mean that no health problem is present.',
+              recommendation:
+                  'Retake a clear, well-lit photo. If symptoms or concerns persist, consult a healthcare professional.',
+            );
+    }
+    return isTurkish
+        ? (
+            title: 'Görsel Bulgu Sınıflandırılamadı',
+            detail:
+                'Fotoğrafta izin verilen referanslardan hiçbiri güvenle eşleştirilemedi. Bu sonuç hastalığı dışlamaz.',
+            recommendation:
+                'Daha net bir fotoğrafla tekrar deneyin; yeni, değişen veya devam eden bir bulgu için sağlık uzmanına danışın.',
+          )
+        : (
+            title: 'Visual Finding Could Not Be Classified',
+            detail:
+                'No permitted reference could be matched reliably. This result does not rule out a health condition.',
+            recommendation:
+                'Try a clearer photo. Consult a healthcare professional about any new, changing, or persistent finding.',
+          );
   }
 
   static String _stripCodeFences(String text) {

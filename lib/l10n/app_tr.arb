@@ -282,6 +282,7 @@
   "symptomBleeding": "Kanama / Sızıntı / İltihap",
   "symptomSpreading": "Hızla yayılıyor",
   "symptomFever": "Ateş eşlik ediyor",
+  "symptomNewOrDifferent": "Yeni çıktı veya diğer benlerinizden farklı görünüyor",
   "symptomNonHealing": "4+ haftadır iyileşmeyen yara/kabuk",
   "symptomOver6mm": "6 mm üstü veya düzensiz kenar",
   "symptomNoTrauma": "Darbe olmadan kendiliğinden çıktı",

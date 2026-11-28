@@ -40,7 +40,7 @@ extension SkinConcernTypeX on SkinConcernType {
   String get shortCardSubtitle {
     switch (this) {
       case SkinConcernType.skinCancerRisk:
-        return 'ABCDE & iyileşmeyen yara ön taraması';
+        return 'ABCDE, değişen/yeni lezyon ve iyileşmeyen yara ön farkındalığı';
       case SkinConcernType.wart:
         return 'Pütürlü kabartı & siyah nokta ipucu';
       case SkinConcernType.bruise:
@@ -63,7 +63,7 @@ extension SkinConcernTypeX on SkinConcernType {
   String get helperText {
     switch (this) {
       case SkinConcernType.skinCancerRisk:
-        return 'ABCDE kuralı ve iyileşmeyen yara belirtilerine göre dermatoloji (dermoskopi) öncesi risk farkındalığı sunar; kesin tanı yerine geçmez.';
+        return 'ABCDE, yeni/farklı veya değişen ben ve iyileşmeyen yara belirtileri için ön farkındalık sunar; fotoğraf tanı koymaz ve şüpheli bulgular dermatologca değerlendirilmelidir.';
       case SkinConcernType.wart:
         return 'Pütürlü/sert yüzey ve küçük siyah noktacık (kapiller) ipuçlarını değerlendirir; nasır veya diğer kabartılardan kesin ayrım için dermatoloji muayenesi gerekir.';
       case SkinConcernType.bruise:
@@ -73,7 +73,7 @@ extension SkinConcernTypeX on SkinConcernType {
       case SkinConcernType.rashRedness:
         return 'Egzama, kontakt dermatit, ürtiker veya tahriş ön farkındalığı.';
       case SkinConcernType.molePigment:
-        return 'ABCDE kriterlerine göre pigment, renk dağılımı ve simetri ön bakışı.';
+        return 'ABCDE, yeni/farklı görünüm, değişim ve pigment için ön bakış; fotoğraf şüpheli beni dışlayamaz.';
       case SkinConcernType.scalyDry:
         return 'Kuruluk, sedef benzeri pullanma veya yüzeysel mantar ön kontrolü.';
       case SkinConcernType.blisterPustule:
@@ -155,6 +155,7 @@ enum SkinSymptomFlag {
   bleedingOrOozing,
   spreading,
   fever,
+  newOrDifferentFromOthers,
   nonHealingSore,
   over6mmOrIrregular,
   spontaneousNoTrauma,
@@ -177,10 +178,12 @@ extension SkinSymptomFlagX on SkinSymptomFlag {
         return 'Hızla yayılıyor';
       case SkinSymptomFlag.fever:
         return 'Ateş eşlik ediyor';
+      case SkinSymptomFlag.newOrDifferentFromOthers:
+        return 'Yeni çıktı veya diğer benlerden farklı görünüyor';
       case SkinSymptomFlag.nonHealingSore:
         return '4+ haftadır iyileşmeyen yara/kabuk';
       case SkinSymptomFlag.over6mmOrIrregular:
-        return '6 mm üstü veya düzensiz kenar';
+        return '6 mm üstü veya düzensiz kenar (küçük ben de şüpheli olabilir)';
       case SkinSymptomFlag.spontaneousNoTrauma:
         return 'Darbe olmadan kendiliğinden çıktı';
       case SkinSymptomFlag.roughBlackDots:
@@ -202,6 +205,7 @@ extension SkinSymptomFlagX on SkinSymptomFlag {
       case SkinSymptomFlag.spontaneousNoTrauma:
         return true;
       case SkinSymptomFlag.itching:
+      case SkinSymptomFlag.newOrDifferentFromOthers:
       case SkinSymptomFlag.roughBlackDots:
       case SkinSymptomFlag.sunOrHormoneHistory:
         return false;
@@ -215,6 +219,7 @@ extension SkinSymptomFlagX on SkinSymptomFlag {
       case SkinConcernType.molePigment:
         return const [
           SkinSymptomFlag.rapidChange,
+          SkinSymptomFlag.newOrDifferentFromOthers,
           SkinSymptomFlag.over6mmOrIrregular,
           SkinSymptomFlag.bleedingOrOozing,
           SkinSymptomFlag.nonHealingSore,
@@ -242,6 +247,7 @@ extension SkinSymptomFlagX on SkinSymptomFlag {
         return const [
           SkinSymptomFlag.sunOrHormoneHistory,
           SkinSymptomFlag.rapidChange,
+          SkinSymptomFlag.newOrDifferentFromOthers,
           SkinSymptomFlag.over6mmOrIrregular,
           SkinSymptomFlag.bleedingOrOozing,
           SkinSymptomFlag.nonHealingSore,
@@ -284,7 +290,8 @@ class SkinCheckContext {
       symptoms.contains(SkinSymptomFlag.rapidChange) ||
       symptoms.contains(SkinSymptomFlag.bleedingOrOozing) ||
       symptoms.contains(SkinSymptomFlag.nonHealingSore) ||
-      symptoms.contains(SkinSymptomFlag.over6mmOrIrregular);
+      symptoms.contains(SkinSymptomFlag.over6mmOrIrregular) ||
+      symptoms.contains(SkinSymptomFlag.newOrDifferentFromOthers);
 
   bool get hasUnexplainedBruiseRedFlag =>
       symptoms.contains(SkinSymptomFlag.spontaneousNoTrauma);
@@ -297,27 +304,32 @@ class SkinAbcdeGuide {
     (
       letter: 'A',
       title: 'Asimetri',
-      detail: 'Benin bir yarısı diğer yarısıyla şekil veya renk olarak uyuşmuyorsa.',
+      detail:
+          'Benin bir yarısı diğer yarısıyla şekil veya renk olarak uyuşmuyorsa.',
     ),
     (
       letter: 'B',
       title: 'Border (Sınır)',
-      detail: 'Kenarlar düzensiz, girintili çıkıntılı veya bulanık görünüyorsa.',
+      detail:
+          'Kenarlar düzensiz, girintili çıkıntılı veya bulanık görünüyorsa.',
     ),
     (
       letter: 'C',
       title: 'Color (Renk)',
-      detail: 'Tek lezyon içinde siyah, kahverengi, kırmızı, beyaz gibi birden fazla ton varsa.',
+      detail:
+          'Tek lezyon içinde siyah, kahverengi, kırmızı, beyaz gibi birden fazla ton varsa.',
     ),
     (
       letter: 'D',
       title: 'Diameter (Çap)',
-      detail: 'Çapı 6 mm\'den (yaklaşık bir kurşun kalem silgisi) büyükse.',
+      detail:
+          'Çapı 6 mm\'den (yaklaşık bir kurşun kalem silgisi) büyük olabilir; melanomlar daha küçük de olabilir.',
     ),
     (
       letter: 'E',
       title: 'Evolving (Değişim)',
-      detail: 'Haftalar/aylar içinde boyut, renk, kabarıklık değişiyor, kanıyor veya 4 haftadır iyileşmiyorsa.',
+      detail:
+          'Haftalar/aylar içinde boyut, renk, kabarıklık değişiyor, kanıyor veya 4 haftadır iyileşmiyorsa.',
     ),
   ];
 }
@@ -329,17 +341,20 @@ class SkinBruiseGuide {
     (
       color: Color(0xFFA83A5E),
       stage: '0–2 Gün (Taze Evre)',
-      detail: 'Kırmızımsı veya koyu mor ton. Darbe sonrası ilk 24–48 saatte soğuk kompres şişliği azaltabilir.',
+      detail:
+          'Kırmızımsı veya koyu mor ton. Darbe sonrası ilk 24–48 saatte soğuk kompres şişliği azaltabilir.',
     ),
     (
       color: Color(0xFF4F467A),
       stage: '3–6 Gün (Orta Evre)',
-      detail: 'Koyu mavi-mor veya lacivert ton. Hemoglobin parçalanmaya başlar.',
+      detail:
+          'Koyu mavi-mor veya lacivert ton. Hemoglobin parçalanmaya başlar.',
     ),
     (
       color: Color(0xFF8C9A4B),
       stage: '7–14 Gün (İyileşme Evresi)',
-      detail: 'Yeşilimsi, sarı veya açık kahverengi ton. Genellikle 2 hafta içinde solarak kaybolur.',
+      detail:
+          'Yeşilimsi, sarı veya açık kahverengi ton. Genellikle 2 hafta içinde solarak kaybolur.',
     ),
   ];
 }

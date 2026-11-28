@@ -73,7 +73,8 @@ class ModuleReferenceCatalog {
             'Çocuğunuzun flaşlı normal fotoğraflarında iki gözbebeğinin simetrik göründüğüne dikkat edin.',
             'Bir gözbebeğinde tekrarlayıcı biçimde parlak beyaz veya sarımsı yansıma varsa not alın.',
           ],
-          normalResult: 'Her iki gözbebeği koyu veya simetrik kırmızı refle verir.',
+          normalResult:
+              'Her iki gözbebeği koyu veya simetrik kırmızı refle verir.',
           warningResult:
               'Tek veya iki gözde tekrarlayan beyaz gözbebeği yansıması görürseniz gecikmeden Çocuk Göz Hastalıkları uzmanına başvurun.',
           icon: Icons.child_care_outlined,
@@ -113,6 +114,17 @@ class ModuleReferenceCatalog {
               'Alt göz kapağı iç mukozasının canlı pembe-kırmızı yerine belirgin soluk pembe/beyazımsı görünmesi.',
           possibleAssociations:
               'Demir eksikliği veya kansızlık (anemi) açısından ön farkındalık işareti olabilir.',
+        ),
+        ReferenceFinding(
+          id: 'eye_healthy_pink_conjunctiva',
+          title: 'Canlı Pembe Alt Göz Kapağı İçi',
+          isHealthyReference: true,
+          riskLevel: RiskLevel.normal,
+          swatchColor: Color(0xFFD8797B),
+          visualSignature:
+              'Alt göz kapağının iç mukozası net ve canlı pembe-kırmızı görünür; yalnızca bu görünüm anemiyi dışlamaz.',
+          possibleAssociations:
+              'Olağan görsel görünüm; anemi yalnızca fotoğrafla dışlanamaz.',
         ),
         ReferenceFinding(
           id: 'eye_localized_yellow_spot',
@@ -297,7 +309,8 @@ class ModuleReferenceCatalog {
         ),
         ReferenceFinding(
           id: 'nail_pitting_or_ridges',
-          title: 'Yüzük Yüksüğü Çukurları (Pitting) & Enine Oluklar (Beau Çizgileri)',
+          title:
+              'Yüzük Yüksüğü Çukurları (Pitting) & Enine Oluklar (Beau Çizgileri)',
           isHealthyReference: false,
           riskLevel: RiskLevel.attention,
           swatchColor: Color(0xFFD6B4AE),
@@ -442,7 +455,8 @@ class ModuleReferenceCatalog {
             'Dilinizi sağa ve sola doğru uzatarak iki yan kenarını ve alt yüzeyini de aynada kontrol edin.',
             'Herhangi bir yara, sertlik veya kırmızı-beyaz yamanın başlangıç tarihini not alın.',
           ],
-          normalResult: 'Basit ısırma veya aftlar 7–14 gün içinde tamamen iyileşir.',
+          normalResult:
+              'Basit ısırma veya aftlar 7–14 gün içinde tamamen iyileşir.',
           warningResult:
               '14 günü geçen iyileşmeyen yara, sertleşmiş kenar, kanama veya geçmeyen beyaz/kırmızı plak varsa gecikmeden KBB veya Diş Hekimine başvurun.',
           icon: Icons.event_available_outlined,
@@ -533,7 +547,8 @@ class ModuleReferenceCatalog {
         ),
         ReferenceFinding(
           id: 'tongue_strawberry_or_atrophic_red',
-          title: 'Kırmızı, Çilek Görünümlü veya Pürüzsüz Parlak Dil (Atrofik Glossit)',
+          title:
+              'Kırmızı, Çilek Görünümlü veya Pürüzsüz Parlak Dil (Atrofik Glossit)',
           isHealthyReference: false,
           riskLevel: RiskLevel.attention,
           swatchColor: Color(0xFFC93D4C),
@@ -615,7 +630,8 @@ class ModuleReferenceCatalog {
             'Sonuç ekranından "Kişisel Normalim Olarak Kaydet" seçeneğini işaretleyin.',
             'Şüpheli günlerde göz akı ve dudak rengiyle birlikte tekrar çekin.',
           ],
-          normalResult: 'Bazal kaydınıza göre renk sapması ΔE < 8 aralığında kalır.',
+          normalResult:
+              'Bazal kaydınıza göre renk sapması ΔE < 8 aralığında kalır.',
           warningResult:
               'Ani sararma (özellikle göz akıyla birlikte), belirgin solgunluk veya dudak morarması görülürse hekime başvurun.',
           icon: Icons.face_retouching_natural_outlined,
@@ -822,7 +838,8 @@ class ModuleReferenceCatalog {
         ),
         ReferenceFinding(
           id: 'skin_non_healing_cancer_cue',
-          title: 'İyileşmeyen Kabuklu Yara / İnci Parlaklığında Nodül (BCC/SCC Uyarı)',
+          title:
+              'İyileşmeyen Kabuklu Yara / İnci Parlaklığında Nodül (BCC/SCC Uyarı)',
           isHealthyReference: false,
           riskLevel: RiskLevel.urgent,
           swatchColor: Color(0xFFB75D57),
@@ -870,7 +887,8 @@ class ModuleReferenceCatalog {
         ),
         ReferenceFinding(
           id: 'skin_non_blanching_petechiae',
-          title: 'Baskıyla Solmayan Mor Noktacıklar (Peteşi / Purpura — Cam Testi)',
+          title:
+              'Baskıyla Solmayan Mor Noktacıklar (Peteşi / Purpura — Cam Testi)',
           isHealthyReference: false,
           riskLevel: RiskLevel.urgent,
           swatchColor: Color(0xFF8C1E35),
@@ -927,7 +945,8 @@ class ModuleReferenceCatalog {
           isHealthyReference: false,
           riskLevel: RiskLevel.normal,
           swatchColor: Color(0xFFF6F8F5),
-          visualSignature: 'Neredeyse tamamen şeffaf, sarı pigmenti yok denecek kadar az.',
+          visualSignature:
+              'Neredeyse tamamen şeffaf, sarı pigmenti yok denecek kadar az.',
           possibleAssociations:
               'Kısa sürede yüksek miktarda su içildiğini gösterir; çok sık idrar ve aşırı susama eşlik ediyorsa takip edilmelidir.',
         ),
@@ -937,8 +956,7 @@ class ModuleReferenceCatalog {
           isHealthyReference: false,
           riskLevel: RiskLevel.attention,
           swatchColor: Color(0xFFE1B836),
-          visualSignature:
-              'Yoğun, doygun sarı veya parlak neon sarı renk.',
+          visualSignature: 'Yoğun, doygun sarı veya parlak neon sarı renk.',
           possibleAssociations:
               'Hafif-orta sıvı eksikliği (dehidrasyon) veya B vitamini / multivitamin takviyesi.',
         ),

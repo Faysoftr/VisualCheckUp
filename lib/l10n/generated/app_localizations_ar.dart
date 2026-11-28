@@ -940,6 +940,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get symptomFever => 'ترافقه حمى';
 
   @override
+  String get symptomNewOrDifferent => 'جديد أو مختلف عن الشامات الأخرى';
+
+  @override
   String get symptomNonHealing => 'جرح لا يلتئم (+4 أسابيع)';
 
   @override

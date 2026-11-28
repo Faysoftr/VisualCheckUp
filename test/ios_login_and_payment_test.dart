@@ -8,7 +8,6 @@ import 'package:visualcheckup/features/auth/domain/auth_user.dart';
 import 'package:visualcheckup/features/doctors/data/doctor_repository.dart';
 import 'package:visualcheckup/features/doctors/presentation/screens/doctor_application_screen.dart';
 import 'package:visualcheckup/features/subscription/data/subscription_repository.dart';
-import 'package:visualcheckup/features/subscription/domain/subscription_models.dart';
 import 'package:visualcheckup/features/subscription/presentation/screens/pro_paywall_screen.dart';
 import 'package:visualcheckup/l10n/generated/app_localizations.dart';
 
@@ -100,13 +99,12 @@ void main() {
       expect(HealthInAppPurchaseService.allProductIds, contains('visualcheckup_pro_yearly'));
       expect(HealthInAppPurchaseService.allProductIds, contains('visualcheckup_doctor_standard'));
 
-      // Test buying subscription with fallback
+      // Store unavailable must never grant a local entitlement.
       final bought = await iap.buySubscription(HealthInAppPurchaseService.proYearly, userId: 'test_ios_user');
-      expect(bought, isTrue);
+      expect(bought, isFalse);
 
       final state = await subRepo.loadSubscription(uid: 'test_ios_user');
-      expect(state.isPro, isTrue);
-      expect(state.tier, equals(SubscriptionTier.proYearly));
+      expect(state.isPro, isFalse);
     });
 
     testWidgets('ProPaywallScreen displays restore button, EULA terms & privacy links (Apple Guideline 3.1.2)', (tester) async {
@@ -148,7 +146,7 @@ void main() {
       await tester.pumpAndSettle();
 
       final updated = await subRepo.loadSubscription(uid: 'user_paywall_ios');
-      expect(updated.isPro, isTrue);
+      expect(updated.isPro, isFalse);
     });
 
     testWidgets('DoctorApplicationScreen processes in-app purchase for verified doctor listing', (tester) async {
@@ -181,7 +179,7 @@ void main() {
       await tester.tap(find.byKey(const Key('doctor_play_purchase_button')));
       await tester.pumpAndSettle();
 
-      expect(find.textContaining('Satın Alındı'), findsOneWidget);
+      expect(find.textContaining('Satın Alındı'), findsNothing);
     });
   });
 }

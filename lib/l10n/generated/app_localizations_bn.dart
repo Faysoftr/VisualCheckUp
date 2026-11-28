@@ -944,6 +944,9 @@ class AppLocalizationsBn extends AppLocalizations {
   String get symptomFever => 'জ্বর আছে';
 
   @override
+  String get symptomNewOrDifferent => 'নতুন বা অন্য তিলগুলোর থেকে আলাদা';
+
+  @override
   String get symptomNonHealing => '৪+ সপ্তাহে না শুকানো ঘা';
 
   @override

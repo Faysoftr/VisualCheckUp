@@ -1,5 +1,7 @@
+import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:image/image.dart' as img;
+import 'package:crypto/crypto.dart';
 import 'package:visualcheckup/core/ai/ai_vision_contract.dart';
 import 'package:visualcheckup/core/ai/image_preprocessor.dart';
 import 'package:visualcheckup/core/color/color_calibrator.dart';
@@ -81,10 +83,12 @@ class HybridHealthAnalyzer implements HealthAnalyzer {
 
     // 0-token duplicate-image cache lookup
     final cache = cacheRepository;
+    final cacheFingerprint = _cacheFingerprint(
+      preprocessed.contentFingerprint,
+      options,
+    );
     if (cache != null) {
-      final cached = await cache.getCachedAiResult(
-        preprocessed.contentFingerprint,
-      );
+      final cached = await cache.getCachedAiResult(cacheFingerprint);
       if (cached != null) {
         return cached;
       }
@@ -113,6 +117,7 @@ class HybridHealthAnalyzer implements HealthAnalyzer {
       structuralFeatures: structural,
       baseline: options.baseline,
       skinContext: skinContext,
+      eyeScanMode: options.eyeScanMode,
     );
 
     final isTr = options.languageCode == 'tr';
@@ -136,16 +141,19 @@ class HybridHealthAnalyzer implements HealthAnalyzer {
         rawResponse: rawJson,
         category: category,
         dominantColorValue: sample.calibratedColor.toARGB32(),
+        allowedFindingIds: request.allowedFindingIds,
+        languageCode: options.languageCode,
         whiteBalanceCalibrated: sample.whiteBalanceApplied,
         lightingNote: sample.lightingNote,
         baselineDeltaE: baselineDeltaE,
         baselineComparisonNote: baselineNote,
         clinicalMetrics: aiClinicalMetrics,
       );
+      final safeResult = _applySkinSafetyFloor(parsed, options.languageCode);
       if (cache != null) {
-        await cache.saveCachedAiResult(preprocessed.contentFingerprint, parsed);
+        await cache.saveCachedAiResult(cacheFingerprint, safeResult);
       }
-      return parsed;
+      return safeResult;
     } catch (error) {
       debugPrint(
         'HybridHealthAnalyzer Vision AI failed (${category.name}), falling back to on-device analyzer: $error',
@@ -156,6 +164,61 @@ class HybridHealthAnalyzer implements HealthAnalyzer {
         options: options,
       );
     }
+  }
+
+  AnalysisResult _applySkinSafetyFloor(
+    AnalysisResult result,
+    String languageCode,
+  ) {
+    final context = skinContext;
+    if (context == null) return result;
+
+    final minimumRisk = context.hasAbcdeRedFlag || context.hasInfectionRedFlag
+        ? RiskLevel.urgent
+        : context.hasUnexplainedBruiseRedFlag
+        ? RiskLevel.attention
+        : null;
+    if (minimumRisk == null || result.riskLevel.index >= minimumRisk.index) {
+      return result;
+    }
+
+    final isTurkish = languageCode.toLowerCase() == 'tr';
+    final warning = isTurkish
+        ? 'Bildirilen uyarı belirtisi fotoğraftan bağımsız olarak değerlendirilmelidir.'
+        : 'The reported warning symptom needs assessment regardless of the photo.';
+    final recommendation = isTurkish
+        ? 'Bu belirti nedeniyle bir sağlık uzmanına başvurun; fotoğraf sonucu hastalığı dışlamaz.'
+        : 'Consult a healthcare professional about this symptom; the photo cannot rule out a condition.';
+    return result.copyWith(
+      riskLevel: minimumRisk,
+      summaryTitle: isTurkish
+          ? 'Bildirilen Belirti İçin Uzman Değerlendirmesi'
+          : 'Professional Review Recommended',
+      summaryDetail: warning,
+      observations: [...result.observations, warning],
+      recommendations: [...result.recommendations, recommendation],
+      warningFlags: [...result.warningFlags, warning],
+      confidence: result.confidence.clamp(0.15, 0.5).toDouble(),
+    );
+  }
+
+  String _cacheFingerprint(String imageFingerprint, AnalysisOptions options) {
+    final symptoms = skinContext?.symptoms.map((s) => s.name).toList()?..sort();
+    final context = jsonEncode({
+      'languageCode': options.languageCode,
+      'eyeScanMode': options.eyeScanMode.name,
+      'useWhiteReference': options.useWhiteReference,
+      'baseline': options.baseline?.toJson(),
+      'skinContext': skinContext == null
+          ? null
+          : {
+              'concernType': skinContext!.concernType.name,
+              'symptoms': symptoms,
+              'bodyArea': skinContext!.bodyArea,
+            },
+    });
+    final contextHash = sha256.convert(utf8.encode(context));
+    return '$imageFingerprint:$contextHash';
   }
 
   AnalysisResult _buildQualityGateResult({
@@ -171,8 +234,8 @@ class HybridHealthAnalyzer implements HealthAnalyzer {
     return AnalysisResult(
       id: id,
       category: category,
-      // Quality-gate rejection is a neutral retake prompt, not a medical risk.
-      riskLevel: RiskLevel.normal,
+      // A rejected image is ungradable: it must not be presented as healthy.
+      riskLevel: RiskLevel.attention,
       summaryTitle: copy.title,
       summaryDetail: copy.detail,
       dominantColorValue: dominantColorValue,
@@ -255,9 +318,7 @@ class QualityGateLocalizedCopy {
             title: 'Ortam Işığı Yetersiz',
             detail:
                 'Görüntü çok karanlık olduğu için renk tonu ve detaylar güvenilir şekilde okunamadı.',
-            observations: [
-              'Merkez bölgede parlaklık eşik değerinin altında.',
-            ],
+            observations: ['Merkez bölgede parlaklık eşik değerinin altında.'],
             recommendations: [
               'Doğal gün ışığı alan aydınlık bir ortamda çekimi tekrarlayın.',
               'Gölge düşmemesine dikkat edin.',
@@ -274,163 +335,159 @@ class QualityGateLocalizedCopy {
   }
 
   static String _blurTitle(String lang) => switch (lang) {
-        'de' => 'Bild unscharf — Bitte erneut aufnehmen',
-        'es' => 'Imagen borrosa — Vuelva a capturar',
-        'fr' => 'Image floue — Veuillez reprendre la photo',
-        'it' => 'Immagine sfocata — Scatta di nuovo',
-        'nl' => 'Beeld onscherp — Maak opnieuw een foto',
-        'sv' => 'Suddig bild — Ta bilden igen',
-        'pt' => 'Imagem desfocada — Tire novamente',
-        'ru' => 'Снимок размыт — Сделайте фото повторно',
-        'ar' => 'الصورة غير واضحة — يرجى إعادة الالتقاط',
-        'zh' => '图像模糊 — 请重新拍摄',
-        'hi' => 'छवि धुंधली है — कृपया पुनः फ़ोटो लें',
-        'bn' => 'ছবি ঝাপসা — অনুগ্রহ করে আবার তুলুন',
-        'ur' => 'تصویر دھندلی ہے — براہ کرم دوبارہ کھینچیں',
-        _ => 'Image Blurry — Please Retake',
-      };
+    'de' => 'Bild unscharf — Bitte erneut aufnehmen',
+    'es' => 'Imagen borrosa — Vuelva a capturar',
+    'fr' => 'Image floue — Veuillez reprendre la photo',
+    'it' => 'Immagine sfocata — Scatta di nuovo',
+    'nl' => 'Beeld onscherp — Maak opnieuw een foto',
+    'sv' => 'Suddig bild — Ta bilden igen',
+    'pt' => 'Imagem desfocada — Tire novamente',
+    'ru' => 'Снимок размыт — Сделайте фото повторно',
+    'ar' => 'الصورة غير واضحة — يرجى إعادة الالتقاط',
+    'zh' => '图像模糊 — 请重新拍摄',
+    'hi' => 'छवि धुंधली है — कृपया पुनः फ़ोटो लें',
+    'bn' => 'ছবি ঝাপসা — অনুগ্রহ করে আবার তুলুন',
+    'ur' => 'تصویر دھندلی ہے — براہ کرم دوبارہ کھینچیں',
+    _ => 'Image Blurry — Please Retake',
+  };
 
   static String _blurDetail(String lang) => switch (lang) {
-        'de' =>
-          'Oberflächendetails konnten mangels Schärfe nicht zuverlässig gelesen werden.',
-        'es' =>
-          'No se pudieron leer los detalles por falta de enfoque nítido.',
-        'fr' =>
-          'Les détails de surface ne sont pas lisibles en raison du flou.',
-        'ru' =>
-          'Детали поверхности не удалось прочитать из-за недостаточной резкости.',
-        'ar' => 'تعذر قراءة تفاصيل السطح بسبب عدم وضوح التركيز.',
-        'zh' => '由于对焦不清晰，无法可靠读取表面细节。',
-        _ =>
-          'Surface details could not be read reliably due to insufficient focus.',
-      };
+    'de' =>
+      'Oberflächendetails konnten mangels Schärfe nicht zuverlässig gelesen werden.',
+    'es' => 'No se pudieron leer los detalles por falta de enfoque nítido.',
+    'fr' => 'Les détails de surface ne sont pas lisibles en raison du flou.',
+    'ru' =>
+      'Детали поверхности не удалось прочитать из-за недостаточной резкости.',
+    'ar' => 'تعذر قراءة تفاصيل السطح بسبب عدم وضوح التركيز.',
+    'zh' => '由于对焦不清晰，无法可靠读取表面细节。',
+    _ =>
+      'Surface details could not be read reliably due to insufficient focus.',
+  };
 
   static String _blurObs(String lang) => switch (lang) {
-        'de' => 'Bewegungsunschärfe oder Fokusverlust erkannt.',
-        'es' => 'Se detectó desenfoque o movimiento de la cámara.',
-        'fr' => 'Flou de mouvement ou perte de mise au point détecté.',
-        'ru' => 'Обнаружено смазывание или потеря фокуса.',
-        'ar' => 'تم رصد اهتزاز الكاميرا أو فقدان التركيز.',
-        'zh' => '检测到相机晃动或失焦。',
-        _ => 'Camera motion blur or focus loss detected.',
-      };
+    'de' => 'Bewegungsunschärfe oder Fokusverlust erkannt.',
+    'es' => 'Se detectó desenfoque o movimiento de la cámara.',
+    'fr' => 'Flou de mouvement ou perte de mise au point détecté.',
+    'ru' => 'Обнаружено смазывание или потеря фокуса.',
+    'ar' => 'تم رصد اهتزاز الكاميرا أو فقدان التركيز.',
+    'zh' => '检测到相机晃动或失焦。',
+    _ => 'Camera motion blur or focus loss detected.',
+  };
 
   static String _blurRec1(String lang) => switch (lang) {
-        'de' =>
-          'Halten Sie das Telefon ruhig und tippen Sie aus 10–15 cm Entfernung zum Fokussieren.',
-        'es' =>
-          'Mantenga el teléfono firme y toque para enfocar a 10–15 cm de distancia.',
-        'fr' =>
-          'Tenez le téléphone immobile et touchez pour faire la mise au point à 10–15 cm.',
-        'ru' =>
-          'Держите телефон неподвижно и коснитесь экрана для фокусировки с 10–15 см.',
-        'ar' => 'ثبّت الهاتف والمس الشاشة للتركيز من مسافة 10–15 سم.',
-        'zh' => '请保持手机稳定，距离10–15厘米点击屏幕对焦。',
-        _ => 'Hold the phone steady and tap to focus from 10–15 cm away.',
-      };
+    'de' =>
+      'Halten Sie das Telefon ruhig und tippen Sie aus 10–15 cm Entfernung zum Fokussieren.',
+    'es' =>
+      'Mantenga el teléfono firme y toque para enfocar a 10–15 cm de distancia.',
+    'fr' =>
+      'Tenez le téléphone immobile et touchez pour faire la mise au point à 10–15 cm.',
+    'ru' =>
+      'Держите телефон неподвижно и коснитесь экрана для фокусировки с 10–15 см.',
+    'ar' => 'ثبّت الهاتف والمس الشاشة للتركيز من مسافة 10–15 سم.',
+    'zh' => '请保持手机稳定，距离10–15厘米点击屏幕对焦。',
+    _ => 'Hold the phone steady and tap to focus from 10–15 cm away.',
+  };
 
   static String _glareTitle(String lang) => switch (lang) {
-        'de' => 'Starke Blendung / Blitzreflexion',
-        'es' => 'Brillo excesivo / Reflejo del flash',
-        'fr' => 'Reflet excessif / Éblouissement du flash',
-        'it' => 'Riflesso eccessivo / Bagliore del flash',
-        'nl' => 'Overmatige schittering / Flitsreflectie',
-        'sv' => 'Stark bländning / Blixtreflektion',
-        'pt' => 'Brilho excessivo / Reflexo do flash',
-        'ru' => 'Сильный блик / Отражение вспышки',
-        'ar' => 'وهج شديد / انعكاس الفلاش',
-        'zh' => '强光反光 / 闪光灯眩光',
-        'hi' => 'अत्यधिक चमक / फ़्लैश परावर्तन',
-        'bn' => 'অতিরিক্ত ঝলকানি / ফ্ল্যাশ প্রতিফলন',
-        'ur' => 'شدید چمک / فلیش کا عکس',
-        _ => 'Excessive Glare / Flash Reflection',
-      };
+    'de' => 'Starke Blendung / Blitzreflexion',
+    'es' => 'Brillo excesivo / Reflejo del flash',
+    'fr' => 'Reflet excessif / Éblouissement du flash',
+    'it' => 'Riflesso eccessivo / Bagliore del flash',
+    'nl' => 'Overmatige schittering / Flitsreflectie',
+    'sv' => 'Stark bländning / Blixtreflektion',
+    'pt' => 'Brilho excessivo / Reflexo do flash',
+    'ru' => 'Сильный блик / Отражение вспышки',
+    'ar' => 'وهج شديد / انعكاس الفلاش',
+    'zh' => '强光反光 / 闪光灯眩光',
+    'hi' => 'अत्यधिक चमक / फ़्लैश परावर्तन',
+    'bn' => 'অতিরিক্ত ঝলকানি / ফ্ল্যাশ প্রতিফলন',
+    'ur' => 'شدید چمک / فلیش کا عکس',
+    _ => 'Excessive Glare / Flash Reflection',
+  };
 
   static String _glareDetail(String lang) => switch (lang) {
-        'de' =>
-          'Durch starke Lichtreflexion konnte der wahre Farbton nicht bestimmt werden.',
-        'es' =>
-          'El brillo intenso impidió leer con precisión el tono de color real.',
-        'fr' =>
-          'Un reflet lumineux intense empêche la lecture précise de la teinte.',
-        'ru' => 'Из-за сильного засвета не удалось определить истинный оттенок.',
-        'ar' => 'تعذرت قراءة درجة اللون الحقيقية بسبب شدة انعكاس الضوء.',
-        'zh' => '由于光线过强反光，无法准确读取真实色调。',
-        _ =>
-          'True color tone could not be read reliably due to specular glare.',
-      };
+    'de' =>
+      'Durch starke Lichtreflexion konnte der wahre Farbton nicht bestimmt werden.',
+    'es' =>
+      'El brillo intenso impidió leer con precisión el tono de color real.',
+    'fr' =>
+      'Un reflet lumineux intense empêche la lecture précise de la teinte.',
+    'ru' => 'Из-за сильного засвета не удалось определить истинный оттенок.',
+    'ar' => 'تعذرت قراءة درجة اللون الحقيقية بسبب شدة انعكاس الضوء.',
+    'zh' => '由于光线过强反光，无法准确读取真实色调。',
+    _ => 'True color tone could not be read reliably due to specular glare.',
+  };
 
   static String _glareObs(String lang) => switch (lang) {
-        'de' => 'Hohe Überbelichtung im zentralen Messbereich erkannt.',
-        'es' => 'Se detectó sobreexposición blanca en la zona central.',
-        'fr' => 'Surexposition lumineuse détectée au centre.',
-        _ => 'High specular highlight saturation detected in the center region.',
-      };
+    'de' => 'Hohe Überbelichtung im zentralen Messbereich erkannt.',
+    'es' => 'Se detectó sobreexposición blanca en la zona central.',
+    'fr' => 'Surexposition lumineuse détectée au centre.',
+    _ => 'High specular highlight saturation detected in the center region.',
+  };
 
   static String _glareRec(String lang) => switch (lang) {
-        'de' =>
-          'Schalten Sie den Blitz aus und fotografieren Sie bei indirektem Tageslicht.',
-        'es' => 'Apague el flash y repita la toma con luz natural indirecta.',
-        'fr' =>
-          'Désactivez le flash et reprenez la photo à la lumière naturelle indirecte.',
-        _ => 'Turn off the flash and retake under soft, indirect daylight.',
-      };
+    'de' =>
+      'Schalten Sie den Blitz aus und fotografieren Sie bei indirektem Tageslicht.',
+    'es' => 'Apague el flash y repita la toma con luz natural indirecta.',
+    'fr' =>
+      'Désactivez le flash et reprenez la photo à la lumière naturelle indirecte.',
+    _ => 'Turn off the flash and retake under soft, indirect daylight.',
+  };
 
   static String lowLightTitle(String lang) => switch (lang) {
-        'tr' => 'Ortam Işığı Yetersiz',
-        'de' => 'Unzureichendes Umgebungslicht',
-        'es' => 'Iluminación ambiental insuficiente',
-        'fr' => 'Luminosité ambiante insuffisante',
-        'it' => 'Illuminazione ambientale insufficiente',
-        'nl' => 'Onvoldoende omgevingslicht',
-        'sv' => 'Otillräckligt omgivningsljus',
-        'pt' => 'Iluminação ambiente insuficiente',
-        'ru' => 'Недостаточное освещение',
-        'ar' => 'الإضاءة المحيطة غير كافية',
-        'zh' => '环境光线不足',
-        'hi' => 'अपर्याप्त परिवेश प्रकाश',
-        'bn' => 'পর্যাপ্ত আলোর অভাব',
-        'ur' => 'روشنی ناکافی ہے',
-        _ => 'Insufficient Ambient Lighting',
-      };
+    'tr' => 'Ortam Işığı Yetersiz',
+    'de' => 'Unzureichendes Umgebungslicht',
+    'es' => 'Iluminación ambiental insuficiente',
+    'fr' => 'Luminosité ambiante insuffisante',
+    'it' => 'Illuminazione ambientale insufficiente',
+    'nl' => 'Onvoldoende omgevingslicht',
+    'sv' => 'Otillräckligt omgivningsljus',
+    'pt' => 'Iluminação ambiente insuficiente',
+    'ru' => 'Недостаточное освещение',
+    'ar' => 'الإضاءة المحيطة غير كافية',
+    'zh' => '环境光线不足',
+    'hi' => 'अपर्याप्त परिवेश प्रकाश',
+    'bn' => 'পর্যাপ্ত আলোর অভাব',
+    'ur' => 'روشنی ناکافی ہے',
+    _ => 'Insufficient Ambient Lighting',
+  };
 
   static String lowLightDetail(String lang) => switch (lang) {
-        'tr' =>
-          'Görüntü çok karanlık olduğu için renk tonu güvenilir şekilde okunamadı.',
-        'de' =>
-          'Das Bild ist zu dunkel, um den Farbton zuverlässig auszuwerten.',
-        'es' =>
-          'La imagen es demasiado oscura para evaluar el tono con fiabilidad.',
-        'fr' =>
-          'L\'image est trop sombre pour évaluer la couleur de façon fiable.',
-        'ru' => 'Изображение слишком тёмное для надёжной оценки оттенка.',
-        'ar' => 'الصورة مظلمة جداً بحيث يتعذر قراءة درجة اللون بدقة.',
-        'zh' => '图像过暗，无法可靠读取颜色色调。',
-        _ => 'The image is too dark to evaluate color tone reliably.',
-      };
+    'tr' =>
+      'Görüntü çok karanlık olduğu için renk tonu güvenilir şekilde okunamadı.',
+    'de' => 'Das Bild ist zu dunkel, um den Farbton zuverlässig auszuwerten.',
+    'es' =>
+      'La imagen es demasiado oscura para evaluar el tono con fiabilidad.',
+    'fr' => 'L\'image est trop sombre pour évaluer la couleur de façon fiable.',
+    'ru' => 'Изображение слишком тёмное для надёжной оценки оттенка.',
+    'ar' => 'الصورة مظلمة جداً بحيث يتعذر قراءة درجة اللون بدقة.',
+    'zh' => '图像过暗，无法可靠读取颜色色调。',
+    _ => 'The image is too dark to evaluate color tone reliably.',
+  };
 
   static String lowLightObs(String lang) => switch (lang) {
-        'tr' => 'Örneklenen merkez bölgede parlaklık çok düşük.',
-        'de' => 'Die Helligkeit im Messbereich liegt unter dem Schwellenwert.',
-        'es' => 'El brillo en la región central está por debajo del umbral.',
-        'fr' => 'La luminosité centrale est inférieure au seuil requis.',
-        _ => 'Brightness in the sampled center region is below threshold.',
-      };
+    'tr' => 'Örneklenen merkez bölgede parlaklık çok düşük.',
+    'de' => 'Die Helligkeit im Messbereich liegt unter dem Schwellenwert.',
+    'es' => 'El brillo en la región central está por debajo del umbral.',
+    'fr' => 'La luminosité centrale est inférieure au seuil requis.',
+    _ => 'Brightness in the sampled center region is below threshold.',
+  };
 
   static String _daylightRec(String lang) => switch (lang) {
-        'de' => 'Wiederholen Sie die Aufnahme bei hellem Tageslicht.',
-        'es' => 'Repita la captura en un lugar bien iluminado con luz natural.',
-        'fr' => 'Reprenez la photo dans un endroit bien éclairé à la lumière du jour.',
-        'ru' => 'Повторите съёмку при хорошем дневном освещении.',
-        'ar' => 'أعد الالتقاط في مكان مضاء جيداً بضوء النهار الطبيعي.',
-        'zh' => '请在自然光线充足的环境下重新拍摄。',
-        _ => 'Retake the photo in a well-lit area with natural daylight.',
-      };
+    'de' => 'Wiederholen Sie die Aufnahme bei hellem Tageslicht.',
+    'es' => 'Repita la captura en un lugar bien iluminado con luz natural.',
+    'fr' =>
+      'Reprenez la photo dans un endroit bien éclairé à la lumière du jour.',
+    'ru' => 'Повторите съёмку при хорошем дневном освещении.',
+    'ar' => 'أعد الالتقاط في مكان مضاء جيداً بضوء النهار الطبيعي.',
+    'zh' => '请在自然光线充足的环境下重新拍摄。',
+    _ => 'Retake the photo in a well-lit area with natural daylight.',
+  };
 
   static String _shadowRec(String lang) => switch (lang) {
-        'de' => 'Achten Sie darauf, keinen Schatten auf den Bereich zu werfen.',
-        'es' => 'Evite proyectar sombras sobre el área evaluada.',
-        'fr' => 'Évitez les ombres directes sur la zone photographiée.',
-        _ => 'Avoid casting shadows over the target area.',
-      };
+    'de' => 'Achten Sie darauf, keinen Schatten auf den Bereich zu werfen.',
+    'es' => 'Evite proyectar sombras sobre el área evaluada.',
+    'fr' => 'Évitez les ombres directes sur la zone photographiée.',
+    _ => 'Avoid casting shadows over the target area.',
+  };
 }
