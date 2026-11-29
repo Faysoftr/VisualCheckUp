@@ -26,6 +26,7 @@ class _CountingVisionAiClient implements VisionAiClient {
     callCount++;
     lastRequest = request;
     return jsonEncode({
+      'subject_matches': true,
       'image_quality_ok': true,
       'matched_finding_ids': [request.allowedFindingIds.first],
       'risk_level': 'normal',
@@ -100,6 +101,8 @@ void main() {
       );
       expect(blurPrep.qualityIssue, ImageQualityIssue.tooBlurry);
       expect(blurPrep.passesQualityGate, isFalse);
+      expect(sharpPrep.clarityPercent, greaterThan(blurPrep.clarityPercent));
+      expect(blurPrep.clarityPercent, inInclusiveRange(0, 100));
     });
 
     test(

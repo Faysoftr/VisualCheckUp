@@ -2,10 +2,12 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:visualcheckup/core/l10n/l10n_extensions.dart';
 import 'package:visualcheckup/core/l10n/locale_controller.dart';
 import 'package:visualcheckup/core/preferences/feature_preferences_controller.dart';
+import 'package:visualcheckup/core/safety/biometric_guard.dart';
 import 'package:visualcheckup/core/profile/family_profile_controller.dart';
 import 'package:visualcheckup/core/theme/app_theme.dart';
 import 'package:visualcheckup/core/theme/health_drawer_background.dart';
@@ -159,7 +161,8 @@ class _HomeScreenState extends State<HomeScreen> {
       DoctorRepository.starterVerifiedDoctors();
   List<HealthCommunityProfile> _communityMembers =
       HealthCommunityRepository.starterGlobalProfiles();
-  List<WellnessWallPost> _latestWallPosts = WellnessWallRepository.starterPosts();
+  List<WellnessWallPost> _latestWallPosts =
+      WellnessWallRepository.starterPosts();
 
   @override
   void initState() {
@@ -169,7 +172,8 @@ class _HomeScreenState extends State<HomeScreen> {
     _medicationRepository =
         widget.medicationRepository ?? MedicationReminderRepository();
     _dietRepository = widget.dietRepository ?? DietRepository();
-    _featurePrefs = widget.featurePreferencesController ??
+    _featurePrefs =
+        widget.featurePreferencesController ??
         FeaturePreferencesController.instance;
     _bootstrap();
   }
@@ -177,15 +181,21 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    precacheImage(const AssetImage(HealthDrawerBackground.lightAssetPath), context);
-    precacheImage(const AssetImage(HealthDrawerBackground.darkAssetPath), context);
+    precacheImage(
+      const AssetImage(HealthDrawerBackground.lightAssetPath),
+      context,
+    );
+    precacheImage(
+      const AssetImage(HealthDrawerBackground.darkAssetPath),
+      context,
+    );
   }
 
   Future<void> _bootstrap() async {
     await _featurePrefs.load();
-    await _loadDashboardData();
     final accepted = await widget.historyRepository.isDisclaimerAccepted();
-    final shouldAutoWizard = widget.autoShowFeatureWizard ??
+    final shouldAutoWizard =
+        widget.autoShowFeatureWizard ??
         !(!kIsWeb && Platform.environment.containsKey('FLUTTER_TEST'));
 
     if (!mounted) return;
@@ -208,6 +218,7 @@ class _HomeScreenState extends State<HomeScreen> {
         );
       }
     });
+    await _loadDashboardData();
   }
 
   Future<void> _openFeatureWizard() async {
@@ -216,6 +227,39 @@ class _HomeScreenState extends State<HomeScreen> {
       controller: _featurePrefs,
       isInitialSetup: false,
     );
+  }
+
+  Future<void> _showExitConfirmation() async {
+    final isTr = Localizations.localeOf(context).languageCode == 'tr';
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(isTr ? 'Uygulamadan çıkılsın mı?' : 'Exit app?'),
+        content: Text(
+          isTr
+              ? 'VisualCheckUp uygulamasından çıkmak istiyor musunuz?'
+              : 'Do you want to exit VisualCheckUp?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(isTr ? 'Vazgeç' : 'Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(isTr ? 'Çık' : 'Exit'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true && mounted) {
+      if (kIsWeb) {
+        Navigator.of(context).popUntil((route) => route.isFirst);
+      } else {
+        await SystemNavigator.pop();
+      }
+    }
   }
 
   Future<void> _loadDashboardData() async {
@@ -233,7 +277,9 @@ class _HomeScreenState extends State<HomeScreen> {
     final doctorRepo = widget.doctorRepository ?? DoctorRepository();
     final doctors = await doctorRepo.searchDoctors();
     final commRepo = HealthCommunityRepository();
-    final members = await commRepo.discoverProfiles(myUid: widget.currentUser.id);
+    final members = await commRepo.discoverProfiles(
+      myUid: widget.currentUser.id,
+    );
     final wallPosts = await WellnessWallRepository().loadPosts();
     if (!mounted) return;
     setState(() {
@@ -396,37 +442,29 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _openBreathLung() async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => BreathLungScreen(
-          currentUser: widget.currentUser,
-        ),
+        builder: (_) => BreathLungScreen(currentUser: widget.currentUser),
       ),
     );
     await _loadDashboardData();
   }
 
   Future<void> _openVeinAnalysis() async {
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => const VeinAnalysisScreen(),
-      ),
-    );
+    await Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => const VeinAnalysisScreen()));
     await _loadDashboardData();
   }
 
   Future<void> _openWaterTracker() async {
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => const WaterTrackerScreen(),
-      ),
-    );
+    await Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => const WaterTrackerScreen()));
     await _loadDashboardData();
   }
 
   Future<void> _openWidgetsManager() async {
     await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => const WidgetsManagerScreen(),
-      ),
+      MaterialPageRoute<void>(builder: (_) => const WidgetsManagerScreen()),
     );
     await _loadDashboardData();
   }
@@ -520,8 +558,8 @@ class _HomeScreenState extends State<HomeScreen> {
                 Text(
                   sheetL10n.menuQuickColorCard,
                   style: Theme.of(sheetContext).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
                 const SizedBox(height: 10),
                 for (final cat in const [
@@ -597,6 +635,16 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _openSettings() async {
+    final allowed = await BiometricGuard.authenticate(
+      reason: 'Hassas sağlık ayarlarını açmak için kimlik doğrulaması gerekli',
+    );
+    if (!mounted) return;
+    if (!allowed) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Kimlik doğrulaması başarısız oldu')),
+      );
+      return;
+    }
     final controller = widget.localeController ?? LocaleController();
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -614,11 +662,20 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _openHistory() async {
+    final allowed = await BiometricGuard.authenticate(
+      reason: 'Sağlık geçmişini görüntülemek için kimlik doğrulaması gerekli',
+    );
+    if (!mounted) return;
+    if (!allowed) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Kimlik doğrulaması başarısız oldu')),
+      );
+      return;
+    }
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => HistoryScreen(
-          historyRepository: widget.historyRepository,
-        ),
+        builder: (_) =>
+            HistoryScreen(historyRepository: widget.historyRepository),
       ),
     );
     await _loadDashboardData();
@@ -638,16 +695,16 @@ class _HomeScreenState extends State<HomeScreen> {
             children: [
               Text(
                 sheetL10n.menuReferenceGuide,
-                style: Theme.of(sheetContext).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
+                style: Theme.of(
+                  sheetContext,
+                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 4),
               Text(
                 sheetL10n.referenceGuideSubtitle,
                 style: Theme.of(sheetContext).textTheme.bodySmall?.copyWith(
-                      color: Theme.of(sheetContext).colorScheme.onSurfaceVariant,
-                    ),
+                  color: Theme.of(sheetContext).colorScheme.onSurfaceVariant,
+                ),
               ),
               const SizedBox(height: 12),
               for (final category in CheckCategory.values)
@@ -656,7 +713,9 @@ class _HomeScreenState extends State<HomeScreen> {
                     borderRadius: BorderRadius.circular(14),
                   ),
                   leading: CircleAvatar(
-                    backgroundColor: category.accentColor.withValues(alpha: 0.14),
+                    backgroundColor: category.accentColor.withValues(
+                      alpha: 0.14,
+                    ),
                     child: Icon(
                       category.icon,
                       color: category.accentColor,
@@ -693,11 +752,18 @@ class _HomeScreenState extends State<HomeScreen> {
 
   int _calculateStreak() {
     if (_allHistory.isEmpty) return 1;
-    final dates = _allHistory
-        .map((h) => DateTime(h.createdAt.year, h.createdAt.month, h.createdAt.day))
-        .toSet()
-        .toList()
-      ..sort((a, b) => b.compareTo(a));
+    final dates =
+        _allHistory
+            .map(
+              (h) => DateTime(
+                h.createdAt.year,
+                h.createdAt.month,
+                h.createdAt.day,
+              ),
+            )
+            .toSet()
+            .toList()
+          ..sort((a, b) => b.compareTo(a));
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final yesterday = today.subtract(const Duration(days: 1));
@@ -747,816 +813,1050 @@ class _HomeScreenState extends State<HomeScreen> {
         bool isFeatureOn(PersonalHealthFeature f) =>
             enabledFeatures.contains(f);
 
-        return Scaffold(
-          key: _scaffoldKey,
-          drawer: AppDrawer(
-            currentUser: widget.currentUser,
-            themeController: widget.themeController,
-            localeController: widget.localeController,
-            featurePreferencesController: _featurePrefs,
-            onOpenFeatureWizard: _openFeatureWizard,
-            onOpenSettings: _openSettings,
-        onOpenCategory: _openCategory,
-        onOpenSkinConcern: _openSkinSubModule,
-        onOpenSkinModule: () => _openCategory(CheckCategory.skinCondition),
-        onOpenLabReports: _openLabReports,
-        onOpenVitalsTracker: _openVitalsTracker,
-        onOpenMedicationReminders: _openMedicationReminders,
-        onOpenDietMenu: () => _openDietHub(initialTabIndex: 0),
-        onOpenAiCalorieScanner: () => _openDietHub(initialTabIndex: 3),
-        onOpenMyProfile: _openMyProfile,
-        onOpenHealthCommunity: () => _openHealthCommunity(initialTabIndex: 0),
-        onOpenCommunityMessages: () => _openHealthCommunity(initialTabIndex: 3),
-        onOpenCommunityWall: () => _openHealthCommunity(initialTabIndex: 1),
-        onOpenCommunityGroups: () => _openHealthCommunity(initialTabIndex: 2),
-        onOpenDoctorSearch: () => _openDoctorSearch(),
-        onOpenDoctorApplication: _openDoctorApplication,
-        onOpenProSubscription: _openProSubscription,
-        onOpenAdminPanel: AdminUtils.isAdmin(
-          email: widget.currentUser.email,
-          uid: widget.currentUser.id,
-        )
-            ? _openAdminPanel
-            : null,
-        onOpenDonate: (!kIsWeb && Platform.isIOS)
-            ? null
-            : () => DonationSupportDialog.show(context),
-        onOpenGrowthBmi: () => _openGrowthBmi(initialTabIndex: 0),
-        onOpenChildrenGrowth: () => _openGrowthBmi(initialTabIndex: 1),
-        onOpenPedometer: _openPedometer,
-        onOpenSobriety: _openSobrietyTracker,
-        onOpenBreathLung: _openBreathLung,
-        onOpenWaterTracker: _openWaterTracker,
-        onOpenVeinAnalysis: _openVeinAnalysis,
-        onOpenWidgetsManager: _openWidgetsManager,
-        onOpenQuickColorCard: _openQuickColorCardPicker,
-        onOpenFollowUpPlan: _openFollowUpPlan,
-        onOpenHistory: _openHistory,
-        onOpenReferenceGuide: _openReferenceGuidePicker,
-        onOpenAiSettings: () => AiSettingsSheet.show(
-          context,
-          historyRepository: widget.historyRepository,
-        ),
-        onOpenDisclaimer: () =>
-            DisclaimerDialog.show(context, initiallyAgreed: true),
-        onSignOut: widget.onSignOut,
-        onDeleteAccount: widget.onDeleteAccount,
-      ),
-      appBar: AppBar(
-        backgroundColor: isDark
-            ? AppTheme.darkCanvas
-            : const Color(0xFFEFF7F6),
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        leadingWidth: 96,
-        titleSpacing: 6,
-        leading: Padding(
-          padding: const EdgeInsetsDirectional.only(start: 10),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _FrostedCircleAction(
-                isDark: isDark,
-                child: IconButton(
-                  padding: EdgeInsets.zero,
-                  constraints:
-                      const BoxConstraints.tightFor(width: 38, height: 38),
-                  icon: const Icon(Icons.menu_rounded, size: 21),
-                  tooltip:
-                      MaterialLocalizations.of(context).openAppDrawerTooltip,
-                  onPressed: () => _scaffoldKey.currentState?.openDrawer(),
+        return PopScope(
+          canPop: false,
+          onPopInvokedWithResult: (didPop, _) {
+            if (!didPop) {
+              _showExitConfirmation();
+            }
+          },
+          child: Semantics(
+            container: true,
+            label: isTr
+                ? 'VisualCheckUp ana ekranı'
+                : 'VisualCheckUp home screen',
+            child: Scaffold(
+              key: _scaffoldKey,
+              drawer: AppDrawer(
+                currentUser: widget.currentUser,
+                themeController: widget.themeController,
+                localeController: widget.localeController,
+                featurePreferencesController: _featurePrefs,
+                onOpenFeatureWizard: _openFeatureWizard,
+                onOpenSettings: _openSettings,
+                onOpenCategory: _openCategory,
+                onOpenSkinConcern: _openSkinSubModule,
+                onOpenSkinModule: () =>
+                    _openCategory(CheckCategory.skinCondition),
+                onOpenLabReports: _openLabReports,
+                onOpenVitalsTracker: _openVitalsTracker,
+                onOpenMedicationReminders: _openMedicationReminders,
+                onOpenDietMenu: () => _openDietHub(initialTabIndex: 0),
+                onOpenAiCalorieScanner: () => _openDietHub(initialTabIndex: 3),
+                onOpenMyProfile: _openMyProfile,
+                onOpenHealthCommunity: () =>
+                    _openHealthCommunity(initialTabIndex: 0),
+                onOpenCommunityMessages: () =>
+                    _openHealthCommunity(initialTabIndex: 3),
+                onOpenCommunityWall: () =>
+                    _openHealthCommunity(initialTabIndex: 1),
+                onOpenCommunityGroups: () =>
+                    _openHealthCommunity(initialTabIndex: 2),
+                onOpenDoctorSearch: () => _openDoctorSearch(),
+                onOpenDoctorApplication: _openDoctorApplication,
+                onOpenProSubscription: _openProSubscription,
+                onOpenAdminPanel:
+                    AdminUtils.isAdmin(
+                      email: widget.currentUser.email,
+                      uid: widget.currentUser.id,
+                    )
+                    ? _openAdminPanel
+                    : null,
+                onOpenDonate: (!kIsWeb && Platform.isIOS)
+                    ? null
+                    : () => DonationSupportDialog.show(context),
+                onOpenGrowthBmi: () => _openGrowthBmi(initialTabIndex: 0),
+                onOpenChildrenGrowth: () => _openGrowthBmi(initialTabIndex: 1),
+                onOpenPedometer: _openPedometer,
+                onOpenSobriety: _openSobrietyTracker,
+                onOpenBreathLung: _openBreathLung,
+                onOpenWaterTracker: _openWaterTracker,
+                onOpenVeinAnalysis: _openVeinAnalysis,
+                onOpenWidgetsManager: _openWidgetsManager,
+                onOpenQuickColorCard: _openQuickColorCardPicker,
+                onOpenFollowUpPlan: _openFollowUpPlan,
+                onOpenHistory: _openHistory,
+                onOpenReferenceGuide: _openReferenceGuidePicker,
+                onOpenAiSettings: () => AiSettingsSheet.show(
+                  context,
+                  historyRepository: widget.historyRepository,
                 ),
+                onOpenDisclaimer: () =>
+                    DisclaimerDialog.show(context, initiallyAgreed: true),
+                onSignOut: widget.onSignOut,
+                onDeleteAccount: widget.onDeleteAccount,
               ),
-              if (!kIsWeb && !Platform.isIOS) ...[
-                const SizedBox(width: 6),
-                _FrostedCircleAction(
-                  isDark: isDark,
-                  child: IconButton(
-                    key: const Key('home_donate_appbar_button'),
-                    padding: EdgeInsets.zero,
-                    constraints:
-                        const BoxConstraints.tightFor(width: 38, height: 38),
-                    icon: const Icon(
-                      Icons.volunteer_activism_rounded,
-                      size: 20,
-                      color: Color(0xFFE11D48),
-                    ),
-                    tooltip: l10n.donateTooltip,
-                    onPressed: () => DonationSupportDialog.show(context),
+              appBar: AppBar(
+                backgroundColor: isDark
+                    ? AppTheme.darkCanvas
+                    : const Color(0xFFEFF7F6),
+                surfaceTintColor: Colors.transparent,
+                elevation: 0,
+                scrolledUnderElevation: 0,
+                leadingWidth: 96,
+                titleSpacing: 6,
+                leading: Padding(
+                  padding: const EdgeInsetsDirectional.only(start: 10),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _FrostedCircleAction(
+                        isDark: isDark,
+                        child: IconButton(
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints.tightFor(
+                            width: 38,
+                            height: 38,
+                          ),
+                          icon: const Icon(Icons.menu_rounded, size: 21),
+                          tooltip: MaterialLocalizations.of(
+                            context,
+                          ).openAppDrawerTooltip,
+                          onPressed: () =>
+                              _scaffoldKey.currentState?.openDrawer(),
+                        ),
+                      ),
+                      if (!kIsWeb && !Platform.isIOS) ...[
+                        const SizedBox(width: 6),
+                        _FrostedCircleAction(
+                          isDark: isDark,
+                          child: IconButton(
+                            key: const Key('home_donate_appbar_button'),
+                            padding: EdgeInsets.zero,
+                            constraints: const BoxConstraints.tightFor(
+                              width: 38,
+                              height: 38,
+                            ),
+                            icon: const Icon(
+                              Icons.volunteer_activism_rounded,
+                              size: 20,
+                              color: Color(0xFFE11D48),
+                            ),
+                            tooltip: l10n.donateTooltip,
+                            onPressed: () =>
+                                DonationSupportDialog.show(context),
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
                 ),
-              ],
-            ],
-          ),
-        ),
-        title: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(10),
-                boxShadow: [
-                  BoxShadow(
-                    color: AppTheme.primaryTeal.withValues(alpha: 0.22),
-                    blurRadius: 10,
-                    offset: const Offset(0, 3),
+                title: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(10),
+                        boxShadow: [
+                          BoxShadow(
+                            color: AppTheme.primaryTeal.withValues(alpha: 0.22),
+                            blurRadius: 10,
+                            offset: const Offset(0, 3),
+                          ),
+                        ],
+                      ),
+                      child: Image.asset(
+                        'assets/images/app_logo.png',
+                        width: 28,
+                        height: 28,
+                        fit: BoxFit.contain,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        l10n.appTitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.5,
+                          color: isDark
+                              ? Colors.white
+                              : const Color(0xFF0E2929),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                actions: [
+                  _FrostedCircleAction(
+                    isDark: isDark,
+                    child: IconButton(
+                      key: const Key('home_med_alarm_appbar_button'),
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints.tightFor(
+                        width: 38,
+                        height: 38,
+                      ),
+                      onPressed: _openMedicationReminders,
+                      tooltip: l10n.medMenuTitle,
+                      icon: const Icon(
+                        Icons.alarm_on_rounded,
+                        size: 20,
+                        color: Color(0xFFC8553D),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  _FrostedCircleAction(
+                    isDark: isDark,
+                    child: IconButton(
+                      key: const Key('home_messages_appbar_button'),
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints.tightFor(
+                        width: 38,
+                        height: 38,
+                      ),
+                      onPressed: () => _openHealthCommunity(initialTabIndex: 3),
+                      tooltip: l10n.sfbMyMessages,
+                      icon: const Icon(Icons.mail_outline_rounded, size: 20),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(end: 14),
+                    child: Tooltip(
+                      message: l10n.tooltipAccountMenu,
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(20),
+                        onTap: () => _scaffoldKey.currentState?.openDrawer(),
+                        child: Container(
+                          width: 38,
+                          height: 38,
+                          padding: const EdgeInsets.all(2),
+                          decoration: const BoxDecoration(
+                            shape: BoxShape.circle,
+                            gradient: LinearGradient(
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                              colors: [
+                                AppTheme.primaryTeal,
+                                AppTheme.secondaryMint,
+                              ],
+                            ),
+                          ),
+                          child: CircleAvatar(
+                            backgroundColor: isDark
+                                ? const Color(0xFF122323)
+                                : Colors.white,
+                            child: Text(
+                              widget.currentUser.initials,
+                              style: TextStyle(
+                                color: isDark
+                                    ? const Color(0xFF6CE5DC)
+                                    : AppTheme.primaryTeal,
+                                fontWeight: FontWeight.w800,
+                                fontSize: 12.5,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
                   ),
                 ],
               ),
-              child: Image.asset(
-                'assets/images/app_logo.png',
-                width: 28,
-                height: 28,
-                fit: BoxFit.contain,
+              body: Stack(
+                fit: StackFit.expand,
+                children: [
+                  Image.asset('assets/images/app_bg.jpg', fit: BoxFit.cover),
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: isDark
+                            ? [
+                                AppTheme.darkCanvas.withValues(alpha: 0.86),
+                                AppTheme.darkCanvas.withValues(alpha: 0.94),
+                              ]
+                            : [
+                                const Color(0xFFEFF7F6).withValues(alpha: 0.72),
+                                const Color(0xFFF5F9F8).withValues(alpha: 0.78),
+                              ],
+                      ),
+                    ),
+                  ),
+                  if (_bottomTabIndex == 2)
+                    _buildTrackingCenterBody(
+                      context: context,
+                      isDark: isDark,
+                      isTr: isTr,
+                      langCode: langCode,
+                      enabledFeatures: enabledFeatures,
+                    )
+                  else if (_bottomTabIndex == 1)
+                    _buildVisualScanBody(isTr: isTr)
+                  else if (_bottomTabIndex == 3)
+                    _buildCommunityCenterBody(
+                      context: context,
+                      isDark: isDark,
+                      isTr: isTr,
+                    )
+                  else if (_bottomTabIndex == 4)
+                    _buildProfileAndHistoryBody(
+                      context: context,
+                      isDark: isDark,
+                      isTr: isTr,
+                      enabledFeatures: enabledFeatures,
+                    )
+                  else
+                    CustomScrollView(
+                      physics: const BouncingScrollPhysics(
+                        parent: AlwaysScrollableScrollPhysics(),
+                      ),
+                      slivers: [
+                        SliverToBoxAdapter(
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 8, 16, 14),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                // 0. Admin-managed Global Announcement & Top Health Banner
+                                GlobalAnnouncementBanner(
+                                  repository: widget.adminRepository,
+                                  margin: const EdgeInsets.only(bottom: 10),
+                                ),
+                                HealthPromotionBanner(
+                                  placement: PromotionPlacement.homeTop,
+                                  repository: widget.adminRepository,
+                                  margin: const EdgeInsets.only(bottom: 10),
+                                ),
+
+                                // 1. Signature Deep-Teal Gradient Hero Card
+                                _HeroWellnessCard(
+                                  greeting: _greetingText(context),
+                                  providerLabel: widget.currentUser.provider
+                                      .localizedLabel(l10n),
+                                  disclaimer: l10n.disclaimerShort,
+                                  checksCount: _allHistory.length,
+                                  labsCount: _labReportCount,
+                                  vitalsCount: _vitalsCount,
+                                  checksLabel: l10n.menuHistory,
+                                  labsLabel: l10n.menuLabReports,
+                                  vitalsLabel: l10n.menuVitalsTracker,
+                                  streakDays: _calculateStreak(),
+                                  onTapChecks: _openHistory,
+                                  onTapLabs: _openLabReports,
+                                  onTapVitals: () => _openVitalsTracker(),
+                                ),
+                                const SizedBox(height: 12),
+
+                                // 1b. Glowing Daily Health Quote / Tip of the Day Card
+                                const SfbDailyHealthTipCard(),
+                                const SizedBox(height: 14),
+
+                                // 1c. Customizable Health Quick Widgets Hub (Pedometer, Sobriety, Vitals, Alarms)
+                                HealthQuickWidgetsHub(
+                                  onOpenPedometer: _openPedometer,
+                                  onOpenSobriety: _openSobrietyTracker,
+                                  onOpenVitals: () => _openVitalsTracker(),
+                                  onOpenAlarms: _openMedicationReminders,
+                                  vitalsRepository: _labsVitalsRepository,
+                                  medicationRepository: _medicationRepository,
+                                ),
+                                const SizedBox(height: 14),
+
+                                // 2. Elevated Modern Follow-Up Plan Card
+                                if (isFeatureOn(
+                                  PersonalHealthFeature.followUpPlan,
+                                )) ...[
+                                  _FollowUpModernCard(
+                                    title: l10n.followUpCardTitle,
+                                    editLabel: l10n.followUpSelectEdit,
+                                    startLabel: l10n.followUpStart,
+                                    emptyHint: l10n.followUpEmptyHint,
+                                    nextTrack: nextTrack,
+                                    trackTitle: nextTrack?.track.localizedTitle(
+                                      l10n,
+                                    ),
+                                    statusLabel: nextTrack
+                                        ?.localizedStatusLabel(l10n),
+                                    onEdit: _openFollowUpPlan,
+                                    onStart: nextTrack == null
+                                        ? null
+                                        : () => _startTrack(nextTrack.track),
+                                  ),
+                                  const SizedBox(height: 12),
+                                ],
+
+                                // 2b. Prominent Medication & Alarm Reminder Banner Card
+                                if (isFeatureOn(
+                                  PersonalHealthFeature.medicationAlarms,
+                                )) ...[
+                                  _MedicationQuickBanner(
+                                    title: l10n.medTitle,
+                                    subtitle: _activeMedCount == 0
+                                        ? l10n.medHomeCardEmpty
+                                        : _todayMedReminders.isNotEmpty
+                                        ? l10n.medHomeCardTodaySummary(
+                                            _todayMedTakenCount,
+                                            _todayMedReminders.length,
+                                          )
+                                        : l10n.medHomeCardActiveCount(
+                                            _activeMedCount,
+                                          ),
+                                    badgeCount: _activeMedCount,
+                                    onTap: _openMedicationReminders,
+                                  ),
+                                  const SizedBox(height: 18),
+                                ],
+
+                                // 3. Editorial Section Header for Categories
+                                _SectionHeader(
+                                  title: l10n.homeCategoriesTitle,
+                                  subtitle: l10n.homeCategoriesSubtitle,
+                                  badgeText:
+                                      '${CheckCategory.values.length + 1}',
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+
+                        // 4. Floating Porcelain 2-Column Category Grid
+                        SliverPadding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          sliver: SliverGrid(
+                            delegate: SliverChildBuilderDelegate((
+                              context,
+                              index,
+                            ) {
+                              if (index == CheckCategory.values.length) {
+                                return _VeinVisualCategoryCard(
+                                  key: const Key('home_vein_category_card'),
+                                  onTap: _openVeinAnalysis,
+                                );
+                              }
+                              final category = CheckCategory.values[index];
+                              return CategoryCard(
+                                category: category,
+                                onTap: () => _openCategory(category),
+                              );
+                            }, childCount: CheckCategory.values.length + 1),
+                            gridDelegate:
+                                const SliverGridDelegateWithFixedCrossAxisCount(
+                                  crossAxisCount: 2,
+                                  mainAxisSpacing: 13,
+                                  crossAxisSpacing: 13,
+                                  childAspectRatio: 1.04,
+                                ),
+                          ),
+                        ),
+
+                        // 5. Doctors by Country, Pro & Labs/Vitals Bento Section
+                        SliverToBoxAdapter(
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 20, 16, 4),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                // 5a. Birthday Showcase Section
+                                BirthdayCelebrationCard(
+                                  displayName: widget.currentUser.displayName,
+                                ),
+                                CommunityBirthdayShowcaseCard(
+                                  profiles: _communityMembers,
+                                  onOpenProfile: _openMemberProfile,
+                                ),
+
+                                // 5b. VisualCheckUp Pro Quick Banner
+                                Card(
+                                  key: const Key('home_pro_card'),
+                                  child: ListTile(
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(20),
+                                    ),
+                                    onTap: _openProSubscription,
+                                    leading: CircleAvatar(
+                                      backgroundColor: const Color(
+                                        0xFFF59E0B,
+                                      ).withValues(alpha: 0.16),
+                                      child: const Icon(
+                                        Icons.workspace_premium_rounded,
+                                        color: Color(0xFFD97706),
+                                      ),
+                                    ),
+                                    title: Text(
+                                      l10n.proMenuTitle,
+                                      style: theme.textTheme.titleSmall
+                                          ?.copyWith(
+                                            fontWeight: FontWeight.w800,
+                                          ),
+                                    ),
+                                    subtitle: Text(
+                                      l10n.proMenuSubtitle,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                    trailing: const Icon(
+                                      Icons.chevron_right_rounded,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 20),
+
+                                if (isFeatureOn(
+                                      PersonalHealthFeature.labReports,
+                                    ) ||
+                                    isFeatureOn(
+                                      PersonalHealthFeature.vitalsTracker,
+                                    )) ...[
+                                  _SectionHeader(
+                                    title: l10n.homeLabsVitalsTitle,
+                                    subtitle: l10n.homeLabsVitalsSubtitle,
+                                  ),
+                                  const SizedBox(height: 12),
+                                  Row(
+                                    children: [
+                                      if (isFeatureOn(
+                                        PersonalHealthFeature.labReports,
+                                      ))
+                                        Expanded(
+                                          child: _DashboardModuleCard(
+                                            icon: Icons.biotech_outlined,
+                                            accentColor: AppTheme.primaryTeal,
+                                            title: l10n.homeLabsCardTitle,
+                                            subtitle: _labReportCount == 0
+                                                ? l10n.homeLabsCardEmpty
+                                                : l10n.homeLabsCardCount(
+                                                    _labReportCount,
+                                                  ),
+                                            onTap: _openLabReports,
+                                          ),
+                                        ),
+                                      if (isFeatureOn(
+                                            PersonalHealthFeature.labReports,
+                                          ) &&
+                                          isFeatureOn(
+                                            PersonalHealthFeature.vitalsTracker,
+                                          ))
+                                        const SizedBox(width: 13),
+                                      if (isFeatureOn(
+                                        PersonalHealthFeature.vitalsTracker,
+                                      ))
+                                        Expanded(
+                                          child: _DashboardModuleCard(
+                                            icon: Icons.monitor_heart_outlined,
+                                            accentColor: const Color(
+                                              0xFFC8553D,
+                                            ),
+                                            title: l10n.homeVitalsCardTitle,
+                                            subtitle: _vitalsCount == 0
+                                                ? l10n.homeVitalsCardEmpty
+                                                : l10n.homeVitalsCardCount(
+                                                    _vitalsCount,
+                                                  ),
+                                            onTap: () => _openVitalsTracker(),
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 13),
+                                ],
+                                if (isFeatureOn(
+                                      PersonalHealthFeature.growthBmi,
+                                    ) ||
+                                    isFeatureOn(
+                                      PersonalHealthFeature.childrenGrowth,
+                                    )) ...[
+                                  Row(
+                                    children: [
+                                      if (isFeatureOn(
+                                        PersonalHealthFeature.growthBmi,
+                                      ))
+                                        Expanded(
+                                          child: _DashboardModuleCard(
+                                            icon: Icons.monitor_weight_outlined,
+                                            accentColor: const Color(
+                                              0xFF2B7BBA,
+                                            ),
+                                            title: PersonalHealthFeature
+                                                .growthBmi
+                                                .localizedTitle(langCode),
+                                            subtitle: isTr
+                                                ? 'Vücut kitle indeksi & ideal kilo'
+                                                : 'Body mass index & target weight',
+                                            onTap: () => _openGrowthBmi(
+                                              initialTabIndex: 0,
+                                            ),
+                                          ),
+                                        ),
+                                      if (isFeatureOn(
+                                            PersonalHealthFeature.growthBmi,
+                                          ) &&
+                                          isFeatureOn(
+                                            PersonalHealthFeature
+                                                .childrenGrowth,
+                                          ))
+                                        const SizedBox(width: 13),
+                                      if (isFeatureOn(
+                                        PersonalHealthFeature.childrenGrowth,
+                                      ))
+                                        Expanded(
+                                          child: _DashboardModuleCard(
+                                            icon: Icons.child_care_outlined,
+                                            accentColor: const Color(
+                                              0xFF7B5EA7,
+                                            ),
+                                            title: isTr
+                                                ? 'Çocuklarım'
+                                                : 'Child Growth',
+                                            subtitle: isTr
+                                                ? '0–18 yaş boy & kilo skalası'
+                                                : '0–18 yrs WHO growth curves',
+                                            onTap: () => _openGrowthBmi(
+                                              initialTabIndex: 1,
+                                            ),
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 13),
+                                ],
+                                if (isFeatureOn(
+                                  PersonalHealthFeature.dietAndCalorie,
+                                )) ...[
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: _DashboardModuleCard(
+                                          icon: Icons.restaurant_menu_rounded,
+                                          accentColor: const Color(0xFF16A34A),
+                                          title: l10n.dietHomeCardTitle,
+                                          subtitle: _activeDietPlan == null
+                                              ? l10n.dietHomeCardEmpty
+                                              : l10n.dietHomeCardActive(
+                                                  _activeDietPlan!
+                                                      .currentDayNumber(
+                                                        DateTime.now(),
+                                                      ),
+                                                  _activeDietPlan!.totalDays,
+                                                  _dietCompliance
+                                                      .compliancePercent,
+                                                ),
+                                          onTap: () => _openDietHub(
+                                            initialTabIndex:
+                                                _activeDietPlan == null ? 1 : 0,
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 13),
+                                      Expanded(
+                                        child: _DashboardModuleCard(
+                                          icon: Icons.camera_enhance_rounded,
+                                          accentColor: const Color(0xFFD97706),
+                                          title: l10n.dietCalorieQuickTitle,
+                                          subtitle:
+                                              l10n.dietCalorieQuickSubtitle,
+                                          onTap: () =>
+                                              _openDietHub(initialTabIndex: 3),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 13),
+                                ],
+                                if (isFeatureOn(
+                                      PersonalHealthFeature.pedometer,
+                                    ) ||
+                                    isFeatureOn(
+                                      PersonalHealthFeature.sobriety,
+                                    )) ...[
+                                  Row(
+                                    children: [
+                                      if (isFeatureOn(
+                                        PersonalHealthFeature.pedometer,
+                                      ))
+                                        Expanded(
+                                          child: _DashboardModuleCard(
+                                            icon: Icons.directions_walk_rounded,
+                                            accentColor: const Color(
+                                              0xFF0D9488,
+                                            ),
+                                            title: isTr
+                                                ? 'Adım Sayar'
+                                                : 'Step Counter',
+                                            subtitle: isTr
+                                                ? 'Sürekli & anlık yürüyüş tablosu'
+                                                : 'Daily steps, distance & calories',
+                                            onTap: _openPedometer,
+                                          ),
+                                        ),
+                                      if (isFeatureOn(
+                                            PersonalHealthFeature.pedometer,
+                                          ) &&
+                                          isFeatureOn(
+                                            PersonalHealthFeature.sobriety,
+                                          ))
+                                        const SizedBox(width: 13),
+                                      if (isFeatureOn(
+                                        PersonalHealthFeature.sobriety,
+                                      ))
+                                        Expanded(
+                                          child: _DashboardModuleCard(
+                                            icon: Icons.smoke_free_rounded,
+                                            accentColor: const Color(
+                                              0xFF16A34A,
+                                            ),
+                                            title: PersonalHealthFeature
+                                                .sobriety
+                                                .localizedTitle(langCode),
+                                            subtitle: isTr
+                                                ? 'Kazanılan para, ömür & değişimler'
+                                                : 'Money saved & recovery milestones',
+                                            onTap: _openSobrietyTracker,
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 13),
+                                ],
+                                if (isFeatureOn(
+                                  PersonalHealthFeature.communitySocial,
+                                ))
+                                  _DashboardModuleCard(
+                                    icon: Icons.public_rounded,
+                                    accentColor: AppTheme.primaryTeal,
+                                    title: l10n.commMenuTitle,
+                                    subtitle: l10n.commHomeSubtitle,
+                                    onTap: () => _openHealthCommunity(
+                                      initialTabIndex: 0,
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ),
+
+                        // 6. Recent Checks Timeline
+                        if (_recent.isNotEmpty) ...[
+                          SliverToBoxAdapter(
+                            child: Padding(
+                              padding: const EdgeInsets.fromLTRB(
+                                16,
+                                24,
+                                16,
+                                10,
+                              ),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: _SectionHeader(
+                                      title: l10n.homeRecentChecks,
+                                    ),
+                                  ),
+                                  TextButton(
+                                    onPressed: _openHistory,
+                                    child: Text(l10n.seeAll),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          SliverPadding(
+                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
+                            sliver: SliverList.separated(
+                              itemCount: _recent.length,
+                              separatorBuilder: (_, _) =>
+                                  const SizedBox(height: 10),
+                              itemBuilder: (context, index) {
+                                final item = _recent[index];
+                                final dateText = DateFormat(
+                                  'dd.MM HH:mm',
+                                ).format(item.createdAt);
+                                return Container(
+                                  decoration: BoxDecoration(
+                                    color: isDark
+                                        ? const Color(
+                                            0xFF162323,
+                                          ).withValues(alpha: 0.94)
+                                        : Colors.white.withValues(alpha: 0.94),
+                                    borderRadius: BorderRadius.circular(20),
+                                    border: Border.all(
+                                      color: isDark
+                                          ? colorScheme.outlineVariant
+                                                .withValues(alpha: 0.3)
+                                          : Colors.white,
+                                    ),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: Colors.black.withValues(
+                                          alpha: isDark ? 0.2 : 0.04,
+                                        ),
+                                        blurRadius: 14,
+                                        offset: const Offset(0, 5),
+                                      ),
+                                    ],
+                                  ),
+                                  child: Material(
+                                    color: Colors.transparent,
+                                    borderRadius: BorderRadius.circular(20),
+                                    child: ListTile(
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(20),
+                                      ),
+                                      leading: Container(
+                                        padding: const EdgeInsets.all(2.5),
+                                        decoration: BoxDecoration(
+                                          shape: BoxShape.circle,
+                                          border: Border.all(
+                                            color: item.riskLevel.color
+                                                .withValues(alpha: 0.45),
+                                            width: 2,
+                                          ),
+                                        ),
+                                        child: CircleAvatar(
+                                          backgroundColor: item.dominantColor,
+                                          radius: 16,
+                                        ),
+                                      ),
+                                      title: Text(
+                                        item.localizedSummaryTitle(l10n),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w700,
+                                          fontSize: 14.5,
+                                        ),
+                                      ),
+                                      subtitle: Text(
+                                        '${item.category.localizedTitle(l10n)} • $dateText',
+                                        style: theme.textTheme.bodySmall
+                                            ?.copyWith(
+                                              color:
+                                                  colorScheme.onSurfaceVariant,
+                                            ),
+                                      ),
+                                      trailing: Container(
+                                        padding: const EdgeInsets.all(7),
+                                        decoration: BoxDecoration(
+                                          color: item.riskLevel.color
+                                              .withValues(alpha: 0.12),
+                                          shape: BoxShape.circle,
+                                        ),
+                                        child: Icon(
+                                          item.riskLevel.icon,
+                                          size: 18,
+                                          color: item.riskLevel.color,
+                                        ),
+                                      ),
+                                      onTap: () {
+                                        Navigator.of(context).push(
+                                          MaterialPageRoute<void>(
+                                            builder: (_) => ResultScreen(
+                                              result: item,
+                                              historyRepository:
+                                                  widget.historyRepository,
+                                            ),
+                                          ),
+                                        );
+                                      },
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
+                        ] else
+                          const SliverToBoxAdapter(child: SizedBox(height: 16)),
+
+                        // 7. Social Formula Bank Community & Doctors Live Showcase Feed
+                        if (isFeatureOn(PersonalHealthFeature.communitySocial))
+                          SliverToBoxAdapter(
+                            child: Padding(
+                              padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  SfbVerifiedDoctorsSection(
+                                    doctors: _featuredDoctors,
+                                    onSeeAll: () => _openDoctorSearch(),
+                                    onApplyDoctor: _openDoctorApplication,
+                                    onTapCountry: (code) => _openDoctorSearch(
+                                      initialCountryCode: code,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 14),
+                                  SfbNewMembersSection(
+                                    members: _communityMembers,
+                                    onTapMember: _openMemberProfile,
+                                    onSeeAll: () => _openHealthCommunity(
+                                      initialTabIndex: 0,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 14),
+                                  SfbActiveMembersSection(
+                                    members: _communityMembers,
+                                    onTapMember: _openMemberProfile,
+                                  ),
+                                  const SizedBox(height: 14),
+                                  SfbLatestPostsSection(
+                                    posts: _latestWallPosts,
+                                    onOpenWall: () => _openHealthCommunity(
+                                      initialTabIndex: 1,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                ],
+              ),
+              bottomNavigationBar: _buildBottomNavigation(
+                isDark: isDark,
+                isTr: isTr,
               ),
             ),
-            const SizedBox(width: 8),
-            Flexible(
-              child: Text(
-                l10n.appTitle,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -0.5,
-                  color: isDark ? Colors.white : const Color(0xFF0E2929),
-                ),
-              ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildBottomNavigation({required bool isDark, required bool isTr}) {
+    final items =
+        <({Key key, String label, IconData icon, IconData selectedIcon})>[
+          (
+            key: const Key('bottom_nav_home'),
+            label: isTr ? 'Ana Sayfa' : 'Home',
+            icon: Icons.home_outlined,
+            selectedIcon: Icons.home_rounded,
+          ),
+          (
+            key: const Key('bottom_nav_visual'),
+            label: isTr ? 'Görsel Tarama' : 'Visual Scan',
+            icon: Icons.camera_enhance_outlined,
+            selectedIcon: Icons.camera_enhance_rounded,
+          ),
+          (
+            key: const Key('bottom_nav_tracking'),
+            label: isTr ? 'Takip Merkezi' : 'Tracking',
+            icon: Icons.monitor_heart_outlined,
+            selectedIcon: Icons.monitor_heart_rounded,
+          ),
+          (
+            key: const Key('bottom_nav_community'),
+            label: isTr ? 'Topluluk' : 'Community',
+            icon: Icons.groups_outlined,
+            selectedIcon: Icons.groups_rounded,
+          ),
+          (
+            key: const Key('bottom_nav_profile'),
+            label: isTr ? 'Geçmiş & Ayar' : 'History',
+            icon: Icons.folder_shared_outlined,
+            selectedIcon: Icons.folder_shared_rounded,
+          ),
+        ];
+
+    return SafeArea(
+      top: false,
+      minimum: const EdgeInsets.only(bottom: 2),
+      child: Container(
+        key: const Key('home_bottom_nav_bar'),
+        height: 66,
+        decoration: BoxDecoration(
+          color: isDark
+              ? const Color(0xFF0E1D1E)
+              : Colors.white.withValues(alpha: 0.98),
+          border: Border(
+            top: BorderSide(
+              color: isDark
+                  ? Colors.white.withValues(alpha: 0.08)
+                  : const Color(0xFFCFDEDC),
+              width: 0.8,
+            ),
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: isDark ? 0.18 : 0.06),
+              blurRadius: 10,
+              offset: const Offset(0, -2),
             ),
           ],
         ),
-        actions: [
-          _FrostedCircleAction(
-            isDark: isDark,
-            child: IconButton(
-              key: const Key('home_med_alarm_appbar_button'),
-              padding: EdgeInsets.zero,
-              constraints: const BoxConstraints.tightFor(width: 38, height: 38),
-              onPressed: _openMedicationReminders,
-              tooltip: l10n.medMenuTitle,
-              icon: const Icon(
-                Icons.alarm_on_rounded,
-                size: 20,
-                color: Color(0xFFC8553D),
-              ),
-            ),
-          ),
-          const SizedBox(width: 6),
-          _FrostedCircleAction(
-            isDark: isDark,
-            child: IconButton(
-              key: const Key('home_messages_appbar_button'),
-              padding: EdgeInsets.zero,
-              constraints: const BoxConstraints.tightFor(width: 38, height: 38),
-              onPressed: () => _openHealthCommunity(initialTabIndex: 3),
-              tooltip: l10n.sfbMyMessages,
-              icon: const Icon(Icons.mail_outline_rounded, size: 20),
-            ),
-          ),
-          const SizedBox(width: 6),
-          Padding(
-            padding: const EdgeInsetsDirectional.only(end: 14),
-            child: Tooltip(
-              message: l10n.tooltipAccountMenu,
-              child: InkWell(
-                borderRadius: BorderRadius.circular(20),
-                onTap: () => _scaffoldKey.currentState?.openDrawer(),
-                child: Container(
-                  width: 38,
-                  height: 38,
-                  padding: const EdgeInsets.all(2),
-                  decoration: const BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [AppTheme.primaryTeal, AppTheme.secondaryMint],
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (var index = 0; index < items.length; index++)
+              Expanded(
+                child: Semantics(
+                  button: true,
+                  selected: _bottomTabIndex == index,
+                  label: items[index].label,
+                  child: InkWell(
+                    key: items[index].key,
+                    onTap: () => setState(() => _bottomTabIndex = index),
+                    splashColor: AppTheme.primaryTeal.withValues(alpha: 0.10),
+                    highlightColor: AppTheme.primaryTeal.withValues(
+                      alpha: 0.05,
                     ),
-                  ),
-                  child: CircleAvatar(
-                    backgroundColor: isDark
-                        ? const Color(0xFF122323)
-                        : Colors.white,
-                    child: Text(
-                      widget.currentUser.initials,
-                      style: TextStyle(
-                        color: isDark
-                            ? const Color(0xFF6CE5DC)
-                            : AppTheme.primaryTeal,
-                        fontWeight: FontWeight.w800,
-                        fontSize: 12.5,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-      body: Stack(
-        fit: StackFit.expand,
-        children: [
-          Image.asset(
-            'assets/images/app_bg.jpg',
-            fit: BoxFit.cover,
-          ),
-          DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: isDark
-                    ? [
-                        AppTheme.darkCanvas.withValues(alpha: 0.86),
-                        AppTheme.darkCanvas.withValues(alpha: 0.94),
-                      ]
-                    : [
-                        const Color(0xFFEFF7F6).withValues(alpha: 0.72),
-                        const Color(0xFFF5F9F8).withValues(alpha: 0.78),
-                      ],
-              ),
-            ),
-          ),
-          if (_bottomTabIndex == 1)
-            _buildTrackingCenterBody(
-              context: context,
-              isDark: isDark,
-              isTr: isTr,
-              langCode: langCode,
-              enabledFeatures: enabledFeatures,
-            )
-          else if (_bottomTabIndex == 2)
-            _buildCommunityCenterBody(
-              context: context,
-              isDark: isDark,
-              isTr: isTr,
-            )
-          else if (_bottomTabIndex == 3)
-            _buildProfileAndHistoryBody(
-              context: context,
-              isDark: isDark,
-              isTr: isTr,
-              enabledFeatures: enabledFeatures,
-            )
-          else
-          CustomScrollView(
-            physics: const BouncingScrollPhysics(
-              parent: AlwaysScrollableScrollPhysics(),
-            ),
-            slivers: [
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 14),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // 0. Admin-managed Global Announcement & Top Health Banner
-                      GlobalAnnouncementBanner(
-                        repository: widget.adminRepository,
-                        margin: const EdgeInsets.only(bottom: 10),
-                      ),
-                      HealthPromotionBanner(
-                        placement: PromotionPlacement.homeTop,
-                        repository: widget.adminRepository,
-                        margin: const EdgeInsets.only(bottom: 10),
-                      ),
-
-                      // 1. Signature Deep-Teal Gradient Hero Card
-                      _HeroWellnessCard(
-                        greeting: _greetingText(context),
-                        providerLabel:
-                            widget.currentUser.provider.localizedLabel(l10n),
-                        disclaimer: l10n.disclaimerShort,
-                        checksCount: _allHistory.length,
-                        labsCount: _labReportCount,
-                        vitalsCount: _vitalsCount,
-                        checksLabel: l10n.menuHistory,
-                        labsLabel: l10n.menuLabReports,
-                        vitalsLabel: l10n.menuVitalsTracker,
-                        streakDays: _calculateStreak(),
-                        onTapChecks: _openHistory,
-                        onTapLabs: _openLabReports,
-                        onTapVitals: () => _openVitalsTracker(),
-                      ),
-                      const SizedBox(height: 12),
-
-                      // 1b. Glowing Daily Health Quote / Tip of the Day Card
-                      const SfbDailyHealthTipCard(),
-                      const SizedBox(height: 14),
-
-                      // 1c. Customizable Health Quick Widgets Hub (Pedometer, Sobriety, Vitals, Alarms)
-                      HealthQuickWidgetsHub(
-                        onOpenPedometer: _openPedometer,
-                        onOpenSobriety: _openSobrietyTracker,
-                        onOpenVitals: () => _openVitalsTracker(),
-                        onOpenAlarms: _openMedicationReminders,
-                        vitalsRepository: _labsVitalsRepository,
-                        medicationRepository: _medicationRepository,
-                      ),
-                      const SizedBox(height: 14),
-
-                      // 2. Elevated Modern Follow-Up Plan Card
-                      if (isFeatureOn(PersonalHealthFeature.followUpPlan)) ...[
-                        _FollowUpModernCard(
-                          title: l10n.followUpCardTitle,
-                          editLabel: l10n.followUpSelectEdit,
-                          startLabel: l10n.followUpStart,
-                          emptyHint: l10n.followUpEmptyHint,
-                          nextTrack: nextTrack,
-                          trackTitle: nextTrack?.track.localizedTitle(l10n),
-                          statusLabel: nextTrack?.localizedStatusLabel(l10n),
-                          onEdit: _openFollowUpPlan,
-                          onStart: nextTrack == null
-                              ? null
-                              : () => _startTrack(nextTrack.track),
+                    child: Center(
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 180),
+                        curve: Curves.easeOut,
+                        width: double.infinity,
+                        height: 54,
+                        margin: const EdgeInsets.symmetric(horizontal: 3),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 2,
+                          vertical: 5,
                         ),
-                        const SizedBox(height: 12),
-                      ],
-
-                      // 2b. Prominent Medication & Alarm Reminder Banner Card
-                      if (isFeatureOn(PersonalHealthFeature.medicationAlarms)) ...[
-                        _MedicationQuickBanner(
-                          title: l10n.medTitle,
-                          subtitle: _activeMedCount == 0
-                              ? l10n.medHomeCardEmpty
-                              : _todayMedReminders.isNotEmpty
-                                  ? l10n.medHomeCardTodaySummary(
-                                      _todayMedTakenCount,
-                                      _todayMedReminders.length,
-                                    )
-                                  : l10n.medHomeCardActiveCount(_activeMedCount),
-                          badgeCount: _activeMedCount,
-                          onTap: _openMedicationReminders,
-                        ),
-                        const SizedBox(height: 18),
-                      ],
-
-                      // 3. Editorial Section Header for Categories
-                      _SectionHeader(
-                        title: l10n.homeCategoriesTitle,
-                        subtitle: l10n.homeCategoriesSubtitle,
-                        badgeText: '${CheckCategory.values.length + 1}',
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-
-              // 4. Floating Porcelain 2-Column Category Grid
-              SliverPadding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                sliver: SliverGrid(
-                  delegate: SliverChildBuilderDelegate(
-                    (context, index) {
-                      if (index == CheckCategory.values.length) {
-                        return _VeinVisualCategoryCard(
-                          key: const Key('home_vein_category_card'),
-                          onTap: _openVeinAnalysis,
-                        );
-                      }
-                      final category = CheckCategory.values[index];
-                      return CategoryCard(
-                        category: category,
-                        onTap: () => _openCategory(category),
-                      );
-                    },
-                    childCount: CheckCategory.values.length + 1,
-                  ),
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 2,
-                    mainAxisSpacing: 13,
-                    crossAxisSpacing: 13,
-                    childAspectRatio: 1.04,
-                  ),
-                ),
-              ),
-
-              // 5. Doctors by Country, Pro & Labs/Vitals Bento Section
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 20, 16, 4),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // 5a. Birthday Showcase Section
-                      BirthdayCelebrationCard(
-                        displayName: widget.currentUser.displayName,
-                      ),
-                      CommunityBirthdayShowcaseCard(
-                        profiles: _communityMembers,
-                        onOpenProfile: _openMemberProfile,
-                      ),
-
-                      // 5b. VisualCheckUp Pro Quick Banner
-                      Card(
-                        key: const Key('home_pro_card'),
-                        child: ListTile(
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          onTap: _openProSubscription,
-                          leading: CircleAvatar(
-                            backgroundColor: const Color(0xFFF59E0B)
-                                .withValues(alpha: 0.16),
-                            child: const Icon(
-                              Icons.workspace_premium_rounded,
-                              color: Color(0xFFD97706),
-                            ),
-                          ),
-                          title: Text(
-                            l10n.proMenuTitle,
-                            style: theme.textTheme.titleSmall?.copyWith(
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                          subtitle: Text(
-                            l10n.proMenuSubtitle,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          trailing: const Icon(Icons.chevron_right_rounded),
-                        ),
-                      ),
-                      const SizedBox(height: 20),
-
-                      if (isFeatureOn(PersonalHealthFeature.labReports) ||
-                          isFeatureOn(PersonalHealthFeature.vitalsTracker)) ...[
-                        _SectionHeader(
-                          title: l10n.homeLabsVitalsTitle,
-                          subtitle: l10n.homeLabsVitalsSubtitle,
-                        ),
-                        const SizedBox(height: 12),
-                        Row(
-                          children: [
-                            if (isFeatureOn(PersonalHealthFeature.labReports))
-                              Expanded(
-                                child: _DashboardModuleCard(
-                                  icon: Icons.biotech_outlined,
-                                  accentColor: AppTheme.primaryTeal,
-                                  title: l10n.homeLabsCardTitle,
-                                  subtitle: _labReportCount == 0
-                                      ? l10n.homeLabsCardEmpty
-                                      : l10n.homeLabsCardCount(_labReportCount),
-                                  onTap: _openLabReports,
-                                ),
-                              ),
-                            if (isFeatureOn(PersonalHealthFeature.labReports) &&
-                                isFeatureOn(PersonalHealthFeature.vitalsTracker))
-                              const SizedBox(width: 13),
-                            if (isFeatureOn(PersonalHealthFeature.vitalsTracker))
-                              Expanded(
-                                child: _DashboardModuleCard(
-                                  icon: Icons.monitor_heart_outlined,
-                                  accentColor: const Color(0xFFC8553D),
-                                  title: l10n.homeVitalsCardTitle,
-                                  subtitle: _vitalsCount == 0
-                                      ? l10n.homeVitalsCardEmpty
-                                      : l10n.homeVitalsCardCount(_vitalsCount),
-                                  onTap: () => _openVitalsTracker(),
-                                ),
-                              ),
-                          ],
-                        ),
-                        const SizedBox(height: 13),
-                      ],
-                      if (isFeatureOn(PersonalHealthFeature.growthBmi) ||
-                          isFeatureOn(PersonalHealthFeature.childrenGrowth)) ...[
-                        Row(
-                          children: [
-                            if (isFeatureOn(PersonalHealthFeature.growthBmi))
-                              Expanded(
-                                child: _DashboardModuleCard(
-                                  icon: Icons.monitor_weight_outlined,
-                                  accentColor: const Color(0xFF2B7BBA),
-                                  title: PersonalHealthFeature.growthBmi
-                                      .localizedTitle(langCode),
-                                  subtitle: isTr
-                                      ? 'Vücut kitle indeksi & ideal kilo'
-                                      : 'Body mass index & target weight',
-                                  onTap: () => _openGrowthBmi(initialTabIndex: 0),
-                                ),
-                              ),
-                            if (isFeatureOn(PersonalHealthFeature.growthBmi) &&
-                                isFeatureOn(
-                                  PersonalHealthFeature.childrenGrowth,
-                                ))
-                              const SizedBox(width: 13),
-                            if (isFeatureOn(
-                              PersonalHealthFeature.childrenGrowth,
-                            ))
-                              Expanded(
-                                child: _DashboardModuleCard(
-                                  icon: Icons.child_care_outlined,
-                                  accentColor: const Color(0xFF7B5EA7),
-                                  title: isTr ? 'Çocuklarım' : 'Child Growth',
-                                  subtitle: isTr
-                                      ? '0–18 yaş boy & kilo skalası'
-                                      : '0–18 yrs WHO growth curves',
-                                  onTap: () => _openGrowthBmi(initialTabIndex: 1),
-                                ),
-                              ),
-                          ],
-                        ),
-                        const SizedBox(height: 13),
-                      ],
-                      if (isFeatureOn(PersonalHealthFeature.dietAndCalorie)) ...[
-                        Row(
-                          children: [
-                            Expanded(
-                              child: _DashboardModuleCard(
-                                icon: Icons.restaurant_menu_rounded,
-                                accentColor: const Color(0xFF16A34A),
-                                title: l10n.dietHomeCardTitle,
-                                subtitle: _activeDietPlan == null
-                                    ? l10n.dietHomeCardEmpty
-                                    : l10n.dietHomeCardActive(
-                                        _activeDietPlan!
-                                            .currentDayNumber(DateTime.now()),
-                                        _activeDietPlan!.totalDays,
-                                        _dietCompliance.compliancePercent,
-                                      ),
-                                onTap: () => _openDietHub(
-                                  initialTabIndex:
-                                      _activeDietPlan == null ? 1 : 0,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 13),
-                            Expanded(
-                              child: _DashboardModuleCard(
-                                icon: Icons.camera_enhance_rounded,
-                                accentColor: const Color(0xFFD97706),
-                                title: l10n.dietCalorieQuickTitle,
-                                subtitle: l10n.dietCalorieQuickSubtitle,
-                                onTap: () => _openDietHub(initialTabIndex: 3),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 13),
-                      ],
-                      if (isFeatureOn(PersonalHealthFeature.pedometer) ||
-                          isFeatureOn(PersonalHealthFeature.sobriety)) ...[
-                        Row(
-                          children: [
-                            if (isFeatureOn(PersonalHealthFeature.pedometer))
-                              Expanded(
-                                child: _DashboardModuleCard(
-                                  icon: Icons.directions_walk_rounded,
-                                  accentColor: const Color(0xFF0D9488),
-                                  title: isTr ? 'Adım Sayar' : 'Step Counter',
-                                  subtitle: isTr
-                                      ? 'Sürekli & anlık yürüyüş tablosu'
-                                      : 'Daily steps, distance & calories',
-                                  onTap: _openPedometer,
-                                ),
-                              ),
-                            if (isFeatureOn(PersonalHealthFeature.pedometer) &&
-                                isFeatureOn(PersonalHealthFeature.sobriety))
-                              const SizedBox(width: 13),
-                            if (isFeatureOn(PersonalHealthFeature.sobriety))
-                              Expanded(
-                                child: _DashboardModuleCard(
-                                  icon: Icons.smoke_free_rounded,
-                                  accentColor: const Color(0xFF16A34A),
-                                  title: PersonalHealthFeature.sobriety
-                                      .localizedTitle(langCode),
-                                  subtitle: isTr
-                                      ? 'Kazanılan para, ömür & değişimler'
-                                      : 'Money saved & recovery milestones',
-                                  onTap: _openSobrietyTracker,
-                                ),
-                              ),
-                          ],
-                        ),
-                        const SizedBox(height: 13),
-                      ],
-                      if (isFeatureOn(PersonalHealthFeature.communitySocial))
-                        _DashboardModuleCard(
-                          icon: Icons.public_rounded,
-                          accentColor: AppTheme.primaryTeal,
-                          title: l10n.commMenuTitle,
-                          subtitle: l10n.commHomeSubtitle,
-                          onTap: () => _openHealthCommunity(initialTabIndex: 0),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-
-              // 6. Recent Checks Timeline
-              if (_recent.isNotEmpty) ...[
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 24, 16, 10),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: _SectionHeader(
-                            title: l10n.homeRecentChecks,
-                          ),
-                        ),
-                        TextButton(
-                          onPressed: _openHistory,
-                          child: Text(l10n.seeAll),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
-                  sliver: SliverList.separated(
-                    itemCount: _recent.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: 10),
-                    itemBuilder: (context, index) {
-                      final item = _recent[index];
-                      final dateText =
-                          DateFormat('dd.MM HH:mm').format(item.createdAt);
-                      return Container(
                         decoration: BoxDecoration(
-                          color: isDark
-                              ? const Color(0xFF162323).withValues(alpha: 0.94)
-                              : Colors.white.withValues(alpha: 0.94),
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(
-                            color: isDark
-                                ? colorScheme.outlineVariant
-                                    .withValues(alpha: 0.3)
-                                : Colors.white,
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(
-                                alpha: isDark ? 0.2 : 0.04,
+                          color: _bottomTabIndex == index
+                              ? AppTheme.primaryTeal.withValues(
+                                  alpha: isDark ? 0.22 : 0.10,
+                                )
+                              : Colors.transparent,
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              _bottomTabIndex == index
+                                  ? items[index].selectedIcon
+                                  : items[index].icon,
+                              size: 22,
+                              color: _bottomTabIndex == index
+                                  ? AppTheme.primaryTeal
+                                  : (isDark
+                                        ? Colors.white70
+                                        : const Color(0xFF64748B)),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              items[index].label,
+                              maxLines: 1,
+                              overflow: TextOverflow.clip,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                height: 1,
+                                fontSize: 9.2,
+                                fontWeight: _bottomTabIndex == index
+                                    ? FontWeight.w800
+                                    : FontWeight.w600,
+                                color: _bottomTabIndex == index
+                                    ? AppTheme.primaryTeal
+                                    : (isDark
+                                          ? Colors.white70
+                                          : const Color(0xFF64748B)),
                               ),
-                              blurRadius: 14,
-                              offset: const Offset(0, 5),
                             ),
                           ],
                         ),
-                        child: Material(
-                          color: Colors.transparent,
-                          borderRadius: BorderRadius.circular(20),
-                          child: ListTile(
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                            leading: Container(
-                              padding: const EdgeInsets.all(2.5),
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: item.riskLevel.color
-                                      .withValues(alpha: 0.45),
-                                  width: 2,
-                                ),
-                              ),
-                              child: CircleAvatar(
-                                backgroundColor: item.dominantColor,
-                                radius: 16,
-                              ),
-                            ),
-                            title: Text(
-                              item.localizedSummaryTitle(l10n),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w700,
-                                fontSize: 14.5,
-                              ),
-                            ),
-                            subtitle: Text(
-                              '${item.category.localizedTitle(l10n)} • $dateText',
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: colorScheme.onSurfaceVariant,
-                              ),
-                            ),
-                            trailing: Container(
-                              padding: const EdgeInsets.all(7),
-                              decoration: BoxDecoration(
-                                color: item.riskLevel.color
-                                    .withValues(alpha: 0.12),
-                                shape: BoxShape.circle,
-                              ),
-                              child: Icon(
-                                item.riskLevel.icon,
-                                size: 18,
-                                color: item.riskLevel.color,
-                              ),
-                            ),
-                            onTap: () {
-                              Navigator.of(context).push(
-                                MaterialPageRoute<void>(
-                                  builder: (_) => ResultScreen(
-                                    result: item,
-                                    historyRepository: widget.historyRepository,
-                                  ),
-                                ),
-                              );
-                            },
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                ),
-              ] else
-                const SliverToBoxAdapter(child: SizedBox(height: 16)),
-
-              // 7. Social Formula Bank Community & Doctors Live Showcase Feed
-              if (isFeatureOn(PersonalHealthFeature.communitySocial))
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        SfbVerifiedDoctorsSection(
-                          doctors: _featuredDoctors,
-                          onSeeAll: () => _openDoctorSearch(),
-                          onApplyDoctor: _openDoctorApplication,
-                          onTapCountry: (code) =>
-                              _openDoctorSearch(initialCountryCode: code),
-                        ),
-                        const SizedBox(height: 14),
-                        SfbNewMembersSection(
-                          members: _communityMembers,
-                          onTapMember: _openMemberProfile,
-                          onSeeAll: () =>
-                              _openHealthCommunity(initialTabIndex: 0),
-                        ),
-                        const SizedBox(height: 14),
-                        SfbActiveMembersSection(
-                          members: _communityMembers,
-                          onTapMember: _openMemberProfile,
-                        ),
-                        const SizedBox(height: 14),
-                        SfbLatestPostsSection(
-                          posts: _latestWallPosts,
-                          onOpenWall: () =>
-                              _openHealthCommunity(initialTabIndex: 1),
-                        ),
-                      ],
+                      ),
                     ),
                   ),
                 ),
-            ],
-          ),
-        ],
+              ),
+          ],
+        ),
       ),
-      bottomNavigationBar: NavigationBar(
-        key: const Key('home_bottom_nav_bar'),
-        selectedIndex: _bottomTabIndex,
-        height: 66,
-        backgroundColor:
-            isDark ? const Color(0xFF0E1D1E) : Colors.white.withValues(alpha: 0.96),
-        indicatorColor: AppTheme.primaryTeal.withValues(alpha: isDark ? 0.28 : 0.14),
-        onDestinationSelected: (idx) => setState(() => _bottomTabIndex = idx),
-        destinations: [
-          NavigationDestination(
-            key: const Key('bottom_nav_visual'),
-            icon: const Icon(Icons.camera_enhance_outlined),
-            selectedIcon: const Icon(
-              Icons.camera_enhance_rounded,
-              color: AppTheme.primaryTeal,
-            ),
-            label: isTr ? 'Görsel Tarama' : 'Visual Scan',
-          ),
-          NavigationDestination(
-            key: const Key('bottom_nav_tracking'),
-            icon: const Icon(Icons.monitor_heart_outlined),
-            selectedIcon: const Icon(
-              Icons.monitor_heart_rounded,
-              color: AppTheme.primaryTeal,
-            ),
-            label: isTr ? 'Takip Merkezi' : 'Tracking Hub',
-          ),
-          NavigationDestination(
-            key: const Key('bottom_nav_community'),
-            icon: const Icon(Icons.groups_outlined),
-            selectedIcon: const Icon(
-              Icons.groups_rounded,
-              color: AppTheme.primaryTeal,
-            ),
-            label: isTr ? 'Topluluk' : 'Community',
-          ),
-          NavigationDestination(
-            key: const Key('bottom_nav_profile'),
-            icon: const Icon(Icons.folder_shared_outlined),
-            selectedIcon: const Icon(
-              Icons.folder_shared_rounded,
-              color: AppTheme.primaryTeal,
-            ),
-            label: isTr ? 'Geçmiş & Ayar' : 'History & Prefs',
-          ),
-        ],
-      ),
-    );
-      },
     );
   }
 
@@ -1589,6 +1889,82 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  Widget _buildVisualScanBody({required bool isTr}) {
+    return ListView(
+      key: const Key('visual_scan_tab_body'),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+      children: [
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              colors: [AppTheme.primaryTeal, Color(0xFF0284C7)],
+            ),
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Row(
+            children: [
+              const Icon(
+                Icons.camera_enhance_rounded,
+                color: Colors.white,
+                size: 28,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      isTr ? 'Görsel Tarama' : 'Visual Scan',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 15.5,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      isTr
+                          ? 'Kamerayla kontrol etmek istediğiniz alanı seçin'
+                          : 'Choose an area to check with the camera',
+                      style: const TextStyle(color: Colors.white, fontSize: 12),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: CheckCategory.values.length + 1,
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 2,
+            mainAxisSpacing: 12,
+            crossAxisSpacing: 12,
+            childAspectRatio: 0.92,
+          ),
+          itemBuilder: (context, index) {
+            if (index == CheckCategory.values.length) {
+              return _VeinVisualCategoryCard(
+                key: const Key('visual_tab_vein_category_card'),
+                onTap: _openVeinAnalysis,
+              );
+            }
+            final category = CheckCategory.values[index];
+            return CategoryCard(
+              key: Key('visual_tab_category_${category.id}'),
+              category: category,
+              onTap: () => _openCategory(category),
+            );
+          },
+        ),
+      ],
+    );
+  }
+
   Widget _buildTrackingCenterBody({
     required BuildContext context,
     required bool isDark,
@@ -1603,9 +1979,10 @@ class _HomeScreenState extends State<HomeScreen> {
               enabledFeatures.contains(f),
         )
         .toList();
-    final hiddenCount = PersonalHealthFeature.values
-        .where((f) => f != PersonalHealthFeature.communitySocial)
-        .length -
+    final hiddenCount =
+        PersonalHealthFeature.values
+            .where((f) => f != PersonalHealthFeature.communitySocial)
+            .length -
         trackingFeatures.length;
 
     return ListView(
@@ -1641,15 +2018,12 @@ class _HomeScreenState extends State<HomeScreen> {
                     Text(
                       hiddenCount > 0
                           ? (isTr
-                              ? '${trackingFeatures.length} aktif araç gösteriliyor · $hiddenCount araç gizlendi'
-                              : '${trackingFeatures.length} active tools · $hiddenCount hidden')
+                                ? '${trackingFeatures.length} aktif araç gösteriliyor · $hiddenCount araç gizlendi'
+                                : '${trackingFeatures.length} active tools · $hiddenCount hidden')
                           : (isTr
-                              ? 'Tüm sağlık takip araçlarınız aktif'
-                              : 'All health tracking tools enabled'),
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 12,
-                      ),
+                                ? 'Tüm sağlık takip araçlarınız aktif'
+                                : 'All health tracking tools enabled'),
+                      style: const TextStyle(color: Colors.white, fontSize: 12),
                     ),
                   ],
                 ),
@@ -1659,8 +2033,10 @@ class _HomeScreenState extends State<HomeScreen> {
                 style: FilledButton.styleFrom(
                   backgroundColor: Colors.white,
                   foregroundColor: AppTheme.primaryTeal,
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
                 ),
                 onPressed: _openFeatureWizard,
                 child: Text(
@@ -1878,10 +2254,7 @@ class _HomeScreenState extends State<HomeScreen> {
 }
 
 class _FrostedCircleAction extends StatelessWidget {
-  const _FrostedCircleAction({
-    required this.isDark,
-    required this.child,
-  });
+  const _FrostedCircleAction({required this.isDark, required this.child});
 
   final bool isDark;
   final Widget child;
@@ -2028,7 +2401,9 @@ class _HeroWellnessCard extends StatelessWidget {
                             vertical: 4,
                           ),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFEA580C).withValues(alpha: 0.85),
+                            color: const Color(
+                              0xFFEA580C,
+                            ).withValues(alpha: 0.85),
                             borderRadius: BorderRadius.circular(14),
                             border: Border.all(
                               color: Colors.white.withValues(alpha: 0.3),
@@ -2504,11 +2879,7 @@ class _FollowUpModernCard extends StatelessWidget {
 }
 
 class _SectionHeader extends StatelessWidget {
-  const _SectionHeader({
-    required this.title,
-    this.subtitle,
-    this.badgeText,
-  });
+  const _SectionHeader({required this.title, this.subtitle, this.badgeText});
 
   final String title;
   final String? subtitle;
@@ -2622,9 +2993,7 @@ class _DashboardModuleCard extends StatelessWidget {
             : Colors.white.withValues(alpha: 0.94),
         borderRadius: BorderRadius.circular(24),
         border: Border.all(
-          color: isDark
-              ? accentColor.withValues(alpha: 0.22)
-              : Colors.white,
+          color: isDark ? accentColor.withValues(alpha: 0.22) : Colors.white,
           width: 1.2,
         ),
         boxShadow: [
@@ -2674,7 +3043,9 @@ class _DashboardModuleCard extends StatelessWidget {
                           colors: isDark
                               ? [
                                   accentColor.withValues(alpha: 0.15),
-                                  const Color(0xFF162323).withValues(alpha: 0.86),
+                                  const Color(
+                                    0xFF162323,
+                                  ).withValues(alpha: 0.86),
                                 ]
                               : [
                                   accentColor.withValues(alpha: 0.10),
@@ -2835,10 +3206,7 @@ class _MedicationQuickBanner extends StatelessWidget {
                     gradient: LinearGradient(
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
-                      colors: [
-                        accent,
-                        accent.withValues(alpha: 0.78),
-                      ],
+                      colors: [accent, accent.withValues(alpha: 0.78)],
                     ),
                     borderRadius: BorderRadius.circular(16),
                   ),
@@ -2909,10 +3277,7 @@ class _MedicationQuickBanner extends StatelessWidget {
 }
 
 class _VeinVisualCategoryCard extends StatelessWidget {
-  const _VeinVisualCategoryCard({
-    super.key,
-    required this.onTap,
-  });
+  const _VeinVisualCategoryCard({super.key, required this.onTap});
 
   final VoidCallback onTap;
 
@@ -3041,16 +3406,19 @@ class _VeinVisualCategoryCard extends StatelessWidget {
                           stops: const [0.0, 0.55, 1.0],
                           colors: isDark
                               ? [
-                                  const Color(0xFF101D1D)
-                                      .withValues(alpha: 0.94),
-                                  const Color(0xFF14262E)
-                                      .withValues(alpha: 0.80),
+                                  const Color(
+                                    0xFF101D1D,
+                                  ).withValues(alpha: 0.94),
+                                  const Color(
+                                    0xFF14262E,
+                                  ).withValues(alpha: 0.80),
                                   accent.withValues(alpha: 0.22),
                                 ]
                               : [
                                   Colors.white.withValues(alpha: 0.95),
-                                  const Color(0xFFF0F9FF)
-                                      .withValues(alpha: 0.82),
+                                  const Color(
+                                    0xFFF0F9FF,
+                                  ).withValues(alpha: 0.82),
                                   accent.withValues(alpha: 0.12),
                                 ],
                         ),
@@ -3149,7 +3517,3 @@ class _VeinVisualCategoryCard extends StatelessWidget {
     );
   }
 }
-
-
-
-

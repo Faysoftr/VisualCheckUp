@@ -123,8 +123,7 @@ class _HealthQuickWidgetsHubState extends State<HealthQuickWidgetsHub> {
         .toList();
 
     final bpText = bps.isNotEmpty ? bps.first.formatted : '--/-- mmHg';
-    final sugarText =
-        sugars.isNotEmpty ? sugars.first.formatted : '-- mg/dL';
+    final sugarText = sugars.isNotEmpty ? sugars.first.formatted : '-- mg/dL';
     final alarmText = alarms.isNotEmpty
         ? '${alarms.first.formattedTime} • ${alarms.first.title}'
         : 'Aktif alarm yok';
@@ -146,6 +145,9 @@ class _HealthQuickWidgetsHubState extends State<HealthQuickWidgetsHub> {
   }
 
   Future<void> _closeEntireHub() async {
+    setState(() {
+      _hubVisible = false;
+    });
     await QuickWidgetsPreferences.setHubVisible(false);
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
@@ -162,6 +164,9 @@ class _HealthQuickWidgetsHubState extends State<HealthQuickWidgetsHub> {
   }
 
   Future<void> _closeSingleCard(QuickWidgetType type) async {
+    setState(() {
+      _enabled = List<QuickWidgetType>.from(_enabled)..remove(type);
+    });
     await QuickWidgetsPreferences.closeSingleWidget(type);
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
@@ -225,10 +230,8 @@ class _HealthQuickWidgetsHubState extends State<HealthQuickWidgetsHub> {
                         Expanded(
                           child: Text(
                             'Android & Ana Sayfa Widget’ları',
-                            style:
-                                Theme.of(ctx).textTheme.titleMedium?.copyWith(
-                                      fontWeight: FontWeight.w800,
-                                    ),
+                            style: Theme.of(ctx).textTheme.titleMedium
+                                ?.copyWith(fontWeight: FontWeight.w800),
                           ),
                         ),
                         TextButton(
@@ -280,8 +283,9 @@ class _HealthQuickWidgetsHubState extends State<HealthQuickWidgetsHub> {
                               contentPadding: EdgeInsets.zero,
                               secondary: CircleAvatar(
                                 radius: 17,
-                                backgroundColor:
-                                    type.accentColor.withValues(alpha: 0.14),
+                                backgroundColor: type.accentColor.withValues(
+                                  alpha: 0.14,
+                                ),
                                 child: Icon(
                                   type.icon,
                                   color: type.accentColor,
@@ -317,8 +321,9 @@ class _HealthQuickWidgetsHubState extends State<HealthQuickWidgetsHub> {
                             key: Key('pin_widget_${type.name}_btn'),
                             style: FilledButton.styleFrom(
                               visualDensity: VisualDensity.compact,
-                              padding:
-                                  const EdgeInsets.symmetric(horizontal: 8),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                              ),
                             ),
                             onPressed: () => _pinNativeWidgetWithFeedback(
                               ctx,
@@ -407,9 +412,9 @@ class _HealthQuickWidgetsHubState extends State<HealthQuickWidgetsHub> {
             children: [
               Text(
                 'Hızlı Tansiyon & Şeker Kaydı',
-                style: Theme.of(ctx).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w800,
-                    ),
+                style: Theme.of(
+                  ctx,
+                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: 12),
               Row(
@@ -512,8 +517,17 @@ class _HealthQuickWidgetsHubState extends State<HealthQuickWidgetsHub> {
             style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700),
           ),
           onPressed: () async {
+            final restoreDefaults = _enabled.isEmpty;
+            setState(() {
+              _hubVisible = true;
+              if (restoreDefaults) {
+                _enabled = List<QuickWidgetType>.from(
+                  QuickWidgetsPreferences.defaultEnabled,
+                );
+              }
+            });
             await QuickWidgetsPreferences.setHubVisible(true);
-            if (_enabled.isEmpty) {
+            if (restoreDefaults) {
               await QuickWidgetsPreferences.saveEnabledWidgets(
                 QuickWidgetsPreferences.defaultEnabled,
               );
@@ -646,8 +660,9 @@ class _HealthQuickWidgetsHubState extends State<HealthQuickWidgetsHub> {
     final accent = QuickWidgetType.sobriety.accentColor;
     final active = _sobriety.isAnyActive;
     final todayTry = SobrietyState.formatTry(_sobriety.todayMoneySavedAt(now));
-    final lifeStr =
-        SobrietyState.formatLifeRegained(_sobriety.lifeRegainedAt(now));
+    final lifeStr = SobrietyState.formatLifeRegained(
+      _sobriety.lifeRegainedAt(now),
+    );
 
     return _MiniWidgetShell(
       key: const Key('quick_widget_sobriety'),
@@ -697,8 +712,9 @@ class _HealthQuickWidgetsHubState extends State<HealthQuickWidgetsHub> {
       title: 'İlaç & Alarm',
       badge: '${_activeAlarms.length} Aktif',
       primaryValue: next != null ? next.formattedTime : 'Alarm Kur',
-      secondaryText:
-          next != null ? next.title : 'Su & ilaç hatırlatıcısı ekleyin',
+      secondaryText: next != null
+          ? next.title
+          : 'Su & ilaç hatırlatıcısı ekleyin',
       onTap: widget.onOpenAlarms,
       onClose: () => _closeSingleCard(QuickWidgetType.alarms),
     );
@@ -789,8 +805,9 @@ class _MiniWidgetShell extends StatelessWidget {
                       child: Icon(
                         Icons.close_rounded,
                         size: 15,
-                        color: theme.colorScheme.onSurfaceVariant
-                            .withValues(alpha: 0.7),
+                        color: theme.colorScheme.onSurfaceVariant.withValues(
+                          alpha: 0.7,
+                        ),
                       ),
                     ),
                   ),

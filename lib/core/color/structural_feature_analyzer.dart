@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:isolate';
 
 import 'package:image/image.dart' as img;
 import 'package:visualcheckup/core/color/color_calibrator.dart';
@@ -151,6 +152,16 @@ class StructuralFeatures {
 class StructuralFeatureAnalyzer {
   StructuralFeatureAnalyzer._();
 
+  static Future<StructuralFeatures> analyzeAsync({
+    required img.Image image,
+    required CheckCategory category,
+    WhiteBalanceGains? gains,
+  }) {
+    return Isolate.run(
+      () => analyze(image: image, category: category, gains: gains),
+    );
+  }
+
   static const int _gridSize = 96;
 
   static StructuralFeatures analyze({
@@ -248,7 +259,8 @@ class StructuralFeatureAnalyzer {
         final gbDiff = g - b;
 
         // Pink/rose tongue mucosa (distinguished from ivory teeth & beige skin)
-        final isPinkMucosa = l >= 80 &&
+        final isPinkMucosa =
+            l >= 80 &&
             l <= 240 &&
             r >= 120 &&
             redExcess >= 18.0 &&
@@ -256,7 +268,8 @@ class StructuralFeatureAnalyzer {
             gbDiff <= (redExcess * 0.85 + 10.0);
 
         // Matte coated tongue dorsum inside interior tongue zone
-        final isCoatedDorsum = inDorsum &&
+        final isCoatedDorsum =
+            inDorsum &&
             l >= 155 &&
             l <= 240 &&
             sat <= 0.26 &&
@@ -318,9 +331,10 @@ class StructuralFeatureAnalyzer {
           if (nearWhite) borderHits++;
         }
       }
-      geographicScore = (borderHits / math.max(1, redPatchCount) * 0.75 +
-              (whiteRimCount / validDorsumCount).clamp(0.0, 0.25))
-          .clamp(0.0, 1.0);
+      geographicScore =
+          (borderHits / math.max(1, redPatchCount) * 0.75 +
+                  (whiteRimCount / validDorsumCount).clamp(0.0, 0.25))
+              .clamp(0.0, 1.0);
       if (borderHits < 16) {
         geographicScore = 0.0;
       }
@@ -357,16 +371,15 @@ class StructuralFeatureAnalyzer {
             ? (math.min(leftL, rightL) - center)
             : 0.0;
 
-        final topTissue = isTongueTissue[(y - 3) * w + x] &&
-            isTongueTissue[(y - 4) * w + x];
-        final botTissue = isTongueTissue[(y + 3) * w + x] &&
-            isTongueTissue[(y + 4) * w + x];
-        final topL =
-            math.max(luma[(y - 3) * w + x], luma[(y - 4) * w + x]);
-        final botL =
-            math.max(luma[(y + 3) * w + x], luma[(y + 4) * w + x]);
-        final bilateralVDip =
-            topTissue && botTissue ? (math.min(topL, botL) - center) : 0.0;
+        final topTissue =
+            isTongueTissue[(y - 3) * w + x] && isTongueTissue[(y - 4) * w + x];
+        final botTissue =
+            isTongueTissue[(y + 3) * w + x] && isTongueTissue[(y + 4) * w + x];
+        final topL = math.max(luma[(y - 3) * w + x], luma[(y - 4) * w + x]);
+        final botL = math.max(luma[(y + 3) * w + x], luma[(y + 4) * w + x]);
+        final bilateralVDip = topTissue && botTissue
+            ? (math.min(topL, botL) - center)
+            : 0.0;
 
         if (bilateralHDip >= 28.0 || bilateralVDip >= 28.0) {
           rawFissureCand[idx] = true;
@@ -447,8 +460,9 @@ class StructuralFeatureAnalyzer {
           ? (yellowCoatingCount / validDorsumCount).clamp(0.0, 1.0)
           : 0.0,
       geographicPatchScore: geographicScore,
-      mucosalErythemaIndex:
-          mucosaEiCount > 0 ? mucosaEiSum / mucosaEiCount : 0.0,
+      mucosalErythemaIndex: mucosaEiCount > 0
+          ? mucosaEiSum / mucosaEiCount
+          : 0.0,
     );
   }
 
@@ -542,8 +556,9 @@ class StructuralFeatureAnalyzer {
 
     if (scleraPixels < 40) {
       return StructuralFeatures(
-        conjunctivaErythemaIndex:
-            conjEiCount > 0 ? conjEiSum / conjEiCount : 0.0,
+        conjunctivaErythemaIndex: conjEiCount > 0
+            ? conjEiSum / conjEiCount
+            : 0.0,
       );
     }
 
@@ -551,10 +566,11 @@ class StructuralFeatureAnalyzer {
       scleraVesselRatio: (redVesselPixels / scleraPixels).clamp(0.0, 1.0),
       scleraYellowRatio: (yellowPatchPixels / scleraPixels).clamp(0.0, 1.0),
       scleralBilirubinIndex: (biliSum / scleraPixels).clamp(0.0, 100.0),
-      hemorrhagePatchRatio:
-          (compactHemorrhagePixels / scleraPixels).clamp(0.0, 1.0),
-      conjunctivaErythemaIndex:
-          conjEiCount > 0 ? conjEiSum / conjEiCount : 0.0,
+      hemorrhagePatchRatio: (compactHemorrhagePixels / scleraPixels).clamp(
+        0.0,
+        1.0,
+      ),
+      conjunctivaErythemaIndex: conjEiCount > 0 ? conjEiSum / conjEiCount : 0.0,
     );
   }
 
@@ -642,8 +658,7 @@ class StructuralFeatureAnalyzer {
         // than horizontal left/right neighbors while continuing vertically.
         final re = redExcessGrid[idx];
         if (medianL >= 115 && l < medianL - 35 && re >= 28.0) {
-          final hContrast =
-              ((luma[idx - 2] + luma[idx + 2]) * 0.5) - l;
+          final hContrast = ((luma[idx - 2] + luma[idx + 2]) * 0.5) - l;
           final vContinuity =
               (luma[idx - w] - l).abs() <= 24.0 &&
               (luma[idx + w] - l).abs() <= 24.0;
@@ -698,7 +713,8 @@ class StructuralFeatureAnalyzer {
 
         // A true melanonychia band has marked luminance drop (>= 42) AND true
         // dark pigmentation (low luminance < 80, low redness excess < 18)
-        final isPigmentedDip = dip >= 42.0 && cm < 80.0 && colRedExcess[i] < 18.0;
+        final isPigmentedDip =
+            dip >= 42.0 && cm < 80.0 && colRedExcess[i] < 18.0;
 
         if (isPigmentedDip) {
           // Verify left flank has normal nail plate luminance within 4 cols
@@ -792,7 +808,10 @@ class StructuralFeatureAnalyzer {
       final avgDistS = distS / distN;
       final lDiff = avgProxL - avgDistL;
       final sDiff = avgDistS - avgProxS;
-      if (avgProxL >= 195 && avgProxS <= 0.14 && lDiff >= 26.0 && sDiff >= 0.10) {
+      if (avgProxL >= 195 &&
+          avgProxS <= 0.14 &&
+          lDiff >= 26.0 &&
+          sDiff >= 0.10) {
         proximalDistalSplitScore =
             (((lDiff - 20.0) / 60.0) * 0.6 + ((sDiff - 0.08) / 0.30) * 0.4)
                 .clamp(0.0, 1.0);
@@ -835,13 +854,15 @@ class StructuralFeatureAnalyzer {
     var count = 0;
     for (var y = 1; y < h - 1; y++) {
       for (var x = 1; x < w - 1; x++) {
-        final gx = -luma[(y - 1) * w + (x - 1)] +
+        final gx =
+            -luma[(y - 1) * w + (x - 1)] +
             luma[(y - 1) * w + (x + 1)] -
             2 * luma[y * w + (x - 1)] +
             2 * luma[y * w + (x + 1)] -
             luma[(y + 1) * w + (x - 1)] +
             luma[(y + 1) * w + (x + 1)];
-        final gy = -luma[(y - 1) * w + (x - 1)] -
+        final gy =
+            -luma[(y - 1) * w + (x - 1)] -
             2 * luma[(y - 1) * w + x] -
             luma[(y - 1) * w + (x + 1)] +
             luma[(y + 1) * w + (x - 1)] +

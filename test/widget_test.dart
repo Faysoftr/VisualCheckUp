@@ -1,10 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:visualcheckup/app.dart';
 import 'package:visualcheckup/core/l10n/locale_controller.dart';
 
 void main() {
+  setUp(() {
+    FlutterSecureStorage.setMockInitialValues({});
+  });
+
   testWidgets(
     'SplashScreen dynamically localizes tagline by phone locale and selected app language',
     (tester) async {
@@ -34,10 +39,7 @@ void main() {
         ),
       );
       await tester.pump(const Duration(milliseconds: 300));
-      expect(
-        find.text('KI-gestützte\nGesundheitsverfolgung'),
-        findsOneWidget,
-      );
+      expect(find.text('KI-gestützte\nGesundheitsverfolgung'), findsOneWidget);
 
       await tester.pump(const Duration(milliseconds: 2500));
       await tester.pumpAndSettle();

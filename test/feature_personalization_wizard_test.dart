@@ -68,25 +68,35 @@ void main() {
           featurePrefs.isEnabled(PersonalHealthFeature.labReports),
           isTrue,
         );
-        expect(
-          featurePrefs.isEnabled(PersonalHealthFeature.sobriety),
-          isFalse,
-        );
+        expect(featurePrefs.isEnabled(PersonalHealthFeature.sobriety), isFalse);
 
         // 2. Bottom Navigation Bar has 4 clear tabs
         expect(find.byKey(const Key('home_bottom_nav_bar')), findsOneWidget);
+
+        // Görsel Tarama sekmesi görsel kontrol kartlarını göstermeli
+        await tester.tap(find.byKey(const Key('bottom_nav_visual')));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('visual_scan_tab_body')), findsOneWidget);
+        expect(
+          find.byKey(const Key('visual_tab_category_eye')),
+          findsOneWidget,
+        );
 
         // Switch to Tab 1: Takip Merkezi
         await tester.tap(find.byKey(const Key('bottom_nav_tracking')));
         await tester.pumpAndSettle();
 
-        expect(find.byKey(const Key('tracking_tab_customize_btn')), findsOneWidget);
+        expect(
+          find.byKey(const Key('tracking_tab_customize_btn')),
+          findsOneWidget,
+        );
         expect(find.textContaining('Tahlil'), findsAtLeastNWidgets(1));
         expect(find.text('Sigara & Alkol Bırakma'), findsNothing);
 
         // 3. Open Drawer and use instant module search box
-        final scaffoldState =
-            tester.state<ScaffoldState>(find.byType(Scaffold).first);
+        final scaffoldState = tester.state<ScaffoldState>(
+          find.byType(Scaffold).first,
+        );
         scaffoldState.openDrawer();
         await tester.pumpAndSettle();
 
@@ -130,7 +140,9 @@ void main() {
             home: SettingsScreen(
               themeController: themeController,
               localeController: localeController,
-              historyRepository: HistoryRepository(profileId: 'test_settings_wiz'),
+              historyRepository: HistoryRepository(
+                profileId: 'test_settings_wiz',
+              ),
               featurePreferencesController: featurePrefs,
             ),
           ),

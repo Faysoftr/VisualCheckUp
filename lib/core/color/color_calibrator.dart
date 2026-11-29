@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:isolate';
 
 import 'package:flutter/material.dart';
 import 'package:image/image.dart' as img;
@@ -47,11 +48,7 @@ extension FitzpatrickPhototypeX on FitzpatrickPhototype {
 /// b*: blue-to-yellow), making jaundice/redness/cyanosis cues far more stable
 /// across exposure variations than raw RGB/HSV.
 class LabColor {
-  const LabColor({
-    required this.l,
-    required this.a,
-    required this.b,
-  });
+  const LabColor({required this.l, required this.a, required this.b});
 
   final double l; // 0..100
   final double a; // ~ -128..127 (green < 0 < red)
@@ -132,12 +129,7 @@ class LabColor {
   }
 }
 
-enum LightingCast {
-  neutral,
-  warmYellow,
-  coolBlue,
-  tooDark,
-}
+enum LightingCast { neutral, warmYellow, coolBlue, tooDark }
 
 enum LightingQualityStatus {
   ideal,
@@ -240,6 +232,20 @@ class NormalizedBox {
 class ColorCalibrator {
   ColorCalibrator._();
 
+  static Future<CalibratedSample> sampleImageAsync({
+    required img.Image image,
+    NormalizedBox targetBox = mainTargetBox,
+    bool useWhiteReference = false,
+  }) {
+    return Isolate.run(
+      () => sampleImage(
+        image: image,
+        targetBox: targetBox,
+        useWhiteReference: useWhiteReference,
+      ),
+    );
+  }
+
   /// Central target sampling frame (matching the main reticle).
   static const NormalizedBox mainTargetBox = NormalizedBox(
     left: 0.30,
@@ -311,8 +317,9 @@ class ColorCalibrator {
       }
     }
 
-    final calibratedColor =
-        gains != null ? gains.applyToColor(rawColor) : rawColor;
+    final calibratedColor = gains != null
+        ? gains.applyToColor(rawColor)
+        : rawColor;
     final lab = LabColor.fromColor(calibratedColor);
 
     return CalibratedSample(
@@ -378,13 +385,17 @@ class ColorCalibrator {
   /// Samples pixels in [box], removes specular glare & darkest 15% shadows,
   /// and returns the interquartile mean RGB.
   static ({int r, int g, int b, Color color, double glareRatio})
-      _sampleTrimmedBox(img.Image image, NormalizedBox box) {
+  _sampleTrimmedBox(img.Image image, NormalizedBox box) {
     final startX = (image.width * box.left).round().clamp(0, image.width - 1);
-    final endX =
-        (image.width * box.right).round().clamp(startX + 1, image.width);
+    final endX = (image.width * box.right).round().clamp(
+      startX + 1,
+      image.width,
+    );
     final startY = (image.height * box.top).round().clamp(0, image.height - 1);
-    final endY =
-        (image.height * box.bottom).round().clamp(startY + 1, image.height);
+    final endY = (image.height * box.bottom).round().clamp(
+      startY + 1,
+      image.height,
+    );
 
     final stepX = math.max(1, ((endX - startX) / 36).round());
     final stepY = math.max(1, ((endY - startY) / 36).round());
@@ -518,8 +529,12 @@ class ColorCalibrator {
   static LightingQualityReport evaluateLightingQuality(img.Image image) {
     final bright = _sampleBrightestHighlights(image);
     final targetStats = _sampleTrimmedBox(image, mainTargetBox);
-    final lum = 0.2126 * targetStats.r + 0.7152 * targetStats.g + 0.0722 * targetStats.b;
-    final rBratio = (math.max(1, bright.$1)) / (math.max(1, bright.$3)).toDouble();
+    final lum =
+        0.2126 * targetStats.r +
+        0.7152 * targetStats.g +
+        0.0722 * targetStats.b;
+    final rBratio =
+        (math.max(1, bright.$1)) / (math.max(1, bright.$3)).toDouble();
 
     if (lum < 42) {
       return LightingQualityReport(
@@ -537,7 +552,8 @@ class ColorCalibrator {
       return LightingQualityReport(
         status: LightingQualityStatus.excessiveGlare,
         title: 'Parlama / Yansıma Yüksek',
-        guidance: 'Açıyı hafifçe değiştirerek parlak yüzey yansımasını azaltın.',
+        guidance:
+            'Açıyı hafifçe değiştirerek parlak yüzey yansımasını azaltın.',
         luminance: lum,
         colorTempRatio: rBratio,
         isOptimal: false,
@@ -550,7 +566,8 @@ class ColorCalibrator {
       return LightingQualityReport(
         status: LightingQualityStatus.warmYellow,
         title: 'Sıcak / Sarı Işık Algılandı',
-        guidance: 'Doğal gün ışığına geçin veya alttaki beyaz referans kutusunu kullanın.',
+        guidance:
+            'Doğal gün ışığına geçin veya alttaki beyaz referans kutusunu kullanın.',
         luminance: lum,
         colorTempRatio: rBratio,
         isOptimal: false,
@@ -560,7 +577,8 @@ class ColorCalibrator {
       return LightingQualityReport(
         status: LightingQualityStatus.coolBlue,
         title: 'Soğuk / Mavi Işık',
-        guidance: 'Beyaz referans kutusu kullanarak renk dengesini kalibre edin.',
+        guidance:
+            'Beyaz referans kutusu kullanarak renk dengesini kalibre edin.',
         luminance: lum,
         colorTempRatio: rBratio,
         isOptimal: false,

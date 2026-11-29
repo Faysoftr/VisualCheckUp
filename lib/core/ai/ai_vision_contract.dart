@@ -71,7 +71,11 @@ class AiVisionPromptBuilder {
   /// automatic implicit context caching maximizes input-token savings.
   static const String systemInstruction =
       'VisualCheckUp görsel ön farkındalık asistanısın. Tıbbi teşhis koymazsın. '
-      'Fotoğrafı verilen modülün sağlıklı/sağlıksız referanslarıyla, renk ve doku '
+      'Önce fotoğrafın ana nesnesinin verilen modüle ait olup olmadığını doğrula. '
+      'Örneğin göz taramasında tırnak, dil veya cilt; tırnak taramasında göz görünüyorsa '
+      'subject_matches=false ver, görüntü kalitesini uygun sayma ve hiçbir sağlık bulgusu '
+      'eşleştirme. Belirsizsen subject_matches=false ver. Fotoğrafı yalnızca nesne eşleşiyorsa '
+      'verilen modülün sağlıklı/sağlıksız referanslarıyla, renk ve doku '
       'telemetrisiyle kıyasla. Flaş/lamba parlamalarını, ışık yansımalarını veya doğal bombelik '
       'gölgelerini asla çizgi ya da hastalık sayma (artefaktır). Görüntü veya bulgu belirsizse '
       'normal deme; görüntü kalitesi kötüyse image_quality_ok=false ver, görüntü net ama bulgu '
@@ -79,7 +83,7 @@ class AiVisionPromptBuilder {
       'açıkça belirt ve yeniden çekim ya da sağlık uzmanı değerlendirmesi öner. Normal görünüm '
       'hiçbir hastalığı dışlamaz. '
       'Yalnızca geçerli, kısa JSON döndür: '
-      '{"image_quality_ok":bool,"matched_finding_ids":[str],'
+      '{"subject_matches":bool,"image_quality_ok":bool,"matched_finding_ids":[str],'
       '"risk_level":"normal|attention|urgent","summary_title":str,'
       '"summary_detail":str,"observations":[str],"recommendations":[str],'
       '"warning_flags":[str],"confidence":0..1}. '
@@ -196,7 +200,7 @@ Yanıt dili (ISO-639-1): $languageCode
 Referanslar:
 $rubricLines
 Telemetri: ${telemetryParts.isEmpty ? 'yok' : telemetryParts.join(' | ')}
-${categorySpecialRule}Kural: Sadece listedeki matched_finding_ids kullan; belirsiz bulguda listeyi boş bırak ve risk_level=attention seç. Tüm metin alanlarını $languageCode dilinde yaz, en fazla 2 gözlem ve 2 öneri yaz, yalnızca JSON döndür.''';
+$categorySpecialRuleÖnce görüntünün gerçekten ${category.title} olup olmadığını kontrol et. Yanlış veya belirsiz vücut bölgesi/nesne varsa subject_matches=false, image_quality_ok=false, matched_finding_ids=[] ver ve bulgu/teşhis üretme. Kural: Sadece listedeki matched_finding_ids kullan; belirsiz bulguda listeyi boş bırak ve risk_level=attention seç. Tüm metin alanlarını $languageCode dilinde yaz, en fazla 2 gözlem ve 2 öneri yaz, yalnızca JSON döndür.''';
 
     return AiVisionRequest(
       category: category,
@@ -235,6 +239,9 @@ class AiVisionResponseParser {
 
     final timestamp = now ?? DateTime.now();
     final id = '${category.id}_ai_${timestamp.microsecondsSinceEpoch}';
+    final subjectVerdict = decoded['subject_matches'];
+    final subjectMatches = subjectVerdict == true;
+    final targetMismatch = subjectVerdict == false;
     final imageQualityOk = decoded['image_quality_ok'] == true;
 
     final summaryTitle = (decoded['summary_title'] as String?)?.trim();
@@ -248,9 +255,10 @@ class AiVisionResponseParser {
                   category,
                 ).findings.map((f) => f.id).toList())
             .toSet();
-    final matchedIds = _stringList(
+    final parsedMatchedIds = _stringList(
       decoded['matched_finding_ids'],
     ).where(allowedIds.contains).toSet().toList();
+    final matchedIds = subjectMatches ? parsedMatchedIds : const <String>[];
     final matchedRisk = matchedIds
         .map(
           (findingId) =>
@@ -264,7 +272,9 @@ class AiVisionResponseParser {
     final modelRisk = RiskLevelX.fromName(
       (decoded['risk_level'] as String?) ?? 'attention',
     );
-    final riskLevel = !imageQualityOk || matchedIds.isEmpty
+    final riskLevel = !subjectMatches
+        ? RiskLevel.attention
+        : !imageQualityOk || matchedIds.isEmpty
         ? (modelRisk.index > RiskLevel.attention.index
               ? modelRisk
               : RiskLevel.attention)
@@ -272,8 +282,13 @@ class AiVisionResponseParser {
     final rawConfidence = ((decoded['confidence'] as num?)?.toDouble() ?? 0.25)
         .clamp(0.15, 0.95)
         .toDouble();
-    final ungradable = !imageQualityOk || matchedIds.isEmpty;
-    final copy = _ungradableCopy(languageCode, imageQualityOk);
+    final ungradable = !subjectMatches || !imageQualityOk || matchedIds.isEmpty;
+    final copy = _ungradableCopy(
+      languageCode,
+      imageQualityOk,
+      subjectMatches: subjectMatches,
+      targetMismatch: targetMismatch,
+    );
 
     return AnalysisResult(
       id: id,
@@ -310,9 +325,28 @@ class AiVisionResponseParser {
 
   static ({String title, String detail, String recommendation}) _ungradableCopy(
     String languageCode,
-    bool imageQualityOk,
-  ) {
+    bool imageQualityOk, {
+    required bool subjectMatches,
+    required bool targetMismatch,
+  }) {
     final isTurkish = languageCode.toLowerCase() == 'tr';
+    if (targetMismatch) {
+      return isTurkish
+          ? (
+              title: 'Görüntü Seçilen Tarama ile Uyuşmuyor',
+              detail:
+                  'Fotoğraftaki ana nesne seçilen tarama kategorisine benzemiyor. Bu görüntüden sağlık değerlendirmesi yapılmadı.',
+              recommendation:
+                  'Doğru vücut bölgesini kadraja alıp yeniden çekin. Belirti veya endişeniz sürüyorsa sağlık uzmanına danışın.',
+            )
+          : (
+              title: 'Image Does Not Match the Selected Scan',
+              detail:
+                  'The main subject does not appear to match the selected scan. No health assessment was made from this image.',
+              recommendation:
+                  'Capture the correct body area and try again. Consult a healthcare professional if symptoms or concerns persist.',
+            );
+    }
     if (!imageQualityOk) {
       return isTurkish
           ? (
@@ -328,6 +362,23 @@ class AiVisionResponseParser {
                   'A reliable visual pre-assessment could not be made. This does not mean that no health problem is present.',
               recommendation:
                   'Retake a clear, well-lit photo. If symptoms or concerns persist, consult a healthcare professional.',
+            );
+    }
+    if (!subjectMatches) {
+      return isTurkish
+          ? (
+              title: 'Görüntü Hedefi Doğrulanamadı',
+              detail:
+                  'Fotoğraftaki ana nesnenin seçilen tarama kategorisine ait olduğu doğrulanamadı. Sağlık değerlendirmesi yapılmadı.',
+              recommendation:
+                  'Doğru vücut bölgesini net ve iyi ışıkta kadraja alıp yeniden çekin.',
+            )
+          : (
+              title: 'Scan Target Could Not Be Verified',
+              detail:
+                  'The image subject could not be verified for the selected scan. No health assessment was made.',
+              recommendation:
+                  'Retake a clear, well-lit photo of the correct body area.',
             );
     }
     return isTurkish

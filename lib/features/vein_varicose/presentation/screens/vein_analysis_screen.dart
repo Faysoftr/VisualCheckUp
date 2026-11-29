@@ -9,6 +9,20 @@ import 'package:visualcheckup/features/vein_varicose/data/vein_repository.dart';
 import 'package:visualcheckup/features/vein_varicose/data/vein_visual_analyzer.dart';
 import 'package:visualcheckup/features/vein_varicose/domain/vein_models.dart';
 
+class _VisualInterpretation {
+  const _VisualInterpretation({
+    required this.title,
+    required this.detail,
+    required this.color,
+    required this.icon,
+  });
+
+  final String title;
+  final String detail;
+  final Color color;
+  final IconData icon;
+}
+
 class VeinAnalysisScreen extends StatefulWidget {
   const VeinAnalysisScreen({
     super.key,
@@ -65,17 +79,6 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
       setState(() {
         _history = records;
         _isLoading = false;
-        if (records.isNotEmpty) {
-          final latest = records.first;
-          _selectedStage = latest.stage;
-          _evaluation = evaluateVeinHealth(
-            stage: latest.stage,
-            symptoms: VeinSymptomAssessment(
-              hasHeavyLegsEvening: latest.symptomScore > 10,
-              hasAnkleSwelling: latest.stage.index >= CeapStage.c3.index,
-            ),
-          );
-        }
       });
     }
   }
@@ -131,9 +134,14 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
     setState(() {
       _capturedPhotoBytes = bytes;
       _isScanningPhoto = true;
+      _visualScanResult = null;
+      _evaluation = null;
     });
 
-    final scanResult = await _visualAnalyzer.analyzePhoto(bytes);
+    final scanResult = await Future.wait([
+      _visualAnalyzer.analyzePhoto(bytes),
+      Future<void>.delayed(const Duration(milliseconds: 1200)),
+    ]).then((values) => values.first as VeinVisualScanResult);
     if (!mounted) return;
 
     setState(() {
@@ -146,6 +154,7 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
     setState(() {
       _capturedPhotoBytes = null;
       _visualScanResult = null;
+      _evaluation = null;
     });
   }
 
@@ -252,30 +261,58 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
           // Visual Scan Result Card (when a photo is scanned)
           if (_isScanningPhoto) ...[
             Container(
+              key: const Key('vein_analysis_animation'),
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: isDark ? AppTheme.darkCanvas : Colors.white,
+                gradient: LinearGradient(
+                  colors: isDark
+                      ? const [Color(0xFF173C46), Color(0xFF12312F)]
+                      : const [Color(0xFFE8F7FC), Color(0xFFE8F7F3)],
+                ),
                 borderRadius: BorderRadius.circular(18),
                 border: Border.all(
                   color: const Color(0xFF0284C7).withValues(alpha: 0.35),
                 ),
               ),
-              child: const Row(
+              child: const Column(
                 children: [
-                  SizedBox(
-                    width: 24,
-                    height: 24,
-                    child: CircularProgressIndicator(strokeWidth: 2.6),
-                  ),
-                  SizedBox(width: 14),
-                  Expanded(
-                    child: Text(
-                      'Kılcal damar ağı ve görünen venöz renk kontrastı inceleniyor...',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w600,
-                        fontSize: 13,
+                  Row(
+                    children: [
+                      SizedBox(
+                        width: 28,
+                        height: 28,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 3,
+                          color: Color(0xFF0284C7),
+                        ),
                       ),
-                    ),
+                      SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Görsel analiz yürütülüyor',
+                              style: TextStyle(
+                                fontWeight: FontWeight.w800,
+                                fontSize: 14,
+                              ),
+                            ),
+                            SizedBox(height: 3),
+                            Text(
+                              'Kılcal damar ağı, çizgi kontrastı ve renk sinyalleri taranıyor...',
+                              style: TextStyle(fontSize: 12),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: 14),
+                  LinearProgressIndicator(
+                    minHeight: 5,
+                    borderRadius: BorderRadius.all(Radius.circular(999)),
+                    color: Color(0xFF0284C7),
                   ),
                 ],
               ),
@@ -288,8 +325,18 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
 
           // 2. CEAP Stage Selector Cards
           const Text(
-            '1. Bacaklarınızdaki Görsel Durumu Seçin veya Doğrulayın (CEAP):',
+            '1. Bacak durumunu elle doğrulayın (CEAP kontrolü):',
             style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Bu seçim fotoğrafın otomatik sonucu değildir. Bacağınızda gördüğünüz duruma göre seçin; '
+            'tek fotoğrafların iç veya klinik durumu gösteremeyeceğini unutmayın.',
+            style: TextStyle(
+              fontSize: 11.5,
+              color: isDark ? Colors.white70 : Colors.black54,
+              height: 1.35,
+            ),
           ),
           const SizedBox(height: 10),
           for (final stage in CeapStage.values) ...[
@@ -528,6 +575,7 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
 
   Widget _buildVisualScanResultCard(VeinVisualScanResult scan, bool isDark) {
     const stageColor = Color(0xFF0284C7);
+    final interpretation = _visualInterpretation(scan);
 
     return Container(
       key: const Key('vein_visual_scan_result_card'),
@@ -649,6 +697,55 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
             ),
           ),
           const SizedBox(height: 12),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: interpretation.color.withValues(
+                alpha: isDark ? 0.16 : 0.08,
+              ),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: interpretation.color.withValues(alpha: 0.35),
+              ),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(
+                  interpretation.icon,
+                  size: 22,
+                  color: interpretation.color,
+                ),
+                const SizedBox(width: 9),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        interpretation.title,
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w800,
+                          color: interpretation.color,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        interpretation.detail,
+                        style: TextStyle(
+                          fontSize: 12,
+                          height: 1.35,
+                          color: isDark ? Colors.white70 : Colors.black87,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
           Row(
             children: [
               Expanded(
@@ -701,6 +798,50 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
           ],
         ],
       ),
+    );
+  }
+
+  _VisualInterpretation _visualInterpretation(VeinVisualScanResult scan) {
+    if (!scan.lightingQualityOk) {
+      return const _VisualInterpretation(
+        title: 'Analiz sonucu güvenilir değil',
+        detail:
+            'Fotoğrafın ışığı veya netliği yeterli değil. Yeni, doğal ışıklı ve odaklı bir fotoğraf çekin.',
+        color: Color(0xFFF59E0B),
+        icon: Icons.lightbulb_outline_rounded,
+      );
+    }
+
+    final strongest = [
+      scan.capillaryDensityPercent,
+      scan.prominentVeinContrastPercent,
+      scan.pigmentationChangePercent,
+    ].reduce((a, b) => a > b ? a : b);
+
+    if (strongest >= 50) {
+      return const _VisualInterpretation(
+        title: 'Belirgin görsel sinyal',
+        detail:
+            'Fotoğrafta dikkat çekici çizgi veya renk değişimi algılanıyor. Bu bulgu teşhis değildir; yakınmaya göre damar uzmanına danışın.',
+        color: Color(0xFFE11D48),
+        icon: Icons.priority_high_rounded,
+      );
+    }
+    if (strongest >= 25) {
+      return const _VisualInterpretation(
+        title: 'Orta düzeyde görsel sinyal',
+        detail:
+            'Fotoğrafta sınırlı damar veya renk kontrastı görülebiliyor. Semptomlarınızı seçin ve bacak durumunu elle doğrulayın.',
+        color: Color(0xFFD97706),
+        icon: Icons.visibility_outlined,
+      );
+    }
+    return const _VisualInterpretation(
+      title: 'Belirgin bir görsel sinyal yok',
+      detail:
+          'Bu kareden güçlü bir çizgi veya renk ipucu algılanmadı. Görsel sinyalin yokluğu damar hastalığını dışlamaz.',
+      color: Color(0xFF0891B2),
+      icon: Icons.check_circle_outline_rounded,
     );
   }
 
@@ -856,6 +997,27 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: isDark ? 0.18 : 0.1),
+              borderRadius: BorderRadius.circular(999),
+            ),
+            child: Text(
+              'Uygulama Değerlendirme Raporu',
+              style: TextStyle(
+                color: color,
+                fontWeight: FontWeight.w800,
+                fontSize: 11.5,
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            eval.headline,
+            style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
+          ),
+          const SizedBox(height: 8),
           Row(
             children: [
               Container(

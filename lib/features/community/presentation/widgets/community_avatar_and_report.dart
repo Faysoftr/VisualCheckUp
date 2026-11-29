@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:visualcheckup/core/l10n/l10n_extensions.dart';
 import 'package:visualcheckup/core/theme/app_theme.dart';
@@ -77,30 +78,31 @@ class CommunityImagePreview extends StatelessWidget {
     final trimmed = imageUrl.trim();
 
     Widget fallback() => Container(
-          width: width,
-          height: height * 0.6,
-          decoration: BoxDecoration(
-            color: colorScheme.surfaceContainerHighest,
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Center(
-            child: Icon(
-              Icons.image_outlined,
-              size: 36,
-              color: colorScheme.onSurfaceVariant,
-            ),
-          ),
-        );
+      width: width,
+      height: height * 0.6,
+      decoration: BoxDecoration(
+        color: colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Center(
+        child: Icon(
+          Icons.image_outlined,
+          size: 36,
+          color: colorScheme.onSurfaceVariant,
+        ),
+      ),
+    );
 
     if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
       return ClipRRect(
         borderRadius: BorderRadius.circular(12),
-        child: Image.network(
-          trimmed,
+        child: CachedNetworkImage(
+          imageUrl: trimmed,
           width: width,
           height: height,
           fit: BoxFit.cover,
-          errorBuilder: (_, _, _) => fallback(),
+          placeholder: (_, _) => fallback(),
+          errorWidget: (_, _, _) => fallback(),
         ),
       );
     }
@@ -162,7 +164,8 @@ Future<bool> showCommunityReportDialog({
                   for (final reason in CommunityReportReason.values)
                     InkWell(
                       borderRadius: BorderRadius.circular(10),
-                      onTap: () => setDialogState(() => selectedReason = reason),
+                      onTap: () =>
+                          setDialogState(() => selectedReason = reason),
                       child: Padding(
                         padding: const EdgeInsets.symmetric(vertical: 6),
                         child: Row(
@@ -236,9 +239,9 @@ Future<bool> showCommunityReportDialog({
       note: note,
     );
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.commReportSent)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(l10n.commReportSent)));
     }
     return true;
   }

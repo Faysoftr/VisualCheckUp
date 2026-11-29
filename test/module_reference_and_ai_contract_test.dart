@@ -175,6 +175,7 @@ void main() {
       expect(request.userPrompt, contains('nail_cyanotic_blue'));
       expect(request.userPrompt, contains('cie_lab'));
       expect(request.userPrompt, contains('matched_finding_ids'));
+      expect(request.userPrompt, contains('subject_matches=false'));
     });
 
     test('limits eye Vision prompts to the selected scan mode', () {
@@ -217,6 +218,7 @@ void main() {
     test('does not turn uncertain AI output into a normal result', () {
       final result = AiVisionResponseParser.parse(
         rawResponse: jsonEncode({
+          'subject_matches': true,
           'image_quality_ok': true,
           'risk_level': 'normal',
           'matched_finding_ids': ['not_a_valid_eye_finding'],
@@ -251,9 +253,34 @@ void main() {
       expect(result.matchedFindingIds, isEmpty);
     });
 
+    test(
+      'wrong image subject is ungradable and cannot retain medical findings',
+      () {
+        final result = AiVisionResponseParser.parse(
+          rawResponse: jsonEncode({
+            'subject_matches': false,
+            'image_quality_ok': true,
+            'risk_level': 'urgent',
+            'matched_finding_ids': ['eye_jaundice_sclera'],
+            'summary_title': 'Yellow eye',
+            'confidence': 0.99,
+          }),
+          category: CheckCategory.eye,
+          dominantColorValue: Colors.white.toARGB32(),
+        );
+
+        expect(result.riskLevel, RiskLevel.attention);
+        expect(result.summaryTitle, 'Görüntü Seçilen Tarama ile Uyuşmuyor');
+        expect(result.confidence, 0.25);
+        expect(result.matchedFindingIds, isEmpty);
+        expect(result.warningFlags, isNotEmpty);
+      },
+    );
+
     test('matched urgent findings cannot be downgraded by model risk text', () {
       final result = AiVisionResponseParser.parse(
         rawResponse: jsonEncode({
+          'subject_matches': true,
           'image_quality_ok': true,
           'matched_finding_ids': ['eye_jaundice_sclera'],
           'risk_level': 'normal',
@@ -275,6 +302,7 @@ void main() {
       final raw = '''
 ```json
 {
+  "subject_matches": true,
   "image_quality_ok": true,
   "matched_finding_ids": ["nail_pale_bed"],
   "risk_level": "attention",
@@ -306,6 +334,7 @@ void main() {
       () async {
         final bytes = _solidPng(230, 180, 175);
         final aiPayload = jsonEncode({
+          'subject_matches': true,
           'image_quality_ok': true,
           'matched_finding_ids': ['nail_healthy_pink'],
           'risk_level': 'normal',
@@ -346,6 +375,23 @@ void main() {
       },
     );
 
+    test('missing subject verification cannot produce a normal result', () {
+      final result = AiVisionResponseParser.parse(
+        rawResponse: jsonEncode({
+          'image_quality_ok': true,
+          'matched_finding_ids': ['eye_healthy_white'],
+          'risk_level': 'normal',
+          'confidence': 0.95,
+        }),
+        category: CheckCategory.eye,
+        dominantColorValue: Colors.white.toARGB32(),
+      );
+
+      expect(result.riskLevel, RiskLevel.attention);
+      expect(result.summaryTitle, 'Görüntü Hedefi Doğrulanamadı');
+      expect(result.matchedFindingIds, isEmpty);
+    });
+
     test(
       'HybridHealthAnalyzer does not classify a rejected image as normal',
       () async {
@@ -358,6 +404,7 @@ void main() {
         final bytes = Uint8List.fromList(img.encodePng(dark));
         final stubClient = _StubVisionAiClient(
           response: jsonEncode({
+            'subject_matches': true,
             'image_quality_ok': true,
             'matched_finding_ids': ['nail_healthy_pink'],
             'risk_level': 'normal',

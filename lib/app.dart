@@ -104,7 +104,8 @@ class _VisualCheckUpAppState extends State<VisualCheckUpApp> {
     _ownsLocaleController = widget.localeController == null;
     _localeController = widget.localeController ?? LocaleController();
     _profileController = FamilyProfileController();
-    _featurePreferencesController = widget.featurePreferencesController ??
+    _featurePreferencesController =
+        widget.featurePreferencesController ??
         FeaturePreferencesController.instance;
     _injectedHistoryRepository = widget.historyRepository;
     _injectedLabsVitalsRepository = widget.labsVitalsRepository;
@@ -136,18 +137,16 @@ class _VisualCheckUpAppState extends State<VisualCheckUpApp> {
 
     try {
       await _alarmScheduler
-          .initialize(
-            onAlarmNotificationTap: _handleAlarmNotificationTap,
-          )
+          .initialize(onAlarmNotificationTap: _handleAlarmNotificationTap)
           .timeout(const Duration(seconds: 3));
     } catch (_) {}
 
     if (widget.initialUser == null) {
       AuthUser? restoredUser;
       try {
-        restoredUser = await _authService
-            .loadCurrentUser()
-            .timeout(const Duration(seconds: 3));
+        restoredUser = await _authService.loadCurrentUser().timeout(
+          const Duration(seconds: 3),
+        );
       } catch (_) {}
       if (!mounted) return;
       setState(() {
@@ -164,8 +163,9 @@ class _VisualCheckUpAppState extends State<VisualCheckUpApp> {
     _alarmWatcher.start();
 
     try {
-      final launchReminderId =
-          await _alarmScheduler.getLaunchReminderId().timeout(const Duration(seconds: 2));
+      final launchReminderId = await _alarmScheduler
+          .getLaunchReminderId()
+          .timeout(const Duration(seconds: 2));
       if (launchReminderId != null && mounted) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           _handleAlarmNotificationTap(launchReminderId);
@@ -224,21 +224,13 @@ class _VisualCheckUpAppState extends State<VisualCheckUpApp> {
   }
 
   Future<void> _handleDeleteAccount() async {
+    Object? cloudError;
     try {
-      await FirebaseFunctions.instanceFor(region: 'europe-west1')
-          .httpsCallable('deleteAccountData')
-          .call();
-    } catch (_) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Bulut hesabı silinemedi. Hesabınız korunmuş olabilir; tekrar deneyin.',
-            ),
-          ),
-        );
-      }
-      return;
+      await FirebaseFunctions.instanceFor(
+        region: 'europe-west1',
+      ).httpsCallable('deleteAccountData').call();
+    } catch (error) {
+      cloudError = error;
     }
     await _activeHistoryRepository.clearAllUserData();
     await _activeLabsVitalsRepository.clearAll();
@@ -246,6 +238,16 @@ class _VisualCheckUpAppState extends State<VisualCheckUpApp> {
     await _activeDietRepository.clearAll();
     await _authService.deleteAccount();
     if (!mounted) return;
+    if (cloudError != null) {
+      final messenger = mounted ? ScaffoldMessenger.maybeOf(context) : null;
+      messenger?.showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Yerel veriler silindi; bulut silme işlemi daha sonra tekrar denenmeli.',
+          ),
+        ),
+      );
+    }
     setState(() {
       _currentUser = null;
     });
@@ -273,9 +275,7 @@ class _VisualCheckUpAppState extends State<VisualCheckUpApp> {
               home = const Scaffold(
                 backgroundColor: Color(0xFF0A1F1C),
                 body: Center(
-                  child: CircularProgressIndicator(
-                    color: Color(0xFF2EFFD6),
-                  ),
+                  child: CircularProgressIndicator(color: Color(0xFF2EFFD6)),
                 ),
               );
             } else if (_currentUser == null) {
@@ -326,10 +326,10 @@ class _VisualCheckUpAppState extends State<VisualCheckUpApp> {
                     !_splashCompleted
                         ? 'splash'
                         : _bootstrapping
-                            ? 'bootstrapping'
-                            : _currentUser == null
-                                ? 'login'
-                                : 'home',
+                        ? 'bootstrapping'
+                        : _currentUser == null
+                        ? 'login'
+                        : 'home',
                   ),
                   child: home,
                 ),

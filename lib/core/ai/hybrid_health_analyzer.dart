@@ -51,13 +51,13 @@ class HybridHealthAnalyzer implements HealthAnalyzer {
       );
     }
 
-    final preprocessed = ImagePreprocessor.prepare(
+    final preprocessed = await ImagePreprocessor.prepareAsync(
       decoded: decoded,
       category: category,
       preserveWhiteRefStrip: options.useWhiteReference,
     );
 
-    final sample = ColorCalibrator.sampleImage(
+    final sample = await ColorCalibrator.sampleImageAsync(
       image: decoded,
       useWhiteReference: options.useWhiteReference,
     );
@@ -102,7 +102,7 @@ class HybridHealthAnalyzer implements HealthAnalyzer {
       baselineNote = comp.note;
     }
 
-    final structural = StructuralFeatureAnalyzer.analyze(
+    final structural = await StructuralFeatureAnalyzer.analyzeAsync(
       image: decoded,
       category: category,
       gains: sample.gains,

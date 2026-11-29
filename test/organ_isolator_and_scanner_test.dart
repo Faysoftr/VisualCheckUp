@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:visualcheckup/core/color/capture_target_verifier.dart';
 import 'package:visualcheckup/core/color/organ_isolator.dart';
 import 'package:visualcheckup/core/services/camera_permission_service.dart';
 import 'package:visualcheckup/features/checkup/data/color_health_analyzer.dart';
@@ -70,6 +71,26 @@ Uint8List _buildHandWithNailPhoto() {
   return Uint8List.fromList(img.encodePng(photo));
 }
 
+img.Image _buildEyePhoto() {
+  final photo = img.Image(width: 240, height: 240);
+  for (var y = 0; y < 240; y++) {
+    for (var x = 0; x < 240; x++) {
+      photo.setPixelRgb(x, y, 198, 148, 112);
+      final dx = (x - 120) / 78;
+      final dy = (y - 120) / 28;
+      if (dx * dx + dy * dy <= 1) {
+        photo.setPixelRgb(x, y, 238, 233, 224);
+      }
+      final irisDx = x - 120;
+      final irisDy = y - 120;
+      if (irisDx * irisDx + irisDy * irisDy <= 16 * 16) {
+        photo.setPixelRgb(x, y, 58, 72, 82);
+      }
+    }
+  }
+  return photo;
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -78,60 +99,136 @@ void main() {
   });
 
   group('OrganIsolatorService — Body Removal & Macro Magnification', () {
-    test('Isolates tongue away from face, teeth & neck and masks exterior to dark studio bg', () {
-      final rawBytes = _buildFullFaceAndNeckTonguePhoto();
-      final res = OrganIsolatorService.isolate(
-        imageBytes: rawBytes,
-        category: CheckCategory.tongue,
-      );
+    test(
+      'distinguishes a clear nail from an eye target and abstains on unknowns',
+      () {
+        final nail = img.decodeImage(_buildHandWithNailPhoto())!;
+        final eye = _buildEyePhoto();
 
-      expect(res.zoomFactor, greaterThan(1.5));
-      expect(res.organLabelTr, contains('Dil'));
+        final nailInEyeScan = CaptureTargetVerifier.assess(
+          image: nail,
+          expectedCategory: CheckCategory.eye,
+        );
+        expect(nailInEyeScan.isConfidentMismatch, isTrue);
+        expect(nailInEyeScan.detectedCategory, CheckCategory.nail);
 
-      final outImg = img.decodeImage(res.isolatedImageBytes)!;
-      // Top-left corner of isolated image must be dark studio backdrop (#080E12), NOT beige face skin!
-      final corner = outImg.getPixel(2, 2);
-      expect(corner.r, lessThan(25));
-      expect(corner.g, lessThan(25));
-      expect(corner.b, lessThan(30));
+        final eyeInNailScan = CaptureTargetVerifier.assess(
+          image: eye,
+          expectedCategory: CheckCategory.nail,
+        );
+        expect(eyeInNailScan.isConfidentMismatch, isTrue);
+        expect(eyeInNailScan.detectedCategory, CheckCategory.eye);
 
-      // Center of isolated image must preserve the healthy pink tongue!
-      final center = outImg.getPixel(outImg.width ~/ 2, outImg.height ~/ 2);
-      expect(center.r, greaterThan(180));
-      expect(center.r - center.g, greaterThan(25));
+        final unknown = CaptureTargetVerifier.assess(
+          image: img.Image(width: 240, height: 240),
+          expectedCategory: CheckCategory.eye,
+        );
+        expect(unknown.isConfidentMismatch, isFalse);
+        expect(unknown.detectedCategory, isNull);
+      },
+    );
 
-      // Also verify on uploaded real stock photo if present in workspace
-      final realFile = File(
-        '/home/antigravity/depositphotos_24782785-stock-photo-healthy-tongue.jpg',
-      );
-      if (realFile.existsSync()) {
-        final realIsolated = OrganIsolatorService.isolate(
-          imageBytes: realFile.readAsBytesSync(),
+    test(
+      'Isolates tongue away from face, teeth & neck and masks exterior to dark studio bg',
+      () {
+        final rawBytes = _buildFullFaceAndNeckTonguePhoto();
+        final res = OrganIsolatorService.isolate(
+          imageBytes: rawBytes,
           category: CheckCategory.tongue,
         );
-        expect(realIsolated.zoomFactor, greaterThan(1.6));
-        File(
-          '/home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/a2d01b57-cc54-4e1a-a5a6-b4e1c0a94d19/scratch/isolated_tongue_real.png',
-        ).writeAsBytesSync(realIsolated.isolatedImageBytes);
-      }
-    });
 
-    test('Isolates nail, eye, skin lesion, urine, and stool with macro zoom & dark surround', () {
-      final handBytes = _buildHandWithNailPhoto();
-      for (final cat in CheckCategory.values) {
-        final isolated = OrganIsolatorService.isolate(
-          imageBytes: handBytes,
-          category: cat,
+        expect(res.zoomFactor, greaterThan(1.5));
+        expect(res.organLabelTr, contains('Dil'));
+
+        final outImg = img.decodeImage(res.isolatedImageBytes)!;
+        // Top-left corner of isolated image must be dark studio backdrop (#080E12), NOT beige face skin!
+        final corner = outImg.getPixel(2, 2);
+        expect(corner.r, lessThan(25));
+        expect(corner.g, lessThan(25));
+        expect(corner.b, lessThan(30));
+
+        // Center of isolated image must preserve the healthy pink tongue!
+        final center = outImg.getPixel(outImg.width ~/ 2, outImg.height ~/ 2);
+        expect(center.r, greaterThan(180));
+        expect(center.r - center.g, greaterThan(25));
+
+        // Also verify on uploaded real stock photo if present in workspace
+        final realFile = File(
+          '/home/antigravity/depositphotos_24782785-stock-photo-healthy-tongue.jpg',
         );
-        expect(isolated.zoomFactor, greaterThan(1.2));
-        final decoded = img.decodeImage(isolated.isolatedImageBytes)!;
-        final topCorner = decoded.getPixel(1, 1);
-        expect(topCorner.r, lessThan(25), reason: 'Category $cat corner should be masked');
-      }
-    });
+        if (realFile.existsSync()) {
+          final realIsolated = OrganIsolatorService.isolate(
+            imageBytes: realFile.readAsBytesSync(),
+            category: CheckCategory.tongue,
+          );
+          expect(realIsolated.zoomFactor, greaterThan(1.6));
+          File(
+            '/home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/a2d01b57-cc54-4e1a-a5a6-b4e1c0a94d19/scratch/isolated_tongue_real.png',
+          ).writeAsBytesSync(realIsolated.isolatedImageBytes);
+        }
+      },
+    );
+
+    test(
+      'Isolates nail, eye, skin lesion, urine, and stool with macro zoom & dark surround',
+      () {
+        final handBytes = _buildHandWithNailPhoto();
+        for (final cat in CheckCategory.values) {
+          final isolated = OrganIsolatorService.isolate(
+            imageBytes: handBytes,
+            category: cat,
+          );
+          expect(isolated.zoomFactor, greaterThan(1.2));
+          final decoded = img.decodeImage(isolated.isolatedImageBytes)!;
+          final topCorner = decoded.getPixel(1, 1);
+          expect(
+            topCorner.r,
+            lessThan(25),
+            reason: 'Category $cat corner should be masked',
+          );
+        }
+      },
+    );
   });
 
   group('CameraCheckScreen -> OrganScannerOverlay -> ResultScreen Flow', () {
+    testWidgets(
+      'rejects a nail photo selected for an eye scan and reports clarity',
+      (tester) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            locale: const Locale('tr'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: CameraCheckScreen(
+              category: CheckCategory.eye,
+              analyzer: ColorHealthAnalyzer(),
+              historyRepository: HistoryRepository(),
+              permissionService: const _DeniedCameraPermService(),
+              minScanDuration: Duration.zero,
+              galleryImageBytesProvider: () async => _buildHandWithNailPhoto(),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byKey(const Key('camera_pick_gallery_button')));
+        await tester.pump();
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 100)),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+
+        expect(
+          find.text('Görüntü Seçilen Tarama ile Uyuşmuyor'),
+          findsOneWidget,
+        );
+        expect(find.text('Netlik göstergesi'), findsOneWidget);
+        expect(find.textContaining('Tırnak'), findsAtLeastNWidgets(1));
+      },
+    );
+
     testWidgets(
       'Isolates organ, displays macro zoom & up/down laser scan animation, then opens ResultScreen report',
       (tester) async {

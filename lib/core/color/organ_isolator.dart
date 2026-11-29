@@ -85,9 +85,10 @@ class OrganIsolatorService {
     return switch (category) {
       CheckCategory.tongue => 'Dil Dokusu İzole Edildi',
       CheckCategory.nail => 'Tırnak Plağı İzole Edildi',
-      CheckCategory.eye => eyeScanMode == EyeScanMode.palpebralConjunctiva
-          ? 'Alt Göz Kapağı Mukozası İzole Edildi'
-          : 'Göz Bölgesi İzole Edildi',
+      CheckCategory.eye =>
+        eyeScanMode == EyeScanMode.palpebralConjunctiva
+            ? 'Alt Göz Kapağı Mukozası İzole Edildi'
+            : 'Göz Bölgesi İzole Edildi',
       CheckCategory.skinCondition => 'Cilt Lezyonu Makro İzole Edildi',
       CheckCategory.face => 'Yüz Bölgesi İzole Edildi',
       CheckCategory.urine => 'Numune Odağı İzole Edildi',
@@ -99,9 +100,10 @@ class OrganIsolatorService {
     return switch (category) {
       CheckCategory.tongue => 'Tongue Tissue Isolated',
       CheckCategory.nail => 'Nail Plate Isolated',
-      CheckCategory.eye => eyeScanMode == EyeScanMode.palpebralConjunctiva
-          ? 'Palpebral Conjunctiva Isolated'
-          : 'Eye Region Isolated',
+      CheckCategory.eye =>
+        eyeScanMode == EyeScanMode.palpebralConjunctiva
+            ? 'Palpebral Conjunctiva Isolated'
+            : 'Eye Region Isolated',
       CheckCategory.skinCondition => 'Skin Lesion Macro Isolated',
       CheckCategory.face => 'Facial Region Isolated',
       CheckCategory.urine => 'Sample Focus Isolated',
@@ -174,7 +176,8 @@ class OrganIsolatorService {
             l >= 70 && l <= 245 && r >= 108 && rg >= 16.0 && gb <= 7.5;
         final isPurpleBlueTongue =
             l >= 45 && l <= 215 && b >= g && (b - g) >= 8.0 && sat >= 0.14;
-        final isCoatedCenter = x >= 50 &&
+        final isCoatedCenter =
+            x >= 50 &&
             x <= 110 &&
             y >= startTongueY + 6 &&
             y <= 132 &&
@@ -208,8 +211,11 @@ class OrganIsolatorService {
 
     if (mainComp.pixelCount >= 140 &&
         mainComp.pixelCount <= (grid * grid * 0.68).round()) {
-      final dilated =
-          _dilateMask(_dilateMask(mainComp.mask, grid, grid), grid, grid);
+      final dilated = _dilateMask(
+        _dilateMask(mainComp.mask, grid, grid),
+        grid,
+        grid,
+      );
       for (var i = 0; i < grid * grid; i++) {
         if (isTeethOrOralShadow[i]) dilated[i] = false;
       }
@@ -389,10 +395,15 @@ class OrganIsolatorService {
       interpolation: img.Interpolation.average,
     );
 
-    // Locate sclera (bright low-saturation white) + iris/pupil contrast near center
+    // Find the central iris/pupil and bright sclera separately. This avoids
+    // treating an unrelated white/tan region as an eye and keeps skin, brow,
+    // cheek and background outside the macro crop.
     var sumX = 0.0;
     var sumY = 0.0;
     var hits = 0;
+    var scleraHits = 0;
+    var scleraSumX = 0.0;
+    var scleraSumY = 0.0;
     for (var y = 32; y < grid - 32; y++) {
       for (var x = 24; x < grid - 24; x++) {
         final p = small.getPixel(x, y);
@@ -410,21 +421,31 @@ class OrganIsolatorService {
             hits++;
           }
         } else {
-          if (l >= 165 && sat <= 0.20) {
+          if (l < 105) {
             sumX += x;
             sumY += y;
             hits++;
+          }
+          if (l >= 165 && sat <= 0.20) {
+            scleraHits++;
+            scleraSumX += x;
+            scleraSumY += y;
           }
         }
       }
     }
 
-    final cx = (hits >= 30 && hits <= grid * grid * 0.30)
-        ? (sumX / hits).clamp(grid * 0.36, grid * 0.64)
-        : grid * 0.50;
-    final cy = (hits >= 30 && hits <= grid * grid * 0.30)
-        ? (sumY / hits).clamp(grid * 0.36, grid * 0.64)
-        : grid * 0.50;
+    var cx = grid * 0.50;
+    var cy = grid * 0.50;
+    if (eyeScanMode == EyeScanMode.sclera &&
+        scleraHits >= 100 &&
+        scleraHits <= grid * grid * 0.45) {
+      cx = (scleraSumX / scleraHits).clamp(grid * 0.34, grid * 0.66);
+      cy = (scleraSumY / scleraHits).clamp(grid * 0.38, grid * 0.62);
+    } else if (hits >= 30 && hits <= grid * grid * 0.30) {
+      cx = (sumX / hits).clamp(grid * 0.36, grid * 0.64);
+      cy = (sumY / hits).clamp(grid * 0.36, grid * 0.64);
+    }
 
     final halfW = grid * 0.28; // 56% width
     final halfH = grid * 0.18; // 36% height -> almond eye aperture
@@ -572,8 +593,10 @@ class OrganIsolatorService {
 
     // Compute smooth [0..1] alpha map on the 160x160 grid with a 3-pass box blur
     // along the mask edge so the isolated organ has natural feathered borders.
-    var alphaGrid =
-        List<double>.generate(maskW * maskH, (i) => mask[i] ? 1.0 : 0.0);
+    var alphaGrid = List<double>.generate(
+      maskW * maskH,
+      (i) => mask[i] ? 1.0 : 0.0,
+    );
     alphaGrid = _boxBlurAlpha(alphaGrid, maskW, maskH);
     alphaGrid = _boxBlurAlpha(alphaGrid, maskW, maskH);
     // Boost interior opacity so interior pixels remain 100% crisp & unaltered
@@ -587,12 +610,18 @@ class OrganIsolatorService {
 
     // Map crop bounds to full-resolution source image
     final srcX0 = ((gLeft / maskW) * src.width).round().clamp(0, src.width - 2);
-    final srcY0 = ((gTop / maskH) * src.height).round().clamp(0, src.height - 2);
-    final srcX1 =
-        (((gRight + 1) / maskW) * src.width).round().clamp(srcX0 + 2, src.width);
-    final srcY1 = (((gBottom + 1) / maskH) * src.height)
-        .round()
-        .clamp(srcY0 + 2, src.height);
+    final srcY0 = ((gTop / maskH) * src.height).round().clamp(
+      0,
+      src.height - 2,
+    );
+    final srcX1 = (((gRight + 1) / maskW) * src.width).round().clamp(
+      srcX0 + 2,
+      src.width,
+    );
+    final srcY1 = (((gBottom + 1) / maskH) * src.height).round().clamp(
+      srcY0 + 2,
+      src.height,
+    );
 
     final cropW = srcX1 - srcX0;
     final cropH = srcY1 - srcY0;
@@ -643,8 +672,8 @@ class OrganIsolatorService {
       }
     }
 
-    final areaFraction =
-        ((cropW * cropH) / math.max(1, src.width * src.height)).clamp(0.04, 1.0);
+    final areaFraction = ((cropW * cropH) / math.max(1, src.width * src.height))
+        .clamp(0.04, 1.0);
     final zoomFactor = (1.0 / math.sqrt(areaFraction)).clamp(1.15, 4.0);
 
     return IsolatedOrganResult(

@@ -2,7 +2,11 @@ import 'dart:typed_data';
 
 import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
+import 'package:image/image.dart' as img;
 import 'package:image_picker/image_picker.dart';
+import 'package:visualcheckup/core/ai/image_preprocessor.dart';
+import 'package:visualcheckup/core/color/capture_target_verifier.dart';
+import 'package:visualcheckup/core/color/color_calibrator.dart';
 import 'package:visualcheckup/core/color/organ_isolator.dart';
 import 'package:visualcheckup/core/l10n/l10n_extensions.dart';
 import 'package:visualcheckup/core/services/camera_permission_service.dart';
@@ -204,9 +208,7 @@ class _CameraCheckScreenState extends State<CameraCheckScreen>
     if (!opened && mounted) {
       _openedSettings = false;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(context.l10n.cameraPermPermanentMsg),
-        ),
+        SnackBar(content: Text(context.l10n.cameraPermPermanentMsg)),
       );
     }
   }
@@ -221,12 +223,10 @@ class _CameraCheckScreenState extends State<CameraCheckScreen>
       CheckCategory.skinCondition ||
       CheckCategory.nail ||
       CheckCategory.eye ||
-      CheckCategory.tongue =>
-        ResolutionPreset.high,
+      CheckCategory.tongue => ResolutionPreset.high,
       CheckCategory.face ||
       CheckCategory.urine ||
-      CheckCategory.stool =>
-        ResolutionPreset.medium,
+      CheckCategory.stool => ResolutionPreset.medium,
     };
 
     final controller = CameraController(
@@ -297,14 +297,18 @@ class _CameraCheckScreenState extends State<CameraCheckScreen>
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(context.l10n.cameraAnalysisFailed(e.toString()))),
+        SnackBar(
+          content: Text(context.l10n.cameraAnalysisFailed(e.toString())),
+        ),
       );
     }
   }
 
   Future<void> _captureAndAnalyze() async {
     final controller = _controller;
-    if (controller == null || !controller.value.isInitialized || _isProcessing) {
+    if (controller == null ||
+        !controller.value.isInitialized ||
+        _isProcessing) {
       return;
     }
 
@@ -312,11 +316,16 @@ class _CameraCheckScreenState extends State<CameraCheckScreen>
     try {
       final file = await controller.takePicture();
       final bytes = await file.readAsBytes();
-      await _processBytes(bytes);
+      await _processBytes(
+        bytes,
+        cameraLensDirection: _cameras[_selectedCameraIndex].lensDirection,
+      );
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(context.l10n.cameraAnalysisFailed(e.toString()))),
+        SnackBar(
+          content: Text(context.l10n.cameraAnalysisFailed(e.toString())),
+        ),
       );
       setState(() => _isProcessing = false);
     }
@@ -352,7 +361,9 @@ class _CameraCheckScreenState extends State<CameraCheckScreen>
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(context.l10n.cameraAnalysisFailed(e.toString()))),
+        SnackBar(
+          content: Text(context.l10n.cameraAnalysisFailed(e.toString())),
+        ),
       );
       setState(() {
         _isProcessing = false;
@@ -379,8 +390,14 @@ class _CameraCheckScreenState extends State<CameraCheckScreen>
   ) async {
     final controller = _controller;
     if (controller == null || !controller.value.isInitialized) return;
-    final dx = (details.localPosition.dx / constraints.maxWidth).clamp(0.0, 1.0);
-    final dy = (details.localPosition.dy / constraints.maxHeight).clamp(0.0, 1.0);
+    final dx = (details.localPosition.dx / constraints.maxWidth).clamp(
+      0.0,
+      1.0,
+    );
+    final dy = (details.localPosition.dy / constraints.maxHeight).clamp(
+      0.0,
+      1.0,
+    );
     final point = Offset(dx, dy);
 
     setState(() => _focusPoint = details.localPosition);
@@ -396,8 +413,78 @@ class _CameraCheckScreenState extends State<CameraCheckScreen>
     });
   }
 
-  Future<void> _processBytes(Uint8List bytes) async {
+  Future<void> _processBytes(
+    Uint8List bytes, {
+    CameraLensDirection? cameraLensDirection,
+  }) async {
     try {
+      final decoded = img.decodeImage(bytes);
+      if (decoded == null) {
+        throw const FormatException('Görüntü çözümlenemedi.');
+      }
+
+      final imageQuality = ImagePreprocessor.assessQuality(
+        decoded: decoded,
+        category: widget.category,
+      );
+      final targetAssessment = CaptureTargetVerifier.assess(
+        image: decoded,
+        expectedCategory: widget.category,
+      );
+      final languageCode = mounted
+          ? Localizations.localeOf(context).languageCode
+          : 'tr';
+      final isTr = languageCode.toLowerCase() == 'tr';
+
+      if (targetAssessment.isConfidentMismatch) {
+        final likelyCategory = targetAssessment.detectedCategory!;
+        final sample = ColorCalibrator.sampleImage(image: decoded);
+        final clarityWarning = _clarityWarning(
+          isTr: isTr,
+          clarityPercent: imageQuality.clarityPercent,
+        );
+        final mismatchWarning = isTr
+            ? '${_localizedCategoryName(likelyCategory, isTr: true)} benzeri görüntü algılandı; bu karede ${_localizedCategoryName(widget.category, isTr: true)} değerlendirilmedi.'
+            : 'The image looks like ${_localizedCategoryName(likelyCategory, isTr: false)}; no ${_localizedCategoryName(widget.category, isTr: false)} assessment was made.';
+        final id =
+            '${widget.category.id}_target_${DateTime.now().microsecondsSinceEpoch}';
+        final result = AnalysisResult(
+          id: id,
+          category: widget.category,
+          riskLevel: RiskLevel.attention,
+          summaryTitle: isTr
+              ? 'Görüntü Seçilen Tarama ile Uyuşmuyor'
+              : 'Image Does Not Match This Scan',
+          summaryDetail: mismatchWarning,
+          dominantColorValue: sample.calibratedColor.toARGB32(),
+          observations: [mismatchWarning],
+          recommendations: [
+            _retakeTargetGuidance(
+              expectedCategory: widget.category,
+              isTr: isTr,
+            ),
+            if (imageQuality.clarityPercent < 50)
+              isTr
+                  ? 'Arka kamerayı tercih edin, lensi temizleyin ve telefonu sabit tutarak yeniden çekin.'
+                  : 'Prefer the rear camera, clean the lens, hold steady, and retake the photo.',
+          ],
+          warningFlags: [mismatchWarning, ?clarityWarning],
+          confidence: 0,
+          createdAt: DateTime.now(),
+          clinicalMetrics: {
+            ..._captureQualityMetrics(
+              isTr: isTr,
+              clarityPercent: imageQuality.clarityPercent,
+              cameraLensDirection: cameraLensDirection,
+            ),
+            isTr ? 'Algılanan görüntü' : 'Likely image content':
+                _localizedCategoryName(likelyCategory, isTr: isTr),
+          },
+        );
+        await _openResult(result);
+        return;
+      }
+
       // 1. Isolate & magnify ONLY the target organ (strip face/neck/hand/bg)
       final isolated = OrganIsolatorService.isolate(
         imageBytes: bytes,
@@ -408,27 +495,70 @@ class _CameraCheckScreenState extends State<CameraCheckScreen>
         setState(() => _isolatedScanPreview = isolated);
       }
 
-      final allowCloudAi = await widget.historyRepository.isCloudAiEnabled();
-      final langCode =
-          mounted ? Localizations.localeOf(context).languageCode : 'tr';
+      final allowCloudAi = await widget.historyRepository
+          .isCloudAiEnabled()
+          .timeout(const Duration(seconds: 3), onTimeout: () => false);
+      final langCode = languageCode;
 
       // 2. Run clinical analysis concurrently with the up/down laser scan animation
-      final results = await Future.wait<dynamic>([
-        widget.analyzer.analyzeImage(
-          category: widget.category,
-          imageBytes: bytes,
-          options: AnalysisOptions(
-            useWhiteReference: _useWhiteReference,
-            baseline: _baseline,
-            allowCloudAi: allowCloudAi,
-            languageCode: langCode,
-            eyeScanMode: _eyeScanMode,
-          ),
-        ),
-        if (widget.minScanDuration > Duration.zero)
-          Future<void>.delayed(widget.minScanDuration),
-      ]);
-      final analyzed = results.first as AnalysisResult;
+      final analysisFuture = widget.analyzer
+          .analyzeImage(
+            category: widget.category,
+            imageBytes: bytes,
+            options: AnalysisOptions(
+              useWhiteReference: _useWhiteReference,
+              baseline: _baseline,
+              allowCloudAi: allowCloudAi,
+              languageCode: langCode,
+              eyeScanMode: _eyeScanMode,
+            ),
+          )
+          .timeout(
+            const Duration(seconds: 25),
+            onTimeout: () => AnalysisResult(
+              id: '${widget.category.id}_timeout_${DateTime.now().microsecondsSinceEpoch}',
+              category: widget.category,
+              riskLevel: RiskLevel.attention,
+              summaryTitle: isTr ? 'Analiz Süresi Doldu' : 'Analysis Timed Out',
+              summaryDetail: isTr
+                  ? 'Bulut analizi beklenen sürede tamamlanmadı. İşlem yarım bırakılmadı; fotoğrafla tekrar deneyin veya tekrar çekin.'
+                  : 'Cloud analysis did not complete in time. The operation was stopped safely; retry or retake the photo.',
+              dominantColorValue: ColorCalibrator.sampleImage(
+                image: decoded,
+              ).calibratedColor.toARGB32(),
+              observations: [
+                isTr
+                    ? 'Uzun süren analiz güvenli biçimde durduruldu.'
+                    : 'The unusually long analysis was stopped safely.',
+              ],
+              recommendations: [
+                isTr
+                    ? 'İnternet bağlantınızı kontrol edip yeniden deneyin.'
+                    : 'Check the network connection and retry.',
+                isTr
+                    ? 'Net, iyi ışıklı ve tek hedefe odaklı bir kare çekin.'
+                    : 'Capture a sharp, well-lit photo focused on one target.',
+              ],
+              warningFlags: const [],
+              confidence: 0,
+              createdAt: DateTime.now(),
+              clinicalMetrics: _captureQualityMetrics(
+                isTr: isTr,
+                clarityPercent: imageQuality.clarityPercent,
+                cameraLensDirection: cameraLensDirection,
+              ),
+            ),
+          );
+      final scanFuture = widget.minScanDuration > Duration.zero
+          ? Future<void>.delayed(widget.minScanDuration)
+          : Future<void>.value();
+      final results = await Future.wait<dynamic>([analysisFuture, scanFuture]);
+      final analyzed = _attachImageQuality(
+        results.first as AnalysisResult,
+        isTr: isTr,
+        clarityPercent: imageQuality.clarityPercent,
+        cameraLensDirection: cameraLensDirection,
+      );
 
       // 3. Persist the isolated, body-free organ image for the report & history
       final savedPhotoPath = await CheckupPhotoStorage.savePhoto(
@@ -451,6 +581,87 @@ class _CameraCheckScreenState extends State<CameraCheckScreen>
         _isolatedScanPreview = null;
       });
     }
+  }
+
+  AnalysisResult _attachImageQuality(
+    AnalysisResult result, {
+    required bool isTr,
+    required int clarityPercent,
+    required CameraLensDirection? cameraLensDirection,
+  }) {
+    final warning = _clarityWarning(isTr: isTr, clarityPercent: clarityPercent);
+    return result.copyWith(
+      clinicalMetrics: {
+        ...result.clinicalMetrics,
+        ..._captureQualityMetrics(
+          isTr: isTr,
+          clarityPercent: clarityPercent,
+          cameraLensDirection: cameraLensDirection,
+        ),
+      },
+      observations: [...result.observations, ?warning],
+      recommendations: [
+        ...result.recommendations,
+        if (warning != null)
+          isTr
+              ? 'Lens temiz, kamera sabit ve hedefe odaklı olacak şekilde iyi ışıkta yeniden çekin.'
+              : 'Retake in good light with a clean lens, steady camera, and focus on the target.',
+      ],
+      warningFlags: [...result.warningFlags, ?warning],
+    );
+  }
+
+  Map<String, String> _captureQualityMetrics({
+    required bool isTr,
+    required int clarityPercent,
+    required CameraLensDirection? cameraLensDirection,
+  }) {
+    final cameraName = switch (cameraLensDirection) {
+      CameraLensDirection.front => isTr ? 'Ön kamera' : 'Front camera',
+      CameraLensDirection.back => isTr ? 'Arka kamera' : 'Rear camera',
+      CameraLensDirection.external =>
+        isTr ? 'Harici kamera' : 'External camera',
+      null => isTr ? 'Galeri fotoğrafı' : 'Gallery photo',
+    };
+    return {
+      isTr ? 'Netlik göstergesi' : 'Image clarity indicator':
+          '$clarityPercent/100',
+      isTr ? 'Çekim kaynağı' : 'Capture source': cameraName,
+    };
+  }
+
+  String? _clarityWarning({required bool isTr, required int clarityPercent}) {
+    if (clarityPercent >= 50) return null;
+    return isTr
+        ? 'Netlik göstergesi $clarityPercent/100. Düşük netlik görüntü ayrıntılarını kaçırabilir ve değerlendirmenin güvenilirliğini azaltabilir. Bu puan tıbbi doğruluk yüzdesi değildir.'
+        : 'Image clarity indicator: $clarityPercent/100. Low clarity can hide image details and reduce assessment reliability. This score is not a medical accuracy percentage.';
+  }
+
+  String _localizedCategoryName(CheckCategory category, {required bool isTr}) {
+    if (isTr) return category.title;
+    return switch (category) {
+      CheckCategory.eye => 'eye',
+      CheckCategory.nail => 'nail',
+      CheckCategory.tongue => 'tongue',
+      CheckCategory.face => 'face',
+      CheckCategory.skinCondition => 'skin lesion',
+      CheckCategory.urine => 'urine sample',
+      CheckCategory.stool => 'stool sample',
+    };
+  }
+
+  String _retakeTargetGuidance({
+    required CheckCategory expectedCategory,
+    required bool isTr,
+  }) {
+    if (expectedCategory == CheckCategory.eye) {
+      return isTr
+          ? 'Göz taraması için göz akını kadraja ortalayın; netleme için ekranda gözün üzerine dokunun.'
+          : 'Center the white of the eye and tap it on screen to focus.';
+    }
+    return isTr
+        ? 'Tırnak taraması için tek bir tırnağı kadraja ortalayın; netleme için tırnağın üzerine dokunun.'
+        : 'Center one nail in the frame and tap it on screen to focus.';
   }
 
   Future<void> _openResult(AnalysisResult result) async {
@@ -528,10 +739,7 @@ class _CameraCheckScreenState extends State<CameraCheckScreen>
                       SizedBox(height: 2),
                       Text(
                         'En doğru klinik renk ve analiz sonucu için ipuçları',
-                        style: TextStyle(
-                          color: Colors.white70,
-                          fontSize: 12,
-                        ),
+                        style: TextStyle(color: Colors.white70, fontSize: 12),
                       ),
                     ],
                   ),
@@ -544,7 +752,7 @@ class _CameraCheckScreenState extends State<CameraCheckScreen>
               iconColor: const Color(0xFF10B981),
               title: '1. Doğal Gün Işığı (Altın Standart)',
               desc:
-                  'Mümkünse bir pencere kenarında, doğrudan gözü/cildi yakmayan aydınlık difüz gün ışığında çekim yapın. Bu, yapay ampul renk sapmalarını tamamen sıfırlar.',
+                  'Mümkünse pencere kenarında, doğrudan güneş almayan aydınlık gün ışığında çekin. Işık rengi ve gölgeler sonucu etkileyebileceği için farklı ışıklarda çekilen sonuçları birebir karşılaştırmayın.',
             ),
             const SizedBox(height: 12),
             _buildGuideCard(
@@ -552,7 +760,7 @@ class _CameraCheckScreenState extends State<CameraCheckScreen>
               iconColor: const Color(0xFF38BDF8),
               title: '2. Beyaz Referans Kağıdı',
               desc:
-                  'Sarı akkor veya sıcak ampul bulunan ortamlarda ekranın üzerindeki [Beyaz Referans] butonunu açın. Kadrajın altındaki işaretli kutuya küçük temiz bir beyaz kağıt yerleştirin. Uygulama Von Kries algoritmasıyla renkleri otomatik D65 nötr seviyesine çeker.',
+                  'Beyaz referans özelliğini yalnızca ekrandaki kılavuza temiz beyaz bir yüzey yerleştirebildiğinizde kullanın. Bu kalibrasyon ışık kaynaklı renk kaymasını azaltmaya yardımcı olur; tüm kamera ve ekran farklarını ortadan kaldırmaz.',
             ),
             const SizedBox(height: 12),
             _buildGuideCard(
@@ -560,15 +768,23 @@ class _CameraCheckScreenState extends State<CameraCheckScreen>
               iconColor: const Color(0xFFF59E0B),
               title: '3. Parlama & Gölge Önleme',
               desc:
-                  'Tırnak, göz veya nemli cilt yüzeylerinde doğrudan flaş açmak aşırı parlamaya yol açabilir. Kamerayı 45 derecelik hafif bir açıyla tutun. Algoritmamız %15 aşırı yansımayı otomatik filtreler.',
+                  'Flaş ve doğrudan ışık parlama oluşturup renk ayrıntılarını örtebilir. Kamerayı sabit tutun; parlama veya sert gölge varsa ışığı değiştirip yeniden çekin.',
+            ),
+            const SizedBox(height: 12),
+            _buildGuideCard(
+              icon: Icons.center_focus_strong_outlined,
+              iconColor: const Color(0xFF22D3EE),
+              title: '4. Kamera Netliği',
+              desc:
+                  'Lensin temiz olduğundan emin olun, hedef bölgeye ekranda dokunarak netleyin ve telefonu sabit tutun. Mümkünse dijital yakınlaştırma yerine hedefi kadraja yaklaştırın; cihazınızın arka kamerası genellikle daha fazla ayrıntı sunabilir.',
             ),
             const SizedBox(height: 12),
             _buildGuideCard(
               icon: Icons.verified_user_outlined,
               iconColor: const Color(0xFFA78BFA),
-              title: '4. Yüksek Güvenilirlik Puanı',
+              title: '5. Netlik ve Sonuç',
               desc:
-                  'Doğru ışık ve renk dengesi sağlandığında, görsel analiz ve CIE L*a*b* renk hassasiyeti maksimum güvenilirlikle (%92) çalışır.',
+                  'Rapor netlik göstergesini 0–100 arasında verir. Düşük puan ayrıntıların bulanık veya yetersiz olduğunu ve değerlendirmenin güvenilirliğinin azalabileceğini belirtir; bu puan tıbbi doğruluk yüzdesi değildir.',
             ),
             const SizedBox(height: 20),
             SizedBox(
@@ -667,7 +883,8 @@ class _CameraCheckScreenState extends State<CameraCheckScreen>
         title: Text(widget.category.localizedTitle(l10n)),
         actions: [
           IconButton(
-            onPressed: () => ModuleReferenceSheet.show(context, widget.category),
+            onPressed: () =>
+                ModuleReferenceSheet.show(context, widget.category),
             tooltip: l10n.tooltipReferenceGuide,
             icon: const Icon(Icons.menu_book_outlined),
           ),
@@ -694,520 +911,554 @@ class _CameraCheckScreenState extends State<CameraCheckScreen>
               isTurkish: Localizations.localeOf(context).languageCode == 'tr',
             )
           : Column(
-        children: [
-          // Top guidance & calibration bar
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
-            color: const Color(0xFF141A1A),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    Icon(
-                      Icons.wb_sunny_outlined,
-                      size: 18,
-                      color: widget.category.accentColor,
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        widget.category.localizedSubtitle(l10n),
-                        style: const TextStyle(
-                          color: Colors.white70,
-                          fontSize: 13,
-                          height: 1.35,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 6,
-                  children: [
-                    InkWell(
-                      borderRadius: BorderRadius.circular(20),
-                      onTap: () => _showLightingAndColorGuide(context),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 5,
-                        ),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF10B981).withValues(alpha: 0.20),
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(
-                            color: const Color(0xFF34D399).withValues(alpha: 0.5),
+                // Top guidance & calibration bar
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+                  color: const Color(0xFF141A1A),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.wb_sunny_outlined,
+                            size: 18,
+                            color: widget.category.accentColor,
                           ),
-                        ),
-                        child: const Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.lightbulb_circle_outlined,
-                              size: 14,
-                              color: Color(0xFF34D399),
-                            ),
-                            SizedBox(width: 5),
-                            Text(
-                              'Işık & Renk',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    InkWell(
-                      borderRadius: BorderRadius.circular(20),
-                      onTap: () => setState(
-                        () => _useWhiteReference = !_useWhiteReference,
-                      ),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 5,
-                        ),
-                        decoration: BoxDecoration(
-                          color: _useWhiteReference
-                              ? const Color(0xFF17A398).withValues(alpha: 0.25)
-                              : Colors.white10,
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(
-                            color: _useWhiteReference
-                                ? const Color(0xFF17A398)
-                                : Colors.white24,
-                          ),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              _useWhiteReference
-                                  ? Icons.wb_auto_rounded
-                                  : Icons.wb_auto_outlined,
-                              size: 14,
-                              color: _useWhiteReference
-                                  ? const Color(0xFF5CE1D6)
-                                  : Colors.white60,
-                            ),
-                            const SizedBox(width: 6),
-                            Text(
-                              _useWhiteReference
-                                  ? l10n.cameraWhiteRefOn
-                                  : l10n.cameraWhiteRefOff,
-                              style: TextStyle(
-                                color: _useWhiteReference
-                                    ? Colors.white
-                                    : Colors.white70,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    if (widget.category == CheckCategory.eye)
-                      InkWell(
-                        borderRadius: BorderRadius.circular(20),
-                        onTap: () => setState(() {
-                          _eyeScanMode = _eyeScanMode == EyeScanMode.sclera
-                              ? EyeScanMode.palpebralConjunctiva
-                              : EyeScanMode.sclera;
-                        }),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 5,
-                          ),
-                          decoration: BoxDecoration(
-                            color: _eyeScanMode ==
-                                    EyeScanMode.palpebralConjunctiva
-                                ? const Color(0xFFD65A6F)
-                                    .withValues(alpha: 0.28)
-                                : Colors.white10,
-                            borderRadius: BorderRadius.circular(20),
-                            border: Border.all(
-                              color: _eyeScanMode ==
-                                      EyeScanMode.palpebralConjunctiva
-                                  ? const Color(0xFFFF8FA2)
-                                  : Colors.white24,
-                            ),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                _eyeScanMode == EyeScanMode.palpebralConjunctiva
-                                    ? Icons.bloodtype_outlined
-                                    : Icons.visibility_outlined,
-                                size: 14,
-                                color: _eyeScanMode ==
-                                        EyeScanMode.palpebralConjunctiva
-                                    ? const Color(0xFFFFA6B5)
-                                    : Colors.white70,
-                              ),
-                              const SizedBox(width: 6),
-                              Text(
-                                _eyeScanMode == EyeScanMode.palpebralConjunctiva
-                                    ? l10n.cameraEyeModeConjunctiva
-                                    : l10n.cameraEyeModeSclera,
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    InkWell(
-                      borderRadius: BorderRadius.circular(20),
-                      onTap: () => ModuleReferenceSheet.show(
-                        context,
-                        widget.category,
-                        focusSelfTests: true,
-                      ),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 5,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.white10,
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(color: Colors.white24),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(
-                              Icons.fact_check_outlined,
-                              size: 14,
-                              color: Color(0xFF5CE1D6),
-                            ),
-                            const SizedBox(width: 5),
-                            Text(
-                              l10n.cameraClinicalAtlasChip,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    if (widget.category.supportsQuickColorCard)
-                      InkWell(
-                        borderRadius: BorderRadius.circular(20),
-                        onTap: () {
-                          Navigator.of(context).pushReplacement(
-                            MaterialPageRoute<void>(
-                              builder: (_) => QuickColorCardScreen(
-                                category: widget.category,
-                                historyRepository: widget.historyRepository,
-                              ),
-                            ),
-                          );
-                        },
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 5,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Colors.white12,
-                            borderRadius: BorderRadius.circular(20),
-                            border: Border.all(color: Colors.white30),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(
-                                Icons.palette_outlined,
-                                size: 14,
-                                color: Colors.white,
-                              ),
-                              const SizedBox(width: 6),
-                              Text(
-                                l10n.menuQuickColorCard,
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    if (_baseline != null)
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 5,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.white10,
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(color: Colors.white24),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Container(
-                              width: 10,
-                              height: 10,
-                              decoration: BoxDecoration(
-                                color: _baseline!.color,
-                                shape: BoxShape.circle,
-                                border: Border.all(color: Colors.white70),
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                            Text(
-                              l10n.cameraBaselineActive,
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              widget.category.localizedSubtitle(l10n),
                               style: const TextStyle(
                                 color: Colors.white70,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w500,
+                                fontSize: 13,
+                                height: 1.35,
                               ),
                             ),
-                          ],
-                        ),
-                      ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-
-          // Camera preview + Tap-to-Focus + framing reticles + Zoom slider
-          Expanded(
-            child: LayoutBuilder(
-              builder: (context, constraints) => Stack(
-                fit: StackFit.expand,
-                children: [
-                  GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTapDown: (d) => _handleTapToFocus(d, constraints),
-                    child: _buildPreviewArea(),
-                  ),
-                  if (_focusPoint != null)
-                    Positioned(
-                      left: (_focusPoint!.dx - 26).clamp(
-                        0.0,
-                        (constraints.maxWidth - 52).clamp(0.0, double.infinity),
-                      ),
-                      top: (_focusPoint!.dy - 26).clamp(
-                        0.0,
-                        (constraints.maxHeight - 52).clamp(0.0, double.infinity),
-                      ),
-                      child: IgnorePointer(
-                        child: Container(
-                          width: 52,
-                          height: 52,
-                          decoration: BoxDecoration(
-                            border: Border.all(
-                              color: const Color(0xFF5CE1D6),
-                              width: 2.2,
-                            ),
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                        ),
-                      ),
-                    ),
-                  if (_controller != null &&
-                      _controller!.value.isInitialized &&
-                      _maxZoom > _minZoom + 0.1)
-                    Positioned(
-                      left: 24,
-                      right: 24,
-                      bottom: 10,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.black54,
-                          borderRadius: BorderRadius.circular(24),
-                        ),
-                        child: Row(
-                          children: [
-                            const Icon(
-                              Icons.zoom_in_rounded,
-                              color: Colors.white70,
-                              size: 18,
-                            ),
-                            Expanded(
-                              child: SliderTheme(
-                                data: SliderTheme.of(context).copyWith(
-                                  trackHeight: 2.5,
-                                  thumbShape: const RoundSliderThumbShape(
-                                    enabledThumbRadius: 7,
-                                  ),
-                                ),
-                                child: Slider(
-                                  value: _currentZoom.clamp(_minZoom, _maxZoom),
-                                  min: _minZoom,
-                                  max: _maxZoom,
-                                  activeColor: const Color(0xFF5CE1D6),
-                                  inactiveColor: Colors.white24,
-                                  onChanged: _setZoom,
-                                ),
-                              ),
-                            ),
-                            Text(
-                              '${_currentZoom.toStringAsFixed(1)}x',
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  if (_controller != null && _controller!.value.isInitialized)
-                    IgnorePointer(
-                      child: LayoutBuilder(
-                        builder: (context, innerConstraints) {
-                          final h = innerConstraints.maxHeight;
-                          return Stack(
-                            fit: StackFit.expand,
-                            children: [
-                              Center(
-                                child: SizedBox(
-                                  width: 224,
-                                  height: 224,
-                                  child: CustomPaint(
-                                    painter: _AnatomicalReticlePainter(
-                                      category: widget.category,
-                                      eyeScanMode: _eyeScanMode,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              if (_useWhiteReference)
-                                Positioned(
-                                  top: h * 0.72,
-                                  left: 0,
-                                  right: 0,
-                                  child: Center(
-                                    child: Container(
-                                      width: 170,
-                                      height: (h * 0.14).clamp(44.0, 76.0),
-                                      decoration: BoxDecoration(
-                                        color:
-                                            Colors.white.withValues(alpha: 0.10),
-                                        border: Border.all(
-                                          color: const Color(0xFF5CE1D6),
-                                          width: 1.8,
-                                        ),
-                                        borderRadius: BorderRadius.circular(14),
-                                      ),
-                                    alignment: Alignment.center,
-                                    child: Text(
-                                      l10n.cameraWhiteRefOn,
-                                      textAlign: TextAlign.center,
-                                      style: const TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w600,
-                                        shadows: [
-                                          Shadow(
-                                            color: Colors.black87,
-                                            blurRadius: 4,
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                          ],
-                        );
-                      },
-                    ),
-                  ),
-                if (_isProcessing)
-                  Container(
-                    color: Colors.black54,
-                    child: Center(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const CircularProgressIndicator(color: Colors.white),
-                          const SizedBox(height: 12),
-                          Text(
-                            l10n.cameraAnalyzing,
-                            style: const TextStyle(color: Colors.white),
                           ),
                         ],
                       ),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 6,
+                        children: [
+                          InkWell(
+                            borderRadius: BorderRadius.circular(20),
+                            onTap: () => _showLightingAndColorGuide(context),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 5,
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(
+                                  0xFF10B981,
+                                ).withValues(alpha: 0.20),
+                                borderRadius: BorderRadius.circular(20),
+                                border: Border.all(
+                                  color: const Color(
+                                    0xFF34D399,
+                                  ).withValues(alpha: 0.5),
+                                ),
+                              ),
+                              child: const Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.lightbulb_circle_outlined,
+                                    size: 14,
+                                    color: Color(0xFF34D399),
+                                  ),
+                                  SizedBox(width: 5),
+                                  Text(
+                                    'Işık & Renk',
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          InkWell(
+                            borderRadius: BorderRadius.circular(20),
+                            onTap: () => setState(
+                              () => _useWhiteReference = !_useWhiteReference,
+                            ),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 5,
+                              ),
+                              decoration: BoxDecoration(
+                                color: _useWhiteReference
+                                    ? const Color(
+                                        0xFF17A398,
+                                      ).withValues(alpha: 0.25)
+                                    : Colors.white10,
+                                borderRadius: BorderRadius.circular(20),
+                                border: Border.all(
+                                  color: _useWhiteReference
+                                      ? const Color(0xFF17A398)
+                                      : Colors.white24,
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    _useWhiteReference
+                                        ? Icons.wb_auto_rounded
+                                        : Icons.wb_auto_outlined,
+                                    size: 14,
+                                    color: _useWhiteReference
+                                        ? const Color(0xFF5CE1D6)
+                                        : Colors.white60,
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    _useWhiteReference
+                                        ? l10n.cameraWhiteRefOn
+                                        : l10n.cameraWhiteRefOff,
+                                    style: TextStyle(
+                                      color: _useWhiteReference
+                                          ? Colors.white
+                                          : Colors.white70,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          if (widget.category == CheckCategory.eye)
+                            InkWell(
+                              borderRadius: BorderRadius.circular(20),
+                              onTap: () => setState(() {
+                                _eyeScanMode =
+                                    _eyeScanMode == EyeScanMode.sclera
+                                    ? EyeScanMode.palpebralConjunctiva
+                                    : EyeScanMode.sclera;
+                              }),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 5,
+                                ),
+                                decoration: BoxDecoration(
+                                  color:
+                                      _eyeScanMode ==
+                                          EyeScanMode.palpebralConjunctiva
+                                      ? const Color(
+                                          0xFFD65A6F,
+                                        ).withValues(alpha: 0.28)
+                                      : Colors.white10,
+                                  borderRadius: BorderRadius.circular(20),
+                                  border: Border.all(
+                                    color:
+                                        _eyeScanMode ==
+                                            EyeScanMode.palpebralConjunctiva
+                                        ? const Color(0xFFFF8FA2)
+                                        : Colors.white24,
+                                  ),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      _eyeScanMode ==
+                                              EyeScanMode.palpebralConjunctiva
+                                          ? Icons.bloodtype_outlined
+                                          : Icons.visibility_outlined,
+                                      size: 14,
+                                      color:
+                                          _eyeScanMode ==
+                                              EyeScanMode.palpebralConjunctiva
+                                          ? const Color(0xFFFFA6B5)
+                                          : Colors.white70,
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      _eyeScanMode ==
+                                              EyeScanMode.palpebralConjunctiva
+                                          ? l10n.cameraEyeModeConjunctiva
+                                          : l10n.cameraEyeModeSclera,
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          InkWell(
+                            borderRadius: BorderRadius.circular(20),
+                            onTap: () => ModuleReferenceSheet.show(
+                              context,
+                              widget.category,
+                              focusSelfTests: true,
+                            ),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 5,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.white10,
+                                borderRadius: BorderRadius.circular(20),
+                                border: Border.all(color: Colors.white24),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(
+                                    Icons.fact_check_outlined,
+                                    size: 14,
+                                    color: Color(0xFF5CE1D6),
+                                  ),
+                                  const SizedBox(width: 5),
+                                  Text(
+                                    l10n.cameraClinicalAtlasChip,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          if (widget.category.supportsQuickColorCard)
+                            InkWell(
+                              borderRadius: BorderRadius.circular(20),
+                              onTap: () {
+                                Navigator.of(context).pushReplacement(
+                                  MaterialPageRoute<void>(
+                                    builder: (_) => QuickColorCardScreen(
+                                      category: widget.category,
+                                      historyRepository:
+                                          widget.historyRepository,
+                                    ),
+                                  ),
+                                );
+                              },
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 5,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: Colors.white12,
+                                  borderRadius: BorderRadius.circular(20),
+                                  border: Border.all(color: Colors.white30),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Icon(
+                                      Icons.palette_outlined,
+                                      size: 14,
+                                      color: Colors.white,
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      l10n.menuQuickColorCard,
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          if (_baseline != null)
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 5,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.white10,
+                                borderRadius: BorderRadius.circular(20),
+                                border: Border.all(color: Colors.white24),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Container(
+                                    width: 10,
+                                    height: 10,
+                                    decoration: BoxDecoration(
+                                      color: _baseline!.color,
+                                      shape: BoxShape.circle,
+                                      border: Border.all(color: Colors.white70),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    l10n.cameraBaselineActive,
+                                    style: const TextStyle(
+                                      color: Colors.white70,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+
+                // Camera preview + Tap-to-Focus + framing reticles + Zoom slider
+                Expanded(
+                  child: LayoutBuilder(
+                    builder: (context, constraints) => Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTapDown: (d) => _handleTapToFocus(d, constraints),
+                          child: _buildPreviewArea(),
+                        ),
+                        if (_focusPoint != null)
+                          Positioned(
+                            left: (_focusPoint!.dx - 26).clamp(
+                              0.0,
+                              (constraints.maxWidth - 52).clamp(
+                                0.0,
+                                double.infinity,
+                              ),
+                            ),
+                            top: (_focusPoint!.dy - 26).clamp(
+                              0.0,
+                              (constraints.maxHeight - 52).clamp(
+                                0.0,
+                                double.infinity,
+                              ),
+                            ),
+                            child: IgnorePointer(
+                              child: Container(
+                                width: 52,
+                                height: 52,
+                                decoration: BoxDecoration(
+                                  border: Border.all(
+                                    color: const Color(0xFF5CE1D6),
+                                    width: 2.2,
+                                  ),
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                              ),
+                            ),
+                          ),
+                        if (_controller != null &&
+                            _controller!.value.isInitialized &&
+                            _maxZoom > _minZoom + 0.1)
+                          Positioned(
+                            left: 24,
+                            right: 24,
+                            bottom: 10,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.black54,
+                                borderRadius: BorderRadius.circular(24),
+                              ),
+                              child: Row(
+                                children: [
+                                  const Icon(
+                                    Icons.zoom_in_rounded,
+                                    color: Colors.white70,
+                                    size: 18,
+                                  ),
+                                  Expanded(
+                                    child: SliderTheme(
+                                      data: SliderTheme.of(context).copyWith(
+                                        trackHeight: 2.5,
+                                        thumbShape: const RoundSliderThumbShape(
+                                          enabledThumbRadius: 7,
+                                        ),
+                                      ),
+                                      child: Slider(
+                                        value: _currentZoom.clamp(
+                                          _minZoom,
+                                          _maxZoom,
+                                        ),
+                                        min: _minZoom,
+                                        max: _maxZoom,
+                                        activeColor: const Color(0xFF5CE1D6),
+                                        inactiveColor: Colors.white24,
+                                        onChanged: _setZoom,
+                                      ),
+                                    ),
+                                  ),
+                                  Text(
+                                    '${_currentZoom.toStringAsFixed(1)}x',
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        if (_controller != null &&
+                            _controller!.value.isInitialized)
+                          IgnorePointer(
+                            child: LayoutBuilder(
+                              builder: (context, innerConstraints) {
+                                final h = innerConstraints.maxHeight;
+                                return Stack(
+                                  fit: StackFit.expand,
+                                  children: [
+                                    Center(
+                                      child: SizedBox(
+                                        width: 224,
+                                        height: 224,
+                                        child: CustomPaint(
+                                          painter: _AnatomicalReticlePainter(
+                                            category: widget.category,
+                                            eyeScanMode: _eyeScanMode,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    if (_useWhiteReference)
+                                      Positioned(
+                                        top: h * 0.72,
+                                        left: 0,
+                                        right: 0,
+                                        child: Center(
+                                          child: Container(
+                                            width: 170,
+                                            height: (h * 0.14).clamp(
+                                              44.0,
+                                              76.0,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: Colors.white.withValues(
+                                                alpha: 0.10,
+                                              ),
+                                              border: Border.all(
+                                                color: const Color(0xFF5CE1D6),
+                                                width: 1.8,
+                                              ),
+                                              borderRadius:
+                                                  BorderRadius.circular(14),
+                                            ),
+                                            alignment: Alignment.center,
+                                            child: Text(
+                                              l10n.cameraWhiteRefOn,
+                                              textAlign: TextAlign.center,
+                                              style: const TextStyle(
+                                                color: Colors.white,
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.w600,
+                                                shadows: [
+                                                  Shadow(
+                                                    color: Colors.black87,
+                                                    blurRadius: 4,
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                  ],
+                                );
+                              },
+                            ),
+                          ),
+                        if (_isProcessing)
+                          Container(
+                            color: Colors.black54,
+                            child: Center(
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const CircularProgressIndicator(
+                                    color: Colors.white,
+                                  ),
+                                  const SizedBox(height: 12),
+                                  Text(
+                                    l10n.cameraAnalyzing,
+                                    style: const TextStyle(color: Colors.white),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                      ],
                     ),
                   ),
+                ),
+
+                // Bottom controls
+                SafeArea(
+                  top: false,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 24,
+                      vertical: 20,
+                    ),
+                    color: Colors.black,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        IconButton.filledTonal(
+                          key: const Key('camera_pick_gallery_button'),
+                          onPressed: _isProcessing ? null : _pickFromGallery,
+                          tooltip: l10n.cameraPickGalleryBtn,
+                          icon: const Icon(Icons.photo_library_outlined),
+                        ),
+                        GestureDetector(
+                          onTap: _controller != null && !_isProcessing
+                              ? _captureAndAnalyze
+                              : null,
+                          child: Container(
+                            width: 74,
+                            height: 74,
+                            padding: const EdgeInsets.all(4),
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              border: Border.all(color: Colors.white, width: 4),
+                            ),
+                            child: Container(
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: _controller != null
+                                    ? Colors.white
+                                    : Colors.white38,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 48),
+                      ],
+                    ),
+                  ),
+                ),
               ],
             ),
-            ),
-          ),
-
-          // Bottom controls
-          SafeArea(
-            top: false,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
-              color: Colors.black,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  IconButton.filledTonal(
-                    key: const Key('camera_pick_gallery_button'),
-                    onPressed: _isProcessing ? null : _pickFromGallery,
-                    tooltip: l10n.cameraPickGalleryBtn,
-                    icon: const Icon(Icons.photo_library_outlined),
-                  ),
-                  GestureDetector(
-                    onTap: _controller != null && !_isProcessing
-                        ? _captureAndAnalyze
-                        : null,
-                    child: Container(
-                      width: 74,
-                      height: 74,
-                      padding: const EdgeInsets.all(4),
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(color: Colors.white, width: 4),
-                      ),
-                      child: Container(
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: _controller != null
-                              ? Colors.white
-                              : Colors.white38,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 48),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
     );
   }
 
@@ -1222,7 +1473,7 @@ class _CameraCheckScreenState extends State<CameraCheckScreen>
     if (_hasCameraError || _controller == null) {
       final isPermanentlyDenied =
           _permissionState == CameraPermissionState.permanentlyDenied ||
-              _permissionState == CameraPermissionState.restricted;
+          _permissionState == CameraPermissionState.restricted;
       final isDenied = _permissionState == CameraPermissionState.denied;
 
       final errorMessage = isPermanentlyDenied
@@ -1378,30 +1629,42 @@ class _AnatomicalReticlePainter extends CustomPainter {
           ..quadraticBezierTo(w * 0.16, h * 0.64, w * 0.22, h * 0.14)
           ..close();
         canvas.drawPath(tongue, framePaint);
-        canvas.drawLine(
-          Offset(cx, h * 0.20),
-          Offset(cx, h * 0.72),
-          guidePaint,
-        );
+        canvas.drawLine(Offset(cx, h * 0.20), Offset(cx, h * 0.72), guidePaint);
         _drawLabel(canvas, 'Dil Yüzeyi', Offset(cx, h * 0.92));
       case CheckCategory.skinCondition:
         // Outer healthy-skin ring + inner lesion target + 6mm reference guide
         canvas.drawCircle(Offset(cx, cy), w * 0.36, framePaint);
-        canvas.drawCircle(Offset(cx, cy), w * 0.18, guidePaint..strokeWidth = 2.0);
+        canvas.drawCircle(
+          Offset(cx, cy),
+          w * 0.18,
+          guidePaint..strokeWidth = 2.0,
+        );
         // Crosshair ticks
         canvas.drawLine(Offset(cx - 10, cy), Offset(cx + 10, cy), guidePaint);
         canvas.drawLine(Offset(cx, cy - 10), Offset(cx, cy + 10), guidePaint);
-        _drawLabel(canvas, 'Lezyon + Çevre Deri (10-15 cm)', Offset(cx, h * 0.90));
+        _drawLabel(
+          canvas,
+          'Lezyon + Çevre Deri (10-15 cm)',
+          Offset(cx, h * 0.90),
+        );
       case CheckCategory.face:
         canvas.drawOval(
-          Rect.fromCenter(center: Offset(cx, cy), width: w * 0.66, height: h * 0.82),
+          Rect.fromCenter(
+            center: Offset(cx, cy),
+            width: w * 0.66,
+            height: h * 0.82,
+          ),
           framePaint,
         );
       case CheckCategory.urine:
       case CheckCategory.stool:
         canvas.drawRRect(
           RRect.fromRectAndRadius(
-            Rect.fromCenter(center: Offset(cx, cy), width: w * 0.78, height: h * 0.78),
+            Rect.fromCenter(
+              center: Offset(cx, cy),
+              width: w * 0.78,
+              height: h * 0.78,
+            ),
             const Radius.circular(24),
           ),
           framePaint,
@@ -1422,7 +1685,10 @@ class _AnatomicalReticlePainter extends CustomPainter {
       ),
       textDirection: TextDirection.ltr,
     )..layout();
-    tp.paint(canvas, Offset(center.dx - tp.width / 2, center.dy - tp.height / 2));
+    tp.paint(
+      canvas,
+      Offset(center.dx - tp.width / 2, center.dy - tp.height / 2),
+    );
   }
 
   @override

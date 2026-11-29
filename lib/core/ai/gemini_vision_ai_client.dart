@@ -5,13 +5,12 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:visualcheckup/core/ai/ai_vision_contract.dart';
+import 'package:visualcheckup/core/services/pinned_http_client.dart';
 
 /// Server-side Cloud Function Vision AI client (`analyzeVisualHealth` in
 /// `europe-west1`) that keeps `GEMINI_API_KEY` strictly on the backend.
 class CloudFunctionVisionAiClient implements VisionAiClient {
-  const CloudFunctionVisionAiClient({
-    this.region = 'europe-west1',
-  });
+  const CloudFunctionVisionAiClient({this.region = 'europe-west1'});
 
   final String region;
 
@@ -33,7 +32,9 @@ class CloudFunctionVisionAiClient implements VisionAiClient {
     final data = result.data;
     final text = data['text']?.toString();
     if (text == null || text.trim().isEmpty) {
-      throw Exception('Cloud Function analyzeVisualHealth returned empty text.');
+      throw Exception(
+        'Cloud Function analyzeVisualHealth returned empty text.',
+      );
     }
     return text;
   }
@@ -45,10 +46,8 @@ class CloudFunctionVisionAiClient implements VisionAiClient {
 /// when Firebase is initialized and no local dev `--dart-define=GEMINI_API_KEY`
 /// is supplied; also supports direct REST calls for local development/testing.
 class GeminiVisionAiClient implements VisionAiClient {
-  GeminiVisionAiClient({
-    required this.apiKey,
-    http.Client? httpClient,
-  }) : _httpClient = httpClient ?? http.Client();
+  GeminiVisionAiClient({required this.apiKey, http.Client? httpClient})
+    : _httpClient = httpClient ?? http.Client();
 
   static const String envApiKey = String.fromEnvironment('GEMINI_API_KEY');
 
@@ -62,7 +61,21 @@ class GeminiVisionAiClient implements VisionAiClient {
   static VisionAiClient? fromEnvironment({http.Client? httpClient}) {
     final trimmed = envApiKey.trim();
     if (trimmed.isNotEmpty) {
-      return GeminiVisionAiClient(apiKey: trimmed, httpClient: httpClient);
+      http.Client? configuredClient = httpClient;
+      const pinValue = String.fromEnvironment('HTTP_SHA256_PINS');
+      if (configuredClient == null && pinValue.trim().isNotEmpty) {
+        configuredClient = ConfiguredPinnedHttpClient(
+          sha256Pins: pinValue
+              .split(',')
+              .map((pin) => pin.trim())
+              .where((pin) => pin.isNotEmpty)
+              .toSet(),
+        );
+      }
+      return GeminiVisionAiClient(
+        apiKey: trimmed,
+        httpClient: configuredClient,
+      );
     }
     try {
       if (Firebase.apps.isNotEmpty) {
