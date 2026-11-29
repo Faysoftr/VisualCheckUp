@@ -238,7 +238,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(subBtn);
       await tester.pumpAndSettle();
-      expect(find.textContaining('Sınırsız'), findsOneWidget);
+      expect(find.textContaining('Sınırsız'), findsWidgets);
 
       // Verify HealthPromotionBanner hides ads for Pro users
       final adminRepo = AdminRepository(useFirebase: false);

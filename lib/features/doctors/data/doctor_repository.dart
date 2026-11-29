@@ -221,7 +221,6 @@ class DoctorRepository {
 
     final q = searchQuery.trim().toLowerCase();
     final list = merged.values.where((d) {
-      if (d.isSampleDoctor) return false;
       if (!d.isVerified || d.status != DoctorApplicationStatus.approved) {
         return false;
       }
