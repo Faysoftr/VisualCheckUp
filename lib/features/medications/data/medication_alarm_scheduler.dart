@@ -376,6 +376,23 @@ class LocalMedicationAlarmScheduler implements MedicationAlarmScheduler {
     return scheduled;
   }
 
+  Future<AndroidScheduleMode> _androidScheduleMode() async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
+      return AndroidScheduleMode.exactAllowWhileIdle;
+    }
+    try {
+      final androidPlugin = _plugin.resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin>();
+      final exactAllowed =
+          await androidPlugin?.canScheduleExactNotifications() ?? true;
+      return exactAllowed
+          ? AndroidScheduleMode.exactAllowWhileIdle
+          : AndroidScheduleMode.inexactAllowWhileIdle;
+    } catch (_) {
+      return AndroidScheduleMode.inexactAllowWhileIdle;
+    }
+  }
+
   @override
   Future<void> scheduleReminder(
     MedicationReminder reminder, {
@@ -403,6 +420,7 @@ class LocalMedicationAlarmScheduler implements MedicationAlarmScheduler {
       final days = reminder.weekdays.isEmpty
           ? MedicationReminder.allWeekdays
           : reminder.weekdays;
+      final scheduleMode = await _androidScheduleMode();
 
       for (final day in days) {
         final scheduledDate =
@@ -413,13 +431,14 @@ class LocalMedicationAlarmScheduler implements MedicationAlarmScheduler {
           body: body,
           scheduledDate: scheduledDate,
           notificationDetails: details,
-          androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+          androidScheduleMode: scheduleMode,
           matchDateTimeComponents: DateTimeComponents.dayOfWeekAndTime,
           payload: '$_payloadPrefix${reminder.id}',
         );
       }
-    } catch (_) {
-      // Fall back silently if exact alarms or platform channels are unavailable.
+    } catch (error, stackTrace) {
+      debugPrint('[MedicationAlarm] Failed to schedule ${reminder.id}: $error');
+      debugPrintStack(stackTrace: stackTrace, label: 'Medication alarm stack');
     }
   }
 

@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:visualcheckup/app.dart';
 import 'package:visualcheckup/core/ai/ai_vision_contract.dart';
 import 'package:visualcheckup/core/l10n/locale_controller.dart';
+import 'package:visualcheckup/core/safety/biometric_guard.dart';
 import 'package:visualcheckup/features/auth/domain/auth_user.dart';
 import 'package:visualcheckup/features/checkup/data/history_repository.dart';
 import 'package:visualcheckup/features/checkup/domain/analysis_result.dart';
@@ -112,6 +113,10 @@ void main() {
     testWidgets('follows phone system language automatically and opens Settings with permissions & language', (
       tester,
     ) async {
+      BiometricGuard.setAuthOverrideForTesting(
+        ({reason = 'Sensitive health data'}) async => true,
+      );
+      addTearDown(() => BiometricGuard.setAuthOverrideForTesting(null));
       tester.view.physicalSize = const Size(430, 932);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() {
@@ -205,6 +210,10 @@ void main() {
     testWidgets('Recent Checks and HistoryScreen translate stored Turkish checks into active language', (
       tester,
     ) async {
+      BiometricGuard.setAuthOverrideForTesting(
+        ({reason = 'Sensitive health data'}) async => true,
+      );
+      addTearDown(() => BiometricGuard.setAuthOverrideForTesting(null));
       tester.view.physicalSize = const Size(430, 932);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() {

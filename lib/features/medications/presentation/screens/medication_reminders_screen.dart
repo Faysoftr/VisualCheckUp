@@ -2,18 +2,29 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:visualcheckup/core/l10n/l10n_extensions.dart';
+import 'package:visualcheckup/core/network/internet_connection_service.dart';
 import 'package:visualcheckup/core/theme/app_theme.dart';
+import 'package:visualcheckup/features/medications/data/medication_leaflet_service.dart';
 import 'package:visualcheckup/features/checkup/presentation/widgets/photo_zoom_viewer.dart';
 import 'package:visualcheckup/features/medications/data/medication_alarm_audio_player.dart';
 import 'package:visualcheckup/features/medications/data/medication_alarm_scheduler.dart';
 import 'package:visualcheckup/features/medications/data/medication_reminder_repository.dart';
 import 'package:visualcheckup/features/medications/domain/medication_reminder.dart';
+import 'package:visualcheckup/features/medications/domain/medication_usage.dart';
 import 'package:visualcheckup/features/medications/presentation/screens/medication_alarm_ring_screen.dart';
+import 'package:visualcheckup/features/medications/presentation/widgets/medication_usage_widgets.dart';
+import 'package:visualcheckup/features/subscription/data/subscription_repository.dart';
+import 'package:visualcheckup/features/subscription/domain/subscription_models.dart';
+import 'package:visualcheckup/features/subscription/presentation/screens/pro_paywall_screen.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 typedef MedicationPhotoPicker = Future<Uint8List?> Function(ImageSource source);
+typedef PublicMedicationUsageSync =
+    Future<bool> Function(List<MedicationUsage> medications);
 
 /// Main Medication & Health Alarm Reminder hub screen.
 ///
@@ -27,12 +38,18 @@ class MedicationRemindersScreen extends StatefulWidget {
     this.scheduler,
     this.audioPlayer,
     this.photoPicker,
+    this.onPublicMedicationUsageChanged,
+    this.subscriptionRepository,
+    this.userId,
   });
 
   final MedicationReminderRepository repository;
   final MedicationAlarmScheduler? scheduler;
   final MedicationAlarmAudioPlayer? audioPlayer;
   final MedicationPhotoPicker? photoPicker;
+  final PublicMedicationUsageSync? onPublicMedicationUsageChanged;
+  final SubscriptionRepository? subscriptionRepository;
+  final String? userId;
 
   @override
   State<MedicationRemindersScreen> createState() =>
@@ -45,13 +62,16 @@ class _MedicationRemindersScreenState extends State<MedicationRemindersScreen>
   late final MedicationAlarmScheduler _scheduler;
   late final MedicationAlarmAudioPlayer _audioPlayer;
   List<MedicationReminder> _reminders = const [];
+  List<MedicationUsage> _medicationUsage = const [];
   Map<String, MedicationDoseLog> _todayStatuses = const {};
+  String? _loadingLeafletId;
   bool _loading = true;
 
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 2, vsync: this);
+    _tabController = TabController(length: 3, vsync: this);
+    _tabController.addListener(_onTabChanged);
     _scheduler = widget.scheduler ?? LocalMedicationAlarmScheduler.instance;
     _audioPlayer =
         widget.audioPlayer ?? PlatformMedicationAlarmAudioPlayer.instance;
@@ -60,19 +80,354 @@ class _MedicationRemindersScreenState extends State<MedicationRemindersScreen>
 
   @override
   void dispose() {
+    _tabController.removeListener(_onTabChanged);
     _tabController.dispose();
     super.dispose();
   }
 
   Future<void> _loadData() async {
     final reminders = await widget.repository.loadReminders();
+    final medicationUsage = await widget.repository.loadMedicationUsage();
     final statuses = await widget.repository.getTodayStatusMap();
     if (!mounted) return;
     setState(() {
       _reminders = reminders;
+      _medicationUsage = medicationUsage;
       _todayStatuses = statuses;
       _loading = false;
     });
+  }
+
+  void _onTabChanged() {
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _openMedicationUsageEditor({MedicationUsage? existing}) async {
+    final l10n = context.l10n;
+    final saved = await showDialog<MedicationUsage>(
+      context: context,
+      builder: (_) => MedicationUsageEditor(
+        existing: existing,
+        allowPublicSharing:
+            widget.onPublicMedicationUsageChanged != null &&
+            widget.repository.profileId == 'self',
+      ),
+    );
+    if (saved == null) return;
+    final matchedAlarm = saved.linkedAlarmId == null
+        ? _reminders.where(
+            (alarm) =>
+                alarm.enabled &&
+                alarm.title.trim().toLowerCase() ==
+                    saved.name.trim().toLowerCase(),
+          )
+        : const <MedicationReminder>[];
+    final medication = matchedAlarm.isNotEmpty
+        ? saved.copyWith(linkedAlarmId: matchedAlarm.first.id)
+        : saved;
+    await widget.repository.saveMedicationUsage(medication);
+    await _syncPublicMedicationUsage();
+    await _loadData();
+    if (mounted) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(l10n.medUsageSaved)));
+    }
+  }
+
+  Future<void> _deleteMedicationUsage(MedicationUsage medication) async {
+    final l10n = context.l10n;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.medUsageDelete),
+        content: Text(l10n.medUsageDeleteConfirm),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(l10n.medUsageDelete),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    await widget.repository.deleteMedicationUsage(medication.id);
+    await _syncPublicMedicationUsage();
+    await _loadData();
+  }
+
+  Future<void> _syncPublicMedicationUsage() async {
+    final sync = widget.onPublicMedicationUsageChanged;
+    if (sync == null || widget.repository.profileId != 'self') return;
+    final medications = await widget.repository.loadMedicationUsage();
+    final profileExists = await sync(medications);
+    if (!profileExists &&
+        medications.any(
+          (medication) =>
+              medication.active && medication.showOnCommunityProfile,
+        ) &&
+        mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.l10n.medUsageProfileMissing)),
+      );
+    }
+  }
+
+  Future<void> _manageMedicationAlarm(MedicationUsage medication) async {
+    final l10n = context.l10n;
+    const createAlarm = '__create_alarm__';
+    final selected = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.medUsageChooseAlarm),
+        content: SizedBox(
+          width: double.maxFinite,
+          child: ListView(
+            shrinkWrap: true,
+            children: [
+              for (final alarm in _reminders)
+                ListTile(
+                  leading: Icon(
+                    medication.linkedAlarmId == alarm.id
+                        ? Icons.radio_button_checked
+                        : Icons.radio_button_unchecked,
+                  ),
+                  title: Text(alarm.title),
+                  subtitle: Text(alarm.formattedTime),
+                  onTap: () => Navigator.of(dialogContext).pop(alarm.id),
+                ),
+              ListTile(
+                leading: const Icon(Icons.add_alarm_rounded),
+                title: Text(l10n.medUsageNewAlarm),
+                onTap: () => Navigator.of(dialogContext).pop(createAlarm),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(l10n.cancel),
+          ),
+        ],
+      ),
+    );
+    if (selected == null || !mounted) return;
+
+    if (selected != createAlarm) {
+      await widget.repository.saveMedicationUsage(
+        medication.copyWith(linkedAlarmId: selected),
+      );
+      await _loadData();
+      return;
+    }
+    await _createMedicationAlarm(medication);
+  }
+
+  Future<void> _openMedicationLeaflet(MedicationUsage medication) async {
+    final l10n = context.l10n;
+    if (!await InternetConnectionService.hasInternet()) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(l10n.offlineInternetWarning)));
+      }
+      return;
+    }
+
+    final repository = widget.subscriptionRepository;
+    var subscription =
+        await repository?.loadSubscription(uid: widget.userId) ??
+        const UserSubscriptionState();
+    if (!mounted) return;
+    if (!subscription.isPro) {
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => ProPaywallScreen(
+            repository: repository ?? SubscriptionRepository(),
+            userId: widget.userId,
+          ),
+        ),
+      );
+      if (!mounted) return;
+      subscription =
+          await repository?.loadSubscription(uid: widget.userId) ??
+          const UserSubscriptionState();
+      if (!mounted) return;
+      if (!subscription.isPro) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(context.l10n.medLeafletProRequired)),
+        );
+        return;
+      }
+    }
+
+    setState(() => _loadingLeafletId = medication.id);
+    try {
+      final service = MedicationLeafletService();
+      final candidates = await service.search(medication.name);
+      if (!mounted) return;
+      if (candidates.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(context.l10n.medLeafletNoResults)),
+        );
+        return;
+      }
+      final candidate = await showModalBottomSheet<MedicationLeafletCandidate>(
+        context: context,
+        isScrollControlled: true,
+        builder: (context) => SafeArea(
+          child: ListView(
+            shrinkWrap: true,
+            padding: const EdgeInsets.all(16),
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(4, 4, 4, 12),
+                child: Text(
+                  context.l10n.medLeafletSelect,
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+              ),
+              for (final item in candidates)
+                ListTile(
+                  title: Text(item.title),
+                  subtitle: Text(
+                    item.publishedDate.isEmpty
+                        ? context.l10n.medLeafletSource
+                        : '${context.l10n.medLeafletPublished}: ${item.publishedDate}',
+                  ),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => Navigator.of(context).pop(item),
+                ),
+            ],
+          ),
+        ),
+      );
+      if (candidate == null || !mounted) return;
+
+      final review = await service.review(
+        candidate,
+        languageCode: Localizations.localeOf(context).languageCode,
+      );
+      if (!mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(context.l10n.medLeafletReviewTitle),
+          content: SizedBox(
+            width: 520,
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    review.title,
+                    style: Theme.of(context).textTheme.titleSmall,
+                  ),
+                  if (review.publishedDate.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      '${context.l10n.medLeafletPublished}: ${review.publishedDate}',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ],
+                  const SizedBox(height: 14),
+                  Text(review.summary),
+                  const SizedBox(height: 14),
+                  Text(
+                    context.l10n.medLeafletDisclaimer,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () async {
+                final uri = Uri.parse(review.sourceUrl);
+                if (!await launchUrl(
+                      uri,
+                      mode: LaunchMode.externalApplication,
+                    ) &&
+                    context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text(context.l10n.medLeafletOpenFailed)),
+                  );
+                }
+              },
+              child: Text(context.l10n.medLeafletSource),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: Text(context.l10n.cancel),
+            ),
+          ],
+        ),
+      );
+    } on FirebaseFunctionsException catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            error.code == 'permission-denied'
+                ? context.l10n.medLeafletProRequired
+                : context.l10n.medLeafletFailed,
+          ),
+        ),
+      );
+    } catch (error) {
+      debugPrint('Medication leaflet review failed: $error');
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(context.l10n.medLeafletFailed)));
+    } finally {
+      if (mounted) setState(() => _loadingLeafletId = null);
+    }
+  }
+
+  Future<void> _createMedicationAlarm(MedicationUsage medication) async {
+    final l10n = context.l10n;
+    final time = await showTimePicker(
+      context: context,
+      initialTime: const TimeOfDay(hour: 9, minute: 0),
+    );
+    if (time == null || !mounted) return;
+
+    final reminder = MedicationReminder(
+      id: 'med_use_${medication.id}_${DateTime.now().microsecondsSinceEpoch}',
+      title: medication.name,
+      category: MedicationCategory.pill,
+      hour: time.hour,
+      minute: time.minute,
+      weekdays: MedicationReminder.allWeekdays,
+      dosage:
+          '${medication.amountPerDose} ${medication.unit} × ${medication.dosesPerDay}',
+      description: medication.condition,
+      createdAt: DateTime.now(),
+    );
+    await widget.repository.saveReminder(reminder);
+    await _scheduler.requestPermissions();
+    await _scheduler.scheduleReminder(
+      reminder,
+      categoryLabel: MedicationCategory.pill.localizedLabel(l10n),
+      mealTimingLabel: MealTiming.anytime.localizedLabel(l10n),
+    );
+    await widget.repository.saveMedicationUsage(
+      medication.copyWith(linkedAlarmId: reminder.id),
+    );
+    await _loadData();
+    if (mounted) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(l10n.medUsageAlarmSaved)));
+    }
   }
 
   List<MedicationReminder> get _todayReminders {
@@ -83,9 +438,7 @@ class _MedicationRemindersScreenState extends State<MedicationRemindersScreen>
   }
 
   int get _todayTakenCount => _todayReminders
-      .where(
-        (r) => _todayStatuses[r.id]?.status == MedicationDoseStatus.taken,
-      )
+      .where((r) => _todayStatuses[r.id]?.status == MedicationDoseStatus.taken)
       .length;
 
   ({MedicationReminder reminder, DateTime triggerAt})? _findNextUpcoming() {
@@ -134,9 +487,9 @@ class _MedicationRemindersScreenState extends State<MedicationRemindersScreen>
     );
     await _loadData();
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(l10n.medAlarmSaved)),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(l10n.medAlarmSaved)));
   }
 
   Future<void> _toggleEnabled(MedicationReminder reminder, bool enabled) async {
@@ -184,9 +537,9 @@ class _MedicationRemindersScreenState extends State<MedicationRemindersScreen>
     await widget.repository.deleteReminder(reminder.id);
     await _loadData();
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(l10n.medAlarmDeleted)),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(l10n.medAlarmDeleted)));
   }
 
   Future<void> _toggleTakenQuick(MedicationReminder reminder) async {
@@ -215,13 +568,13 @@ class _MedicationRemindersScreenState extends State<MedicationRemindersScreen>
     await _loadData();
     if (!mounted) return;
     if (action == MedicationAlarmAction.taken) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.medRingTakenToast)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(l10n.medRingTakenToast)));
     } else if (action == MedicationAlarmAction.snoozed) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.medRingSnoozedToast)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(l10n.medRingSnoozedToast)));
     }
   }
 
@@ -247,114 +600,191 @@ class _MedicationRemindersScreenState extends State<MedicationRemindersScreen>
               icon: const Icon(Icons.alarm_rounded, size: 19),
               text: '${l10n.medTabAll} (${_reminders.length})',
             ),
+            Tab(
+              icon: const Icon(Icons.medication_rounded, size: 19),
+              text: '${l10n.medUsageTab} (${_medicationUsage.length})',
+            ),
           ],
         ),
       ),
       floatingActionButton: FloatingActionButton.extended(
-        key: const Key('med_add_alarm_fab'),
-        onPressed: () => _openAddEditSheet(),
-        icon: const Icon(Icons.add_alarm_rounded),
-        label: Text(l10n.medAddAlarm),
+        key: Key(
+          _tabController.index == 2 ? 'med_add_usage_fab' : 'med_add_alarm_fab',
+        ),
+        onPressed: _tabController.index == 2
+            ? () => _openMedicationUsageEditor()
+            : () => _openAddEditSheet(),
+        icon: Icon(
+          _tabController.index == 2
+              ? Icons.medication_rounded
+              : Icons.add_alarm_rounded,
+        ),
+        label: Text(
+          _tabController.index == 2 ? l10n.medUsageAdd : l10n.medAddAlarm,
+        ),
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
-          : _reminders.isEmpty
-              ? _EmptyMedicationsState(
-                  onAddWithCategory: (cat) =>
-                      _openAddEditSheet(initialCategory: cat),
-                )
-              : Column(
-                  children: [
-                    // Senior-friendly daily summary banner
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-                      child: _TodaySummaryBanner(
-                        takenCount: _todayTakenCount,
-                        totalCount: todayList.length,
-                        nextUpcoming: nextUpcoming,
-                        isDark: isDark,
-                      ),
+          : _reminders.isEmpty && _tabController.index != 2
+          ? _EmptyMedicationsState(
+              onAddWithCategory: (cat) =>
+                  _openAddEditSheet(initialCategory: cat),
+            )
+          : Column(
+              children: [
+                if (_tabController.index != 2)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                    child: _TodaySummaryBanner(
+                      takenCount: _todayTakenCount,
+                      totalCount: todayList.length,
+                      nextUpcoming: nextUpcoming,
+                      isDark: isDark,
                     ),
-                    Expanded(
-                      child: TabBarView(
-                        controller: _tabController,
-                        children: [
-                          // Tab 1: Today's scheduled doses
-                          todayList.isEmpty
-                              ? Center(
-                                  child: Padding(
-                                    padding: const EdgeInsets.all(28),
-                                    child: Column(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Icon(
-                                          Icons.event_available_rounded,
-                                          size: 56,
-                                          color: theme.colorScheme.primary
-                                              .withValues(alpha: 0.55),
-                                        ),
-                                        const SizedBox(height: 12),
-                                        Text(
-                                          l10n.medNoTodayAlarms,
-                                          textAlign: TextAlign.center,
-                                          style: theme.textTheme.titleMedium
-                                              ?.copyWith(
+                  ),
+                if (_tabController.index == 2)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+                    child: Text(
+                      l10n.medUsageCalculationDisclaimer,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                Expanded(
+                  child: TabBarView(
+                    controller: _tabController,
+                    children: [
+                      // Tab 1: Today's scheduled doses
+                      todayList.isEmpty
+                          ? Center(
+                              child: Padding(
+                                padding: const EdgeInsets.all(28),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      Icons.event_available_rounded,
+                                      size: 56,
+                                      color: theme.colorScheme.primary
+                                          .withValues(alpha: 0.55),
+                                    ),
+                                    const SizedBox(height: 12),
+                                    Text(
+                                      l10n.medNoTodayAlarms,
+                                      textAlign: TextAlign.center,
+                                      style: theme.textTheme.titleMedium
+                                          ?.copyWith(
                                             fontWeight: FontWeight.w700,
                                           ),
-                                        ),
-                                      ],
                                     ),
-                                  ),
-                                )
-                              : ListView.separated(
-                                  padding: const EdgeInsets.fromLTRB(
-                                    16,
-                                    6,
-                                    16,
-                                    96,
-                                  ),
-                                  itemCount: todayList.length,
-                                  separatorBuilder: (_, _) =>
-                                      const SizedBox(height: 12),
-                                  itemBuilder: (context, index) {
-                                    final item = todayList[index];
-                                    return _TodayDoseCard(
-                                      reminder: item,
-                                      log: _todayStatuses[item.id],
-                                      onToggleTaken: () =>
-                                          _toggleTakenQuick(item),
-                                      onPreviewAlarm: () =>
-                                          _previewAlarm(item),
-                                      onEdit: () =>
-                                          _openAddEditSheet(existing: item),
-                                    );
-                                  },
+                                  ],
                                 ),
+                              ),
+                            )
+                          : ListView.separated(
+                              padding: const EdgeInsets.fromLTRB(16, 6, 16, 96),
+                              itemCount: todayList.length,
+                              separatorBuilder: (_, _) =>
+                                  const SizedBox(height: 12),
+                              itemBuilder: (context, index) {
+                                final item = todayList[index];
+                                return _TodayDoseCard(
+                                  reminder: item,
+                                  log: _todayStatuses[item.id],
+                                  onToggleTaken: () => _toggleTakenQuick(item),
+                                  onPreviewAlarm: () => _previewAlarm(item),
+                                  onEdit: () =>
+                                      _openAddEditSheet(existing: item),
+                                );
+                              },
+                            ),
 
-                          // Tab 2: All alarms management
-                          ListView.separated(
-                            padding: const EdgeInsets.fromLTRB(16, 6, 16, 96),
-                            itemCount: _reminders.length,
-                            separatorBuilder: (_, _) =>
-                                const SizedBox(height: 12),
-                            itemBuilder: (context, index) {
-                              final item = _reminders[index];
-                              return _AllAlarmCard(
-                                reminder: item,
-                                onToggleEnabled: (v) =>
-                                    _toggleEnabled(item, v),
-                                onPreviewAlarm: () => _previewAlarm(item),
-                                onEdit: () =>
-                                    _openAddEditSheet(existing: item),
-                                onDelete: () => _confirmDelete(item),
-                              );
-                            },
-                          ),
-                        ],
+                      // Tab 2: All alarms management
+                      ListView.separated(
+                        padding: const EdgeInsets.fromLTRB(16, 6, 16, 96),
+                        itemCount: _reminders.length,
+                        separatorBuilder: (_, _) => const SizedBox(height: 12),
+                        itemBuilder: (context, index) {
+                          final item = _reminders[index];
+                          return _AllAlarmCard(
+                            reminder: item,
+                            onToggleEnabled: (v) => _toggleEnabled(item, v),
+                            onPreviewAlarm: () => _previewAlarm(item),
+                            onEdit: () => _openAddEditSheet(existing: item),
+                            onDelete: () => _confirmDelete(item),
+                          );
+                        },
                       ),
-                    ),
-                  ],
+                      _medicationUsage.isEmpty
+                          ? Center(
+                              child: Padding(
+                                padding: const EdgeInsets.all(28),
+                                child: Text(
+                                  l10n.medUsageEmpty,
+                                  textAlign: TextAlign.center,
+                                  style: theme.textTheme.bodyLarge?.copyWith(
+                                    color: theme.colorScheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ),
+                            )
+                          : ListView.separated(
+                              padding: const EdgeInsets.fromLTRB(
+                                16,
+                                12,
+                                16,
+                                96,
+                              ),
+                              itemCount: _medicationUsage.length,
+                              separatorBuilder: (_, _) =>
+                                  const SizedBox(height: 12),
+                              itemBuilder: (context, index) {
+                                final medication = _medicationUsage[index];
+                                MedicationReminder? linkedAlarm;
+                                for (final alarm in _reminders) {
+                                  if (alarm.id == medication.linkedAlarmId) {
+                                    linkedAlarm = alarm;
+                                    break;
+                                  }
+                                }
+                                return MedicationUsageCard(
+                                  medication: medication,
+                                  linkedAlarm: linkedAlarm,
+                                  isLeafletLoading:
+                                      _loadingLeafletId == medication.id,
+                                  onFindLeaflet: () =>
+                                      _openMedicationLeaflet(medication),
+                                  canSharePublicly:
+                                      widget.onPublicMedicationUsageChanged !=
+                                          null &&
+                                      widget.repository.profileId == 'self',
+                                  onEdit: () => _openMedicationUsageEditor(
+                                    existing: medication,
+                                  ),
+                                  onDelete: () =>
+                                      _deleteMedicationUsage(medication),
+                                  onManageAlarm: () =>
+                                      _manageMedicationAlarm(medication),
+                                  onShareChanged: (value) async {
+                                    await widget.repository.saveMedicationUsage(
+                                      medication.copyWith(
+                                        showOnCommunityProfile: value,
+                                      ),
+                                    );
+                                    await _syncPublicMedicationUsage();
+                                    await _loadData();
+                                  },
+                                );
+                              },
+                            ),
+                    ],
+                  ),
                 ),
+              ],
+            ),
     );
   }
 }
@@ -482,10 +912,7 @@ class _TodaySummaryBanner extends StatelessWidget {
 }
 
 class _MedicineThumbnail extends StatelessWidget {
-  const _MedicineThumbnail({
-    required this.reminder,
-    this.size = 64,
-  });
+  const _MedicineThumbnail({required this.reminder, this.size = 64});
 
   final MedicationReminder reminder;
   final double size;
@@ -493,7 +920,8 @@ class _MedicineThumbnail extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final photoPath = reminder.photoPath;
-    final hasPhoto = photoPath != null &&
+    final hasPhoto =
+        photoPath != null &&
         photoPath.isNotEmpty &&
         File(photoPath).existsSync();
     final accent = reminder.category.accentColor;
@@ -501,11 +929,11 @@ class _MedicineThumbnail extends StatelessWidget {
     return GestureDetector(
       onTap: hasPhoto
           ? () => PhotoZoomViewer.show(
-                context,
-                imagePath: photoPath,
-                title: reminder.title,
-                subtitle: reminder.formattedTime,
-              )
+              context,
+              imagePath: photoPath,
+              title: reminder.title,
+              subtitle: reminder.formattedTime,
+            )
           : null,
       child: Container(
         width: size,
@@ -513,10 +941,7 @@ class _MedicineThumbnail extends StatelessWidget {
         decoration: BoxDecoration(
           color: accent.withValues(alpha: 0.14),
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: accent.withValues(alpha: 0.3),
-            width: 1.2,
-          ),
+          border: Border.all(color: accent.withValues(alpha: 0.3), width: 1.2),
         ),
         clipBehavior: Clip.antiAlias,
         child: hasPhoto
@@ -529,11 +954,7 @@ class _MedicineThumbnail extends StatelessWidget {
                   size: size * 0.45,
                 ),
               )
-            : Icon(
-                reminder.category.icon,
-                color: accent,
-                size: size * 0.45,
-              ),
+            : Icon(reminder.category.icon, color: accent, size: size * 0.45),
       ),
     );
   }
@@ -567,10 +988,10 @@ class _TodayDoseCard extends StatelessWidget {
     final statusColor = isTaken
         ? const Color(0xFF16A34A)
         : isSnoozed
-            ? const Color(0xFFD97706)
-            : isSkipped
-                ? colorScheme.outline
-                : accent;
+        ? const Color(0xFFD97706)
+        : isSkipped
+        ? colorScheme.outline
+        : accent;
     final statusLabel = log != null
         ? log!.status.localizedLabel(l10n)
         : l10n.medStatusPending;
@@ -682,8 +1103,9 @@ class _TodayDoseCard extends StatelessWidget {
                     vertical: 9,
                   ),
                   decoration: BoxDecoration(
-                    color: colorScheme.surfaceContainerHighest
-                        .withValues(alpha: 0.55),
+                    color: colorScheme.surfaceContainerHighest.withValues(
+                      alpha: 0.55,
+                    ),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Row(
@@ -746,8 +1168,10 @@ class _TodayDoseCard extends StatelessWidget {
                       ),
                     ),
                     onPressed: onPreviewAlarm,
-                    icon: const Icon(Icons.notifications_active_outlined,
-                        size: 18),
+                    icon: const Icon(
+                      Icons.notifications_active_outlined,
+                      size: 18,
+                    ),
                     label: Text(l10n.medActionPreviewAlarm),
                   ),
                 ],
@@ -878,10 +1302,7 @@ class _AllAlarmCard extends StatelessWidget {
                       ],
                     ),
                   ),
-                  Switch(
-                    value: reminder.enabled,
-                    onChanged: onToggleEnabled,
-                  ),
+                  Switch(value: reminder.enabled, onChanged: onToggleEnabled),
                 ],
               ),
               if (reminder.description.trim().isNotEmpty) ...[
@@ -910,8 +1331,9 @@ class _AllAlarmCard extends StatelessWidget {
                       decoration: BoxDecoration(
                         color: reminder.isScheduledForWeekday(day)
                             ? accent.withValues(alpha: 0.16)
-                            : colorScheme.surfaceContainerHighest
-                                .withValues(alpha: 0.45),
+                            : colorScheme.surfaceContainerHighest.withValues(
+                                alpha: 0.45,
+                              ),
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
@@ -921,8 +1343,9 @@ class _AllAlarmCard extends StatelessWidget {
                           fontWeight: FontWeight.w700,
                           color: reminder.isScheduledForWeekday(day)
                               ? accent
-                              : colorScheme.onSurfaceVariant
-                                  .withValues(alpha: 0.55),
+                              : colorScheme.onSurfaceVariant.withValues(
+                                  alpha: 0.55,
+                                ),
                         ),
                       ),
                     ),
@@ -933,8 +1356,10 @@ class _AllAlarmCard extends StatelessWidget {
                 children: [
                   TextButton.icon(
                     onPressed: onPreviewAlarm,
-                    icon: const Icon(Icons.notifications_active_outlined,
-                        size: 18),
+                    icon: const Icon(
+                      Icons.notifications_active_outlined,
+                      size: 18,
+                    ),
                     label: Text(l10n.medActionPreviewAlarm),
                   ),
                   const Spacer(),
@@ -1115,11 +1540,13 @@ class _AddEditMedicationSheetState extends State<_AddEditMedicationSheet> {
     _audioPlayer =
         widget.audioPlayer ?? PlatformMedicationAlarmAudioPlayer.instance;
     _titleController = TextEditingController(text: e?.title ?? '');
-    _customCategoryController =
-        TextEditingController(text: e?.customCategoryLabel ?? '');
+    _customCategoryController = TextEditingController(
+      text: e?.customCategoryLabel ?? '',
+    );
     _dosageController = TextEditingController(text: e?.dosage ?? '');
     _descriptionController = TextEditingController(text: e?.description ?? '');
-    _category = e?.category ?? widget.initialCategory ?? MedicationCategory.pill;
+    _category =
+        e?.category ?? widget.initialCategory ?? MedicationCategory.pill;
     _mealTiming = e?.mealTiming ?? MealTiming.anytime;
     _time = e != null
         ? TimeOfDay(hour: e.hour, minute: e.minute)
@@ -1277,8 +1704,8 @@ class _AddEditMedicationSheetState extends State<_AddEditMedicationSheet> {
     _stopSoundPreview(updateState: false);
     setState(() => _saving = true);
 
-    final id = widget.existing?.id ??
-        'med_${DateTime.now().microsecondsSinceEpoch}';
+    final id =
+        widget.existing?.id ?? 'med_${DateTime.now().microsecondsSinceEpoch}';
 
     String? finalPhotoPath = _photoRemoved ? null : _existingPhotoPath;
     if (_pendingPhotoBytes != null) {
@@ -1319,7 +1746,8 @@ class _AddEditMedicationSheetState extends State<_AddEditMedicationSheet> {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final accent = _category.accentColor;
-    final hasSavedPhoto = !_photoRemoved &&
+    final hasSavedPhoto =
+        !_photoRemoved &&
         _existingPhotoPath != null &&
         _existingPhotoPath!.isNotEmpty &&
         File(_existingPhotoPath!).existsSync();
@@ -1349,424 +1777,456 @@ class _AddEditMedicationSheetState extends State<_AddEditMedicationSheet> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                Text(
-                  widget.existing == null
-                      ? l10n.medAddAlarm
-                      : l10n.medEditAlarm,
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(height: 16),
-
-                // 1. Category selector
-                Text(
-                  l10n.medFieldCategory,
-                  style: theme.textTheme.labelLarge?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final cat in MedicationCategory.values)
-                      ChoiceChip(
-                        avatar: Icon(
-                          cat.icon,
-                          size: 18,
-                          color: _category == cat
-                              ? Colors.white
-                              : cat.accentColor,
-                        ),
-                        label: Text(cat.localizedLabel(l10n)),
-                        selected: _category == cat,
-                        selectedColor: cat.accentColor,
-                        labelStyle: TextStyle(
-                          color: _category == cat ? Colors.white : null,
-                          fontWeight: FontWeight.w700,
-                        ),
-                        onSelected: (_) => setState(() => _category = cat),
-                      ),
-                  ],
-                ),
-                if (_category == MedicationCategory.other) ...[
-                  const SizedBox(height: 12),
-                  TextFormField(
-                    key: const Key('med_custom_category_field'),
-                    controller: _customCategoryController,
-                    textInputAction: TextInputAction.next,
-                    decoration: InputDecoration(
-                      labelText: l10n.medFieldCustomCategory,
-                      hintText: l10n.medFieldCustomCategoryHint,
-                      prefixIcon: const Icon(Icons.edit_note_rounded),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 18),
-
-                // 2. Medicine Photo Capture Box
-                Text(
-                  l10n.medFieldPhoto,
-                  style: theme.textTheme.labelLarge?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: colorScheme.surfaceContainerHighest
-                        .withValues(alpha: 0.4),
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(
-                      color: colorScheme.outlineVariant.withValues(alpha: 0.6),
-                    ),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (hasAnyPhoto) ...[
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(14),
-                          child: SizedBox(
-                            width: double.infinity,
-                            height: 170,
-                            child: _pendingPhotoBytes != null
-                                ? Image.memory(
-                                    _pendingPhotoBytes!,
-                                    fit: BoxFit.cover,
-                                  )
-                                : Image.file(
-                                    File(_existingPhotoPath!),
-                                    fit: BoxFit.cover,
-                                  ),
+                        Text(
+                          widget.existing == null
+                              ? l10n.medAddAlarm
+                              : l10n.medEditAlarm,
+                          style: theme.textTheme.titleLarge?.copyWith(
+                            fontWeight: FontWeight.w800,
                           ),
                         ),
-                        const SizedBox(height: 10),
-                      ] else ...[
-                        Row(
+                        const SizedBox(height: 16),
+
+                        // 1. Category selector
+                        Text(
+                          l10n.medFieldCategory,
+                          style: theme.textTheme.labelLarge?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
                           children: [
-                            CircleAvatar(
-                              radius: 22,
-                              backgroundColor: accent.withValues(alpha: 0.14),
-                              child: Icon(
-                                Icons.camera_alt_rounded,
-                                color: accent,
+                            for (final cat in MedicationCategory.values)
+                              ChoiceChip(
+                                avatar: Icon(
+                                  cat.icon,
+                                  size: 18,
+                                  color: _category == cat
+                                      ? Colors.white
+                                      : cat.accentColor,
+                                ),
+                                label: Text(cat.localizedLabel(l10n)),
+                                selected: _category == cat,
+                                selectedColor: cat.accentColor,
+                                labelStyle: TextStyle(
+                                  color: _category == cat ? Colors.white : null,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                                onSelected: (_) =>
+                                    setState(() => _category = cat),
+                              ),
+                          ],
+                        ),
+                        if (_category == MedicationCategory.other) ...[
+                          const SizedBox(height: 12),
+                          TextFormField(
+                            key: const Key('med_custom_category_field'),
+                            controller: _customCategoryController,
+                            textInputAction: TextInputAction.next,
+                            decoration: InputDecoration(
+                              labelText: l10n.medFieldCustomCategory,
+                              hintText: l10n.medFieldCustomCategoryHint,
+                              prefixIcon: const Icon(Icons.edit_note_rounded),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(14),
                               ),
                             ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Text(
-                                l10n.medPhotoHint,
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color: colorScheme.onSurfaceVariant,
+                          ),
+                        ],
+                        const SizedBox(height: 18),
+
+                        // 2. Medicine Photo Capture Box
+                        Text(
+                          l10n.medFieldPhoto,
+                          style: theme.textTheme.labelLarge?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: colorScheme.surfaceContainerHighest
+                                .withValues(alpha: 0.4),
+                            borderRadius: BorderRadius.circular(18),
+                            border: Border.all(
+                              color: colorScheme.outlineVariant.withValues(
+                                alpha: 0.6,
+                              ),
+                            ),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              if (hasAnyPhoto) ...[
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(14),
+                                  child: SizedBox(
+                                    width: double.infinity,
+                                    height: 170,
+                                    child: _pendingPhotoBytes != null
+                                        ? Image.memory(
+                                            _pendingPhotoBytes!,
+                                            fit: BoxFit.cover,
+                                          )
+                                        : Image.file(
+                                            File(_existingPhotoPath!),
+                                            fit: BoxFit.cover,
+                                          ),
+                                  ),
+                                ),
+                                const SizedBox(height: 10),
+                              ] else ...[
+                                Row(
+                                  children: [
+                                    CircleAvatar(
+                                      radius: 22,
+                                      backgroundColor: accent.withValues(
+                                        alpha: 0.14,
+                                      ),
+                                      child: Icon(
+                                        Icons.camera_alt_rounded,
+                                        color: accent,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Text(
+                                        l10n.medPhotoHint,
+                                        style: theme.textTheme.bodySmall
+                                            ?.copyWith(
+                                              color:
+                                                  colorScheme.onSurfaceVariant,
+                                            ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 10),
+                              ],
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: FilledButton.tonalIcon(
+                                      key: const Key('med_take_photo_button'),
+                                      onPressed: () =>
+                                          _pickPhoto(ImageSource.camera),
+                                      icon: const Icon(
+                                        Icons.photo_camera_rounded,
+                                        size: 18,
+                                      ),
+                                      label: Text(l10n.medTakePhoto),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: OutlinedButton.icon(
+                                      key: const Key('med_pick_gallery_button'),
+                                      onPressed: () =>
+                                          _pickPhoto(ImageSource.gallery),
+                                      icon: const Icon(
+                                        Icons.photo_library_rounded,
+                                        size: 18,
+                                      ),
+                                      label: Text(l10n.medPickGallery),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              if (hasAnyPhoto) ...[
+                                const SizedBox(height: 6),
+                                Align(
+                                  alignment: AlignmentDirectional.centerEnd,
+                                  child: TextButton.icon(
+                                    onPressed: () => setState(() {
+                                      _pendingPhotoBytes = null;
+                                      _photoRemoved = true;
+                                    }),
+                                    icon: Icon(
+                                      Icons.delete_outline_rounded,
+                                      size: 18,
+                                      color: colorScheme.error,
+                                    ),
+                                    label: Text(
+                                      l10n.medRemovePhoto,
+                                      style: TextStyle(
+                                        color: colorScheme.error,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 18),
+
+                        // 3. Medicine Name
+                        TextFormField(
+                          key: const Key('med_name_field'),
+                          controller: _titleController,
+                          textInputAction: TextInputAction.next,
+                          decoration: InputDecoration(
+                            labelText: l10n.medFieldName,
+                            hintText: l10n.medFieldNameHint,
+                            prefixIcon: Icon(_category.icon, color: accent),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                          ),
+                          validator: (value) {
+                            if (value == null || value.trim().isEmpty) {
+                              return l10n.medFieldNameRequired;
+                            }
+                            return null;
+                          },
+                        ),
+                        const SizedBox(height: 14),
+
+                        // 4. Dosage
+                        TextFormField(
+                          key: const Key('med_dosage_field'),
+                          controller: _dosageController,
+                          textInputAction: TextInputAction.next,
+                          decoration: InputDecoration(
+                            labelText: l10n.medFieldDosage,
+                            hintText: l10n.medFieldDosageHint,
+                            prefixIcon: const Icon(Icons.scale_outlined),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+
+                        // 5. Reminder Description / Note (shown on alarm!)
+                        TextFormField(
+                          key: const Key('med_description_field'),
+                          controller: _descriptionController,
+                          maxLines: 3,
+                          minLines: 2,
+                          decoration: InputDecoration(
+                            labelText: l10n.medFieldDescription,
+                            hintText: l10n.medFieldDescriptionHint,
+                            prefixIcon: const Icon(
+                              Icons.sticky_note_2_outlined,
+                            ),
+                            alignLabelWithHint: true,
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 18),
+
+                        // 6. Big Time Picker Card
+                        Text(
+                          l10n.medFieldTime,
+                          style: theme.textTheme.labelLarge?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        InkWell(
+                          key: const Key('med_time_picker_button'),
+                          borderRadius: BorderRadius.circular(18),
+                          onTap: _pickTime,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 18,
+                              vertical: 14,
+                            ),
+                            decoration: BoxDecoration(
+                              color: accent.withValues(alpha: 0.12),
+                              borderRadius: BorderRadius.circular(18),
+                              border: Border.all(
+                                color: accent.withValues(alpha: 0.45),
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.alarm_rounded,
+                                  color: accent,
+                                  size: 30,
+                                ),
+                                const SizedBox(width: 14),
+                                Text(
+                                  formattedTime,
+                                  style: TextStyle(
+                                    fontSize: 32,
+                                    fontWeight: FontWeight.w900,
+                                    color: accent,
+                                  ),
+                                ),
+                                const Spacer(),
+                                Icon(Icons.edit_rounded, color: accent),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 18),
+
+                        // 7. Weekday selection + Quick Presets
+                        Row(
+                          children: [
+                            Text(
+                              l10n.medFieldDays,
+                              style: theme.textTheme.labelLarge?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const Spacer(),
+                            TextButton(
+                              onPressed: () => setState(
+                                () => _weekdays = Set<int>.from(
+                                  MedicationReminder.allWeekdays,
                                 ),
                               ),
+                              child: Text(l10n.medEveryDay),
+                            ),
+                            TextButton(
+                              onPressed: () => setState(
+                                () => _weekdays = Set<int>.from(
+                                  MedicationReminder.workWeekdays,
+                                ),
+                              ),
+                              child: Text(l10n.medWeekdays),
                             ),
                           ],
                         ),
-                        const SizedBox(height: 10),
-                      ],
-                      Row(
-                        children: [
-                          Expanded(
-                            child: FilledButton.tonalIcon(
-                              key: const Key('med_take_photo_button'),
-                              onPressed: () => _pickPhoto(ImageSource.camera),
-                              icon: const Icon(Icons.photo_camera_rounded,
-                                  size: 18),
-                              label: Text(l10n.medTakePhoto),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: OutlinedButton.icon(
-                              key: const Key('med_pick_gallery_button'),
-                              onPressed: () => _pickPhoto(ImageSource.gallery),
-                              icon: const Icon(Icons.photo_library_rounded,
-                                  size: 18),
-                              label: Text(l10n.medPickGallery),
-                            ),
-                          ),
-                        ],
-                      ),
-                      if (hasAnyPhoto) ...[
                         const SizedBox(height: 6),
-                        Align(
-                          alignment: AlignmentDirectional.centerEnd,
-                          child: TextButton.icon(
-                            onPressed: () => setState(() {
-                              _pendingPhotoBytes = null;
-                              _photoRemoved = true;
-                            }),
-                            icon: Icon(
-                              Icons.delete_outline_rounded,
-                              size: 18,
-                              color: colorScheme.error,
-                            ),
-                            label: Text(
-                              l10n.medRemovePhoto,
-                              style: TextStyle(color: colorScheme.error),
-                            ),
-                          ),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            for (int day = 1; day <= 7; day++)
+                              FilterChip(
+                                key: Key('med_weekday_chip_$day'),
+                                label: Text(
+                                  MedicationReminderL10n.localizedWeekdayShort(
+                                    day,
+                                    l10n,
+                                  ),
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                selected: _weekdays.contains(day),
+                                onSelected: (_) => _toggleDay(day),
+                              ),
+                          ],
                         ),
-                      ],
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 18),
+                        const SizedBox(height: 18),
 
-                // 3. Medicine Name
-                TextFormField(
-                  key: const Key('med_name_field'),
-                  controller: _titleController,
-                  textInputAction: TextInputAction.next,
-                  decoration: InputDecoration(
-                    labelText: l10n.medFieldName,
-                    hintText: l10n.medFieldNameHint,
-                    prefixIcon: Icon(_category.icon, color: accent),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
-                  validator: (value) {
-                    if (value == null || value.trim().isEmpty) {
-                      return l10n.medFieldNameRequired;
-                    }
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 14),
-
-                // 4. Dosage
-                TextFormField(
-                  key: const Key('med_dosage_field'),
-                  controller: _dosageController,
-                  textInputAction: TextInputAction.next,
-                  decoration: InputDecoration(
-                    labelText: l10n.medFieldDosage,
-                    hintText: l10n.medFieldDosageHint,
-                    prefixIcon: const Icon(Icons.scale_outlined),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 14),
-
-                // 5. Reminder Description / Note (shown on alarm!)
-                TextFormField(
-                  key: const Key('med_description_field'),
-                  controller: _descriptionController,
-                  maxLines: 3,
-                  minLines: 2,
-                  decoration: InputDecoration(
-                    labelText: l10n.medFieldDescription,
-                    hintText: l10n.medFieldDescriptionHint,
-                    prefixIcon: const Icon(Icons.sticky_note_2_outlined),
-                    alignLabelWithHint: true,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 18),
-
-                // 6. Big Time Picker Card
-                Text(
-                  l10n.medFieldTime,
-                  style: theme.textTheme.labelLarge?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                InkWell(
-                  key: const Key('med_time_picker_button'),
-                  borderRadius: BorderRadius.circular(18),
-                  onTap: _pickTime,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 18,
-                      vertical: 14,
-                    ),
-                    decoration: BoxDecoration(
-                      color: accent.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(
-                        color: accent.withValues(alpha: 0.45),
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(Icons.alarm_rounded, color: accent, size: 30),
-                        const SizedBox(width: 14),
+                        // 8. Meal Timing
                         Text(
-                          formattedTime,
-                          style: TextStyle(
-                            fontSize: 32,
-                            fontWeight: FontWeight.w900,
-                            color: accent,
+                          l10n.medFieldMealTiming,
+                          style: theme.textTheme.labelLarge?.copyWith(
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
-                        const Spacer(),
-                        Icon(Icons.edit_rounded, color: accent),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 18),
-
-                // 7. Weekday selection + Quick Presets
-                Row(
-                  children: [
-                    Text(
-                      l10n.medFieldDays,
-                      style: theme.textTheme.labelLarge?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const Spacer(),
-                    TextButton(
-                      onPressed: () => setState(
-                        () => _weekdays =
-                            Set<int>.from(MedicationReminder.allWeekdays),
-                      ),
-                      child: Text(l10n.medEveryDay),
-                    ),
-                    TextButton(
-                      onPressed: () => setState(
-                        () => _weekdays =
-                            Set<int>.from(MedicationReminder.workWeekdays),
-                      ),
-                      child: Text(l10n.medWeekdays),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (int day = 1; day <= 7; day++)
-                      FilterChip(
-                        key: Key('med_weekday_chip_$day'),
-                        label: Text(
-                          MedicationReminderL10n.localizedWeekdayShort(
-                            day,
-                            l10n,
-                          ),
-                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            for (final timing in MealTiming.values)
+                              ChoiceChip(
+                                avatar: Icon(timing.icon, size: 16),
+                                label: Text(timing.localizedLabel(l10n)),
+                                selected: _mealTiming == timing,
+                                onSelected: (_) =>
+                                    setState(() => _mealTiming = timing),
+                              ),
+                          ],
                         ),
-                        selected: _weekdays.contains(day),
-                        onSelected: (_) => _toggleDay(day),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 18),
+                        const SizedBox(height: 14),
 
-                // 8. Meal Timing
-                Text(
-                  l10n.medFieldMealTiming,
-                  style: theme.textTheme.labelLarge?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final timing in MealTiming.values)
-                      ChoiceChip(
-                        avatar: Icon(timing.icon, size: 16),
-                        label: Text(timing.localizedLabel(l10n)),
-                        selected: _mealTiming == timing,
-                        onSelected: (_) => setState(() => _mealTiming = timing),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-
-                // 9. Sound, Alarm Ringtone Picker & Vibration toggles
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  secondary: const Icon(Icons.volume_up_rounded),
-                  title: Text(l10n.medSoundToggle),
-                  value: _soundEnabled,
-                  onChanged: (v) {
-                    if (!v) _stopSoundPreview();
-                    setState(() => _soundEnabled = v);
-                  },
-                ),
-                if (_soundEnabled) ...[
-                  const SizedBox(height: 4),
-                  Text(
-                    l10n.medFieldAlarmSound,
-                    style: theme.textTheme.labelLarge?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Container(
-                    key: const Key('med_alarm_sound_picker'),
-                    decoration: BoxDecoration(
-                      color: colorScheme.surfaceContainerHighest
-                          .withValues(alpha: 0.35),
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(
-                        color: colorScheme.outlineVariant
-                            .withValues(alpha: 0.6),
-                      ),
-                    ),
-                    clipBehavior: Clip.antiAlias,
-                    child: Column(
-                      children: [
-                        for (int i = 0;
-                            i < MedicationAlarmSound.values.length;
-                            i++) ...[
-                          if (i > 0)
-                            Divider(
-                              height: 1,
-                              color: colorScheme.outlineVariant
-                                  .withValues(alpha: 0.45),
-                            ),
-                          _AlarmSoundOptionTile(
-                            sound: MedicationAlarmSound.values[i],
-                            selected:
-                                _alarmSound == MedicationAlarmSound.values[i],
-                            playing: _previewingSound ==
-                                MedicationAlarmSound.values[i],
-                            accent: accent,
-                            onSelect: () {
-                              final picked = MedicationAlarmSound.values[i];
-                              if (_previewingSound != null &&
-                                  _previewingSound != picked) {
-                                _stopSoundPreview();
-                              }
-                              setState(() => _alarmSound = picked);
-                            },
-                            onTogglePreview: () => _toggleSoundPreview(
-                              MedicationAlarmSound.values[i],
+                        // 9. Sound, Alarm Ringtone Picker & Vibration toggles
+                        SwitchListTile(
+                          contentPadding: EdgeInsets.zero,
+                          secondary: const Icon(Icons.volume_up_rounded),
+                          title: Text(l10n.medSoundToggle),
+                          value: _soundEnabled,
+                          onChanged: (v) {
+                            if (!v) _stopSoundPreview();
+                            setState(() => _soundEnabled = v);
+                          },
+                        ),
+                        if (_soundEnabled) ...[
+                          const SizedBox(height: 4),
+                          Text(
+                            l10n.medFieldAlarmSound,
+                            style: theme.textTheme.labelLarge?.copyWith(
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
+                          const SizedBox(height: 8),
+                          Container(
+                            key: const Key('med_alarm_sound_picker'),
+                            decoration: BoxDecoration(
+                              color: colorScheme.surfaceContainerHighest
+                                  .withValues(alpha: 0.35),
+                              borderRadius: BorderRadius.circular(18),
+                              border: Border.all(
+                                color: colorScheme.outlineVariant.withValues(
+                                  alpha: 0.6,
+                                ),
+                              ),
+                            ),
+                            clipBehavior: Clip.antiAlias,
+                            child: Column(
+                              children: [
+                                for (
+                                  int i = 0;
+                                  i < MedicationAlarmSound.values.length;
+                                  i++
+                                ) ...[
+                                  if (i > 0)
+                                    Divider(
+                                      height: 1,
+                                      color: colorScheme.outlineVariant
+                                          .withValues(alpha: 0.45),
+                                    ),
+                                  _AlarmSoundOptionTile(
+                                    sound: MedicationAlarmSound.values[i],
+                                    selected:
+                                        _alarmSound ==
+                                        MedicationAlarmSound.values[i],
+                                    playing:
+                                        _previewingSound ==
+                                        MedicationAlarmSound.values[i],
+                                    accent: accent,
+                                    onSelect: () {
+                                      final picked =
+                                          MedicationAlarmSound.values[i];
+                                      if (_previewingSound != null &&
+                                          _previewingSound != picked) {
+                                        _stopSoundPreview();
+                                      }
+                                      setState(() => _alarmSound = picked);
+                                    },
+                                    onTogglePreview: () => _toggleSoundPreview(
+                                      MedicationAlarmSound.values[i],
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 8),
                         ],
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                ],
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  secondary: const Icon(Icons.vibration_rounded),
-                  title: Text(l10n.medVibrateToggle),
-                  value: _vibrateEnabled,
-                  onChanged: (v) => setState(() => _vibrateEnabled = v),
-                ),
+                        SwitchListTile(
+                          contentPadding: EdgeInsets.zero,
+                          secondary: const Icon(Icons.vibration_rounded),
+                          title: Text(l10n.medVibrateToggle),
+                          value: _vibrateEnabled,
+                          onChanged: (v) => setState(() => _vibrateEnabled = v),
+                        ),
                       ],
                     ),
                   ),
@@ -1778,7 +2238,9 @@ class _AddEditMedicationSheetState extends State<_AddEditMedicationSheet> {
                     color: theme.scaffoldBackgroundColor,
                     border: Border(
                       top: BorderSide(
-                        color: colorScheme.outlineVariant.withValues(alpha: 0.45),
+                        color: colorScheme.outlineVariant.withValues(
+                          alpha: 0.45,
+                        ),
                       ),
                     ),
                   ),
@@ -1886,8 +2348,9 @@ class _AlarmSoundOptionTile extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: (selected ? accent : colorScheme.primary)
-                    .withValues(alpha: 0.13),
+                color: (selected ? accent : colorScheme.primary).withValues(
+                  alpha: 0.13,
+                ),
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Icon(
@@ -1942,9 +2405,7 @@ class _AlarmSoundOptionTile extends StatelessWidget {
                 size: 18,
               ),
               label: Text(
-                playing
-                    ? l10n.medSoundPreviewStop
-                    : l10n.medSoundPreviewPlay,
+                playing ? l10n.medSoundPreviewStop : l10n.medSoundPreviewPlay,
                 style: const TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,

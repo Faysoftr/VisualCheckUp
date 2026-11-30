@@ -39,6 +39,29 @@ void main() {
   });
 
   group('Drawer Top Hierarchy & Social Formula Bank Profile/Community Upgrade', () {
+    test(
+      'round-trips explicitly shared medication usage on community profiles',
+      () {
+        final profile = HealthCommunityProfile(
+          uid: _testUser.id,
+          displayName: _testUser.displayName,
+          publicMedicationUsage: const [
+            {
+              'name': 'Example medicine',
+              'condition': 'Example condition',
+              'dailyQuantity': 2,
+              'monthlyQuantity': 60,
+              'unit': 'tablet',
+            },
+          ],
+          updatedAt: DateTime(2026, 11, 25),
+        );
+
+        final restored = HealthCommunityProfile.fromJson(profile.toJson());
+        expect(restored.publicMedicationUsage, profile.publicMedicationUsage);
+      },
+    );
+
     testWidgets(
       'AppDrawer places Profilim at the very top, Sağlık Topluluğu right below it, and opens MyHealthProfileScreen',
       (tester) async {
@@ -118,19 +141,25 @@ void main() {
 
         await tester.pumpWidget(
           _wrapApp(
-            MyHealthProfileScreen(
-              currentUser: _testUser,
-              repository: repo,
-            ),
+            MyHealthProfileScreen(currentUser: _testUser, repository: repo),
           ),
         );
         await tester.pumpAndSettle();
 
         // Showcase card + 3 interactive stats appear immediately (no raw form wall!)
         expect(find.text('Deniz Karahan'), findsOneWidget);
-        expect(find.byKey(const Key('comm_my_profile_likers_btn')), findsOneWidget);
-        expect(find.byKey(const Key('comm_my_profile_friends_btn')), findsOneWidget);
-        expect(find.byKey(const Key('comm_my_profile_listeners_btn')), findsOneWidget);
+        expect(
+          find.byKey(const Key('comm_my_profile_likers_btn')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const Key('comm_my_profile_friends_btn')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const Key('comm_my_profile_listeners_btn')),
+          findsOneWidget,
+        );
         expect(find.byKey(const Key('comm_profile_name_field')), findsNothing);
 
         // Tap mood trigger -> opens bottom sheet modal, selects energetic mood
@@ -164,7 +193,9 @@ void main() {
         expect(find.byKey(const Key('profile_bio_card')), findsOneWidget);
         expect(find.byKey(const Key('profile_motto_card')), findsOneWidget);
 
-        final musicCard = find.byKey(const Key('profile_motivation_music_card'));
+        final musicCard = find.byKey(
+          const Key('profile_motivation_music_card'),
+        );
         await tester.scrollUntilVisible(
           musicCard,
           200,
@@ -191,7 +222,10 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(editBtn);
         await tester.pumpAndSettle();
-        expect(find.byKey(const Key('comm_profile_name_field')), findsOneWidget);
+        expect(
+          find.byKey(const Key('comm_profile_name_field')),
+          findsOneWidget,
+        );
       },
     );
 
@@ -215,12 +249,17 @@ void main() {
         await tester.pumpAndSettle();
 
         // 1. Discover quick Friend button
-        final friendBtn = find.byKey(const Key('comm_friend_btn_sample_tr_ayse'));
+        final friendBtn = find.byKey(
+          const Key('comm_friend_btn_sample_tr_ayse'),
+        );
         await tester.ensureVisible(friendBtn);
         await tester.pumpAndSettle();
         await tester.tap(friendBtn);
         await tester.pumpAndSettle();
-        expect(await commRepo.areFriends(_testUser.id, 'sample_tr_ayse'), isTrue);
+        expect(
+          await commRepo.areFriends(_testUser.id, 'sample_tr_ayse'),
+          isTrue,
+        );
 
         // 2. Switch to Wall tab & publish a new post
         await tester.tap(find.text('Duvar'));
@@ -245,12 +284,16 @@ void main() {
         await tester.tap(find.text('Gruplar'));
         await tester.pumpAndSettle();
 
-        final joinBtn = find.byKey(const Key('comm_group_join_grp_tr_diabetes'));
+        final joinBtn = find.byKey(
+          const Key('comm_group_join_grp_tr_diabetes'),
+        );
         await tester.ensureVisible(joinBtn);
         await tester.tap(joinBtn);
         await tester.pumpAndSettle();
 
-        final chatBtn = find.byKey(const Key('comm_group_chat_grp_tr_diabetes'));
+        final chatBtn = find.byKey(
+          const Key('comm_group_chat_grp_tr_diabetes'),
+        );
         await tester.tap(chatBtn);
         await tester.pumpAndSettle();
 
@@ -348,10 +391,7 @@ void main() {
           find.byKey(const Key('profile_admin_console_card')),
           findsNothing,
         );
-        expect(
-          find.byKey(const Key('profile_bio_card')),
-          findsOneWidget,
-        );
+        expect(find.byKey(const Key('profile_bio_card')), findsOneWidget);
       },
     );
   });

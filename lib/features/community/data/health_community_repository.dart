@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:visualcheckup/core/safety/content_safety_service.dart';
 import 'package:visualcheckup/features/admin/domain/admin_models.dart';
 import 'package:visualcheckup/features/community/domain/health_community_models.dart';
+import 'package:visualcheckup/features/medications/domain/medication_usage.dart';
 import 'package:visualcheckup/features/subscription/data/subscription_repository.dart';
 import 'package:visualcheckup/features/subscription/domain/subscription_models.dart';
 
@@ -30,8 +31,8 @@ class HealthCommunityRepository {
     int? dailyMessageLimit,
     this.subscriptionRepository,
     DateTime Function()? clock,
-  })  : _clock = clock ?? DateTime.now,
-        _customDailyMessageLimit = dailyMessageLimit;
+  }) : _clock = clock ?? DateTime.now,
+       _customDailyMessageLimit = dailyMessageLimit;
 
   final bool useFirebase;
   final int rateLimitSeconds;
@@ -118,7 +119,8 @@ class HealthCommunityRepository {
           ChronicCondition.hypertension,
           ChronicCondition.heartCondition,
         ],
-        currentMusicUrl: 'https://open.spotify.com/playlist/37i9dQZF1DWZeKCadgRdKQ',
+        currentMusicUrl:
+            'https://open.spotify.com/playlist/37i9dQZF1DWZeKCadgRdKQ',
         currentMusicTitle: 'Deep Focus & Calm Breathing Playlist',
         musicLikedBy: const ['u_demo_1', 'u_demo_5'],
         showSocials: true,
@@ -182,7 +184,13 @@ class HealthCommunityRepository {
         isOnline: true,
         showOnlineStatus: true,
         lastActiveAt: baseTime,
-        likedBy: const ['u_demo_1', 'u_demo_2', 'u_demo_7', 'u_demo_8', 'u_demo_9'],
+        likedBy: const [
+          'u_demo_1',
+          'u_demo_2',
+          'u_demo_7',
+          'u_demo_8',
+          'u_demo_9',
+        ],
         isSampleProfile: true,
         updatedAt: baseTime.subtract(const Duration(hours: 6)),
       ),
@@ -283,7 +291,9 @@ class HealthCommunityRepository {
   ) async {
     final prefs = await SharedPreferences.getInstance();
     final encoded = jsonEncode(
-      map.values.map((p) => p.toJson()..['isSampleProfile'] = p.isSampleProfile).toList(),
+      map.values
+          .map((p) => p.toJson()..['isSampleProfile'] = p.isSampleProfile)
+          .toList(),
     );
     await prefs.setString(_profilesKey, encoded);
   }
@@ -460,6 +470,27 @@ class HealthCommunityRepository {
     return updated;
   }
 
+  Future<bool> updatePublicMedicationUsage({
+    required String uid,
+    required List<MedicationUsage> medications,
+  }) async {
+    final profile = await loadMyProfile(uid);
+    if (profile == null) return false;
+    await saveMyProfile(
+      profile.copyWith(
+        publicMedicationUsage: medications
+            .where(
+              (medication) =>
+                  medication.active && medication.showOnCommunityProfile,
+            )
+            .take(20)
+            .map((medication) => medication.toPublicJson())
+            .toList(),
+      ),
+    );
+    return true;
+  }
+
   Future<void> leaveCommunity(String uid) async {
     if (uid.trim().isEmpty) return;
     final local = await _loadLocalProfileMap();
@@ -503,10 +534,7 @@ class HealthCommunityRepository {
     final local = await _loadLocalProfileMap();
     final existing = local[uid];
     if (existing != null && !existing.isSampleProfile) {
-      local[uid] = existing.copyWith(
-        isOnline: isOnline,
-        lastActiveAt: now,
-      );
+      local[uid] = existing.copyWith(isOnline: isOnline, lastActiveAt: now);
       await _saveLocalProfileMap(local);
     }
 
@@ -631,8 +659,10 @@ class HealthCommunityRepository {
     final merged = await _loadLocalProfileMap();
     if (_canUseFirestore) {
       try {
-        final snap =
-            await _db.collection('community_profiles').limit(150).get();
+        final snap = await _db
+            .collection('community_profiles')
+            .limit(150)
+            .get();
         for (final doc in snap.docs) {
           final p = HealthCommunityProfile.fromJson(
             doc.data(),
@@ -697,8 +727,10 @@ class HealthCommunityRepository {
     var count = local.length;
     if (_canUseFirestore) {
       try {
-        final snap =
-            await _db.collection('community_conversations').limit(200).get();
+        final snap = await _db
+            .collection('community_conversations')
+            .limit(200)
+            .get();
         if (snap.docs.length > count) count = snap.docs.length;
       } catch (_) {}
     }
@@ -815,7 +847,9 @@ class HealthCommunityRepository {
   // Concentration Music Listeners (`community_profiles/{uid}/musicListeners`)
   // ---------------------------------------------------------------------------
 
-  Future<List<MusicListenerRecord>> _loadLocalListeners(String targetUid) async {
+  Future<List<MusicListenerRecord>> _loadLocalListeners(
+    String targetUid,
+  ) async {
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getString('$_musicListenersKeyPrefix$targetUid');
     if (raw == null || raw.isEmpty) return const [];
@@ -918,7 +952,9 @@ class HealthCommunityRepository {
 
     final record = MusicListenerRecord(
       userId: listenerUid,
-      userName: listenerName.trim().isEmpty ? 'VisualCheckUp Member' : listenerName.trim(),
+      userName: listenerName.trim().isEmpty
+          ? 'VisualCheckUp Member'
+          : listenerName.trim(),
       nickname: listenerNickname.trim(),
       photoUrl: listenerPhotoUrl,
       musicUrl: musicUrl.trim(),
@@ -1001,7 +1037,8 @@ class HealthCommunityRepository {
     if (_canUseFirestore) {
       try {
         final doc = await _db.collection('community_safety').doc(myUid).get();
-        final remote = (doc.data()?['blockedUsers'] as List<dynamic>?)
+        final remote =
+            (doc.data()?['blockedUsers'] as List<dynamic>?)
                 ?.whereType<String>() ??
             const <String>[];
         result.addAll(remote);
@@ -1217,7 +1254,9 @@ class HealthCommunityRepository {
     if (trimmedText.isEmpty && !hasImage) {
       return SendMessageStatus.emptyContent;
     }
-    if (senderUid.isEmpty || receiver.uid.isEmpty || senderUid == receiver.uid) {
+    if (senderUid.isEmpty ||
+        receiver.uid.isEmpty ||
+        senderUid == receiver.uid) {
       return SendMessageStatus.error;
     }
 
@@ -1267,7 +1306,8 @@ class HealthCommunityRepository {
       email: senderEmail,
       uid: senderUid,
     );
-    final effectiveDailyLimit = _customDailyMessageLimit ??
+    final effectiveDailyLimit =
+        _customDailyMessageLimit ??
         subRepo.dailyDirectMessageLimit(
           subscription: senderSub,
           isAdmin: isSenderAdmin,
@@ -1302,12 +1342,12 @@ class HealthCommunityRepository {
 
     final status = existingConvo != null
         ? (existingConvo.requesterId != senderUid &&
-                existingConvo.status == ConversationRequestStatus.pending
-            ? ConversationRequestStatus.accepted
-            : existingConvo.status)
+                  existingConvo.status == ConversationRequestStatus.pending
+              ? ConversationRequestStatus.accepted
+              : existingConvo.status)
         : (receiver.requireMessageApproval
-            ? ConversationRequestStatus.pending
-            : ConversationRequestStatus.accepted);
+              ? ConversationRequestStatus.pending
+              : ConversationRequestStatus.accepted);
 
     final messageId = 'msg_${now.microsecondsSinceEpoch}';
     final message = CommunityChatMessage(
@@ -1342,10 +1382,7 @@ class HealthCommunityRepository {
         senderUid: myProfile?.visiblePhotoUrl ?? senderPhotoUrl ?? '',
         receiver.uid: receiver.visiblePhotoUrl ?? '',
       },
-      readBy: {
-        senderUid: true,
-        receiver.uid: false,
-      },
+      readBy: {senderUid: true, receiver.uid: false},
       mutedBy: existingConvo?.mutedBy ?? const [],
       deletedFor: const [],
     );
@@ -1426,12 +1463,16 @@ class HealthCommunityRepository {
             .where('members', arrayContains: myUid)
             .get();
         for (final doc in snap.docs) {
-          byId[doc.id] =
-              FriendshipRecord.fromJson(doc.data(), fallbackId: doc.id);
+          byId[doc.id] = FriendshipRecord.fromJson(
+            doc.data(),
+            fallbackId: doc.id,
+          );
         }
       } catch (_) {}
     }
-    return byId.values.where((f) => f.status != FriendshipStatus.declined).toList()
+    return byId.values
+        .where((f) => f.status != FriendshipStatus.declined)
+        .toList()
       ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
   }
 
@@ -1536,10 +1577,9 @@ class HealthCommunityRepository {
 
     if (_canUseFirestore) {
       try {
-        await _db
-            .collection('community_conversations')
-            .doc(chatId)
-            .update({'status': newStatus.name});
+        await _db.collection('community_conversations').doc(chatId).update({
+          'status': newStatus.name,
+        });
       } catch (_) {
         // Ignore offline errors.
       }
@@ -1662,7 +1702,9 @@ class HealthCommunityRepository {
             .doc(chatId)
             .collection('messages')
             .doc(messageId)
-            .update({'deletedFor': FieldValue.arrayUnion([myUid])});
+            .update({
+              'deletedFor': FieldValue.arrayUnion([myUid]),
+            });
       } catch (_) {
         // Ignore offline errors.
       }

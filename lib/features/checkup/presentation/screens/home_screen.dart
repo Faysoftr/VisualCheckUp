@@ -316,6 +316,14 @@ class _HomeScreenState extends State<HomeScreen> {
         builder: (_) => MedicationRemindersScreen(
           repository: _medicationRepository,
           scheduler: widget.alarmScheduler,
+          subscriptionRepository:
+              widget.subscriptionRepository ?? SubscriptionRepository(),
+          userId: widget.currentUser.id,
+          onPublicMedicationUsageChanged: (medications) =>
+              HealthCommunityRepository().updatePublicMedicationUsage(
+                uid: widget.currentUser.id,
+                medications: medications,
+              ),
         ),
       ),
     );

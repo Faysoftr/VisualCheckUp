@@ -3120,4 +3120,130 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get splashTagline => 'Yapay Zeka Destekli\nSağlık Takibi';
+
+  @override
+  String get medUsageTab => 'Kullandığım İlaçlar';
+
+  @override
+  String get medUsageAdd => 'İlaç Ekle';
+
+  @override
+  String get medUsageEmpty =>
+      'Kullandığınız ilaçları ve hangi durum için aldığınızı günlük/aylık miktarıyla takip edin.';
+
+  @override
+  String get medUsageName => 'İlaç adı';
+
+  @override
+  String get medUsageCondition => 'Hangi hastalık / kullanım nedeni';
+
+  @override
+  String get medUsageDose => 'Tek doz miktarı';
+
+  @override
+  String get medUsageUnit => 'Birim (tablet, ml vb.)';
+
+  @override
+  String get medUsageDosesPerDay => 'Günde kaç kez';
+
+  @override
+  String get medUsageEdit => 'İlacı düzenle';
+
+  @override
+  String get medUsageDelete => 'İlacı sil';
+
+  @override
+  String get medUsageDeleteConfirm =>
+      'Bu ilaç kaydı silinsin mi? Eşleştirilmiş alarm aktif kalır.';
+
+  @override
+  String get medUsageDaily => 'Günlük kullanım';
+
+  @override
+  String get medUsageMonthly => 'Tahmini aylık kullanım (30 gün)';
+
+  @override
+  String get medUsageShareProfile => 'Herkese açık topluluk profilimde göster';
+
+  @override
+  String get medUsageShareWarning =>
+      'Profilinizi görüntüleyen herkes ilaç adını, kullanım nedenini ve miktarlarını görebilir.';
+
+  @override
+  String get medUsageSave => 'İlacı kaydet';
+
+  @override
+  String get medUsageAlarmLink => 'Alarmı eşleştir';
+
+  @override
+  String get medUsageChooseAlarm => 'Mevcut alarmı seç';
+
+  @override
+  String get medUsageNewAlarm => 'Bu ilaç için alarm kur';
+
+  @override
+  String get medUsageNoAlarm => 'Eşleştirilmiş alarm yok';
+
+  @override
+  String get medUsageProfileDisclaimer =>
+      'İlaç bilgileri yalnızca bu seçenek açıldığında paylaşılır.';
+
+  @override
+  String get medUsageCalculationDisclaimer =>
+      'Aylık miktar, girdiğiniz düzene göre 30 gün üzerinden tahmindir; tıbbi veya doz önerisi değildir.';
+
+  @override
+  String get medUsageProfileMissing =>
+      'İlaç bilgilerini paylaşmak için önce topluluk profilinizi oluşturun.';
+
+  @override
+  String get medUsageSaved => 'İlaç kaydı kaydedildi';
+
+  @override
+  String get medUsageAlarmSaved =>
+      'Günlük alarm oluşturuldu ve ilaçla eşleştirildi';
+
+  @override
+  String get medUsageInvalidInput => 'İlaç adını ve geçerli miktarı girin.';
+
+  @override
+  String get medUsageActive => 'Kullanımda';
+
+  @override
+  String get medLeafletFind => 'Prospektüsü bul ve açıkla (Pro)';
+
+  @override
+  String get medLeafletReviewTitle => 'İlaç prospektüsü özeti';
+
+  @override
+  String get medLeafletProRequired =>
+      'Bu özellik için aktif Pro aboneliği gerekir.';
+
+  @override
+  String get medLeafletNoResults =>
+      'Bu adla eşleşen bir DailyMed prospektüsü bulunamadı.';
+
+  @override
+  String get medLeafletSelect => 'İlaç ve formuyla eşleşen kaydı seçin';
+
+  @override
+  String get medLeafletPublished => 'Etiket tarihi';
+
+  @override
+  String get medLeafletSource => 'Resmî DailyMed etiketini aç';
+
+  @override
+  String get medLeafletDisclaimer =>
+      'Bu yapay zekâ özeti bilgilendirme amaçlıdır, tıbbi tavsiye değildir. DailyMed ABD kaynaklı ilaç etiketleri sunar ve kullandığınız ilacın kutu içi prospektüsünden farklı olabilir. İlaç adı arama için DailyMed\'e, etiket metni de özetlenmek üzere yapay zekâ hizmetine gönderilir. Tedaviyi değiştirmeden önce eczacıya veya sağlık uzmanına danışın.';
+
+  @override
+  String get medLeafletFailed =>
+      'Prospektüs alınamadı veya açıklanamadı. Bağlantınızı kontrol edip tekrar deneyin.';
+
+  @override
+  String get medLeafletOpenFailed => 'Resmî kaynak açılamadı.';
+
+  @override
+  String get offlineInternetWarning =>
+      'İnternet bağlantısı yok. Giriş, yapay zekâ ve çevrimiçi özellikler internet gerektirir; yeniden bağlandığınızda bu uyarı kalkar.';
 }

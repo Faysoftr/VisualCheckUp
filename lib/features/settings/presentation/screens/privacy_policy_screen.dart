@@ -17,9 +17,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
     final colorScheme = theme.colorScheme;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Gizlilik Politikası & KVKK'),
-      ),
+      appBar: AppBar(title: const Text('Gizlilik Politikası & KVKK')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
         children: [
@@ -30,11 +28,14 @@ class PrivacyPolicyScreen extends StatelessWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(Icons.verified_user_outlined, color: colorScheme.primary),
+                  Icon(
+                    Icons.verified_user_outlined,
+                    color: colorScheme.primary,
+                  ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
-                      'VisualCheckUp gizlilik odaklı (Local-First) tasarlanmıştır. Sağlık verileriniz varsayılan olarak yalnızca sizin cihazınızda saklanır ve üçüncü taraflarla paylaşılmaz.',
+                      'VisualCheckUp gizlilik odaklı (Local-First) tasarlanmıştır. Sağlık verileriniz varsayılan olarak cihazınızda saklanır. İsteğe bağlı bulut özellikleri kullanıldığında ilgili veriler bu politikada belirtilen hizmet sağlayıcılarla işlenebilir.',
                       style: theme.textTheme.bodyMedium?.copyWith(
                         fontWeight: FontWeight.w600,
                         height: 1.4,
@@ -59,15 +60,20 @@ class PrivacyPolicyScreen extends StatelessWidget {
           const _PolicySection(
             title: '3. İsteğe Bağlı Yapay Zeka (Gemini Vision) Analizi',
             body:
-                'Varsayılan analiz 0 maliyetle cihaz içinde çalışır. İsteğe bağlı Bulut Yapay Zeka açık olduğunda yalnızca analiz için seçtiğiniz fotoğraf veya belge geçici olarak değerlendirilir; reklam veya profilleme amacıyla kullanılmaz.',
+                'Varsayılan analiz 0 maliyetle cihaz içinde çalışır. İsteğe bağlı Bulut Yapay Zeka açık olduğunda yalnızca analiz için seçtiğiniz fotoğraf veya belge güvenli bağlantıyla Google Gemini hizmetinde geçici olarak değerlendirilir; reklam veya profilleme amacıyla kullanılmaz.',
           ),
           const _PolicySection(
-            title: '4. KVKK & GDPR Haklarınız (Veri Silme)',
+            title: '4. Pro İlaç Prospektüsü Özeti',
+            body:
+                'Bu isteğe bağlı özellikte aradığınız ilaç adı resmi DailyMed kaynağında aranır; bulunan ABD ilaç etiketi, yapay zeka özeti oluşturulması için Google Gemini hizmetine gönderilir. DailyMed etiketi ülkenizdeki kutu içi prospektüsten farklı olabilir. Özet tıbbi tavsiye değildir.',
+          ),
+          const _PolicySection(
+            title: '5. KVKK & GDPR Haklarınız (Veri Silme)',
             body:
                 'Yan menüdeki "Hesabı Sil" seçeneği ile hem cihazınızdaki hem de (etkinse) Firebase bulutundaki tüm sağlık kayıtlarınızı, fotoğraflarınızı ve oturum bilgilerinizi tek dokunuşla kalıcı olarak silebilirsiniz.',
           ),
           const _PolicySection(
-            title: '5. Tıbbi Sorumluluk Reddi',
+            title: '6. Tıbbi Sorumluluk Reddi',
             body:
                 'VisualCheckUp tıbbi bir cihaz değildir; kesin tanı koymaz veya tedavi önermez. Tüm görsel ve tahlil özetleri yalnızca kişisel farkındalık ve doktor muayenesine hazırlık amaçlıdır. Acil belirtilerde 112’ye veya en yakın sağlık kuruluşuna başvurun.',
           ),
@@ -78,10 +84,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
 }
 
 class _PolicySection extends StatelessWidget {
-  const _PolicySection({
-    required this.title,
-    required this.body,
-  });
+  const _PolicySection({required this.title, required this.body});
 
   final String title;
   final String body;

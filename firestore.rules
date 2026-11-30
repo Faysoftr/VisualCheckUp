@@ -394,6 +394,7 @@ service cloud.firestore {
           'chronicConditions',
           'customChronicCondition',
           'showChronicConditions',
+          'publicMedicationUsage',
           'currentMusicUrl',
           'currentMusicTitle',
           'musicLikedBy',
@@ -439,6 +440,7 @@ service cloud.firestore {
         isValidOptionalString(data, 'languageCode', 2, 10) &&
         isValidOptionalList(data, 'healthGoals', 12) &&
         isValidOptionalList(data, 'chronicConditions', 15) &&
+        isValidOptionalList(data, 'publicMedicationUsage', 20) &&
         isValidOptionalString(data, 'customChronicCondition', 0, 120) &&
         isValidOptionalString(data, 'currentMusicUrl', 0, 500) &&
         isValidOptionalString(data, 'currentMusicTitle', 0, 140) &&

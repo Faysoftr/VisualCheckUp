@@ -5799,6 +5799,234 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'AI-Powered\nHealth Tracking'**
   String get splashTagline;
+
+  /// No description provided for @medUsageTab.
+  ///
+  /// In en, this message translates to:
+  /// **'My Medicines'**
+  String get medUsageTab;
+
+  /// No description provided for @medUsageAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Medicine'**
+  String get medUsageAdd;
+
+  /// No description provided for @medUsageEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Record medicines you use to track their purpose and daily/monthly amount.'**
+  String get medUsageEmpty;
+
+  /// No description provided for @medUsageName.
+  ///
+  /// In en, this message translates to:
+  /// **'Medicine name'**
+  String get medUsageName;
+
+  /// No description provided for @medUsageCondition.
+  ///
+  /// In en, this message translates to:
+  /// **'Condition / reason for use'**
+  String get medUsageCondition;
+
+  /// No description provided for @medUsageDose.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount per dose'**
+  String get medUsageDose;
+
+  /// No description provided for @medUsageUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'Unit (tablet, ml, etc.)'**
+  String get medUsageUnit;
+
+  /// No description provided for @medUsageDosesPerDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Times per day'**
+  String get medUsageDosesPerDay;
+
+  /// No description provided for @medUsageEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit medicine'**
+  String get medUsageEdit;
+
+  /// No description provided for @medUsageDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete medicine'**
+  String get medUsageDelete;
+
+  /// No description provided for @medUsageDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this medicine record? Any linked alarm will remain active.'**
+  String get medUsageDeleteConfirm;
+
+  /// No description provided for @medUsageDaily.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily use'**
+  String get medUsageDaily;
+
+  /// No description provided for @medUsageMonthly.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimated monthly use (30 days)'**
+  String get medUsageMonthly;
+
+  /// No description provided for @medUsageShareProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Show on my public community profile'**
+  String get medUsageShareProfile;
+
+  /// No description provided for @medUsageShareWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Anyone viewing your community profile can see the medicine name, condition and usage amounts.'**
+  String get medUsageShareWarning;
+
+  /// No description provided for @medUsageSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save medicine'**
+  String get medUsageSave;
+
+  /// No description provided for @medUsageAlarmLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Link alarm'**
+  String get medUsageAlarmLink;
+
+  /// No description provided for @medUsageChooseAlarm.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose an existing alarm'**
+  String get medUsageChooseAlarm;
+
+  /// No description provided for @medUsageNewAlarm.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up an alarm'**
+  String get medUsageNewAlarm;
+
+  /// No description provided for @medUsageNoAlarm.
+  ///
+  /// In en, this message translates to:
+  /// **'No linked alarm'**
+  String get medUsageNoAlarm;
+
+  /// No description provided for @medUsageProfileDisclaimer.
+  ///
+  /// In en, this message translates to:
+  /// **'Medicine details are shared only when this option is enabled.'**
+  String get medUsageProfileDisclaimer;
+
+  /// No description provided for @medUsageCalculationDisclaimer.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly use is an estimate based on 30 days and your entered schedule; it is not medical or dosage advice.'**
+  String get medUsageCalculationDisclaimer;
+
+  /// No description provided for @medUsageProfileMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Create your community profile before sharing medicine details.'**
+  String get medUsageProfileMissing;
+
+  /// No description provided for @medUsageSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Medicine record saved'**
+  String get medUsageSaved;
+
+  /// No description provided for @medUsageAlarmSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily alarm created and linked'**
+  String get medUsageAlarmSaved;
+
+  /// No description provided for @medUsageInvalidInput.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a medicine name and valid amount.'**
+  String get medUsageInvalidInput;
+
+  /// No description provided for @medUsageActive.
+  ///
+  /// In en, this message translates to:
+  /// **'In use'**
+  String get medUsageActive;
+
+  /// No description provided for @medLeafletFind.
+  ///
+  /// In en, this message translates to:
+  /// **'Find and explain leaflet (Pro)'**
+  String get medLeafletFind;
+
+  /// No description provided for @medLeafletReviewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Medication leaflet summary'**
+  String get medLeafletReviewTitle;
+
+  /// No description provided for @medLeafletProRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'This feature requires an active Pro subscription.'**
+  String get medLeafletProRequired;
+
+  /// No description provided for @medLeafletNoResults.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching DailyMed leaflet was found for this name.'**
+  String get medLeafletNoResults;
+
+  /// No description provided for @medLeafletSelect.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the matching medicine and formulation'**
+  String get medLeafletSelect;
+
+  /// No description provided for @medLeafletPublished.
+  ///
+  /// In en, this message translates to:
+  /// **'Label date'**
+  String get medLeafletPublished;
+
+  /// No description provided for @medLeafletSource.
+  ///
+  /// In en, this message translates to:
+  /// **'View official DailyMed label'**
+  String get medLeafletSource;
+
+  /// No description provided for @medLeafletDisclaimer.
+  ///
+  /// In en, this message translates to:
+  /// **'This AI summary is informational, not medical advice. DailyMed is a US label source and may differ from the leaflet supplied with your medicine. The medicine name is sent to DailyMed for search and label text is processed by an AI service for the summary. Ask a pharmacist or clinician before changing treatment.'**
+  String get medLeafletDisclaimer;
+
+  /// No description provided for @medLeafletFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not retrieve or explain the leaflet. Check your connection and try again.'**
+  String get medLeafletFailed;
+
+  /// No description provided for @medLeafletOpenFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the official source.'**
+  String get medLeafletOpenFailed;
+
+  /// No description provided for @offlineInternetWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'No internet connection. Sign-in, AI, and online features need internet; this notice will clear when you reconnect.'**
+  String get offlineInternetWarning;
 }
 
 class _AppLocalizationsDelegate

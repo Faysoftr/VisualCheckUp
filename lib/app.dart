@@ -1,6 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:visualcheckup/core/l10n/locale_controller.dart';
+import 'package:visualcheckup/core/l10n/l10n_extensions.dart';
+import 'package:visualcheckup/core/network/internet_connection_service.dart';
 import 'package:visualcheckup/core/preferences/feature_preferences_controller.dart';
 import 'package:visualcheckup/core/profile/family_profile_controller.dart';
 import 'package:visualcheckup/core/theme/app_theme.dart';
@@ -57,7 +61,8 @@ class VisualCheckUpApp extends StatefulWidget {
   State<VisualCheckUpApp> createState() => _VisualCheckUpAppState();
 }
 
-class _VisualCheckUpAppState extends State<VisualCheckUpApp> {
+class _VisualCheckUpAppState extends State<VisualCheckUpApp>
+    with WidgetsBindingObserver {
   final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
   late final AuthService _authService;
   late final ThemeController _themeController;
@@ -94,16 +99,25 @@ class _VisualCheckUpAppState extends State<VisualCheckUpApp> {
   bool _bootstrapping = true;
   bool _splashCompleted = false;
   bool _showingAlarmScreen = false;
+  bool? _internetAvailable;
+  Timer? _internetCheckTimer;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    unawaited(_checkInternetStatus());
+    _internetCheckTimer = Timer.periodic(
+      const Duration(seconds: 45),
+      (_) => unawaited(_checkInternetStatus()),
+    );
     _authService = widget.authService ?? const LocalAuthService();
     _ownsThemeController = widget.themeController == null;
     _themeController = widget.themeController ?? ThemeController();
     _ownsLocaleController = widget.localeController == null;
     _localeController = widget.localeController ?? LocaleController();
     _profileController = FamilyProfileController();
+    _profileController.addListener(_handleActiveProfileChanged);
     _featurePreferencesController =
         widget.featurePreferencesController ??
         FeaturePreferencesController.instance;
@@ -140,6 +154,7 @@ class _VisualCheckUpAppState extends State<VisualCheckUpApp> {
           .initialize(onAlarmNotificationTap: _handleAlarmNotificationTap)
           .timeout(const Duration(seconds: 3));
     } catch (_) {}
+    await _syncActiveMedicationAlarms();
 
     if (widget.initialUser == null) {
       AuthUser? restoredUser;
@@ -174,6 +189,39 @@ class _VisualCheckUpAppState extends State<VisualCheckUpApp> {
     } catch (_) {}
   }
 
+  Future<void> _syncActiveMedicationAlarms() async {
+    try {
+      final reminders = await _activeMedicationRepository.loadReminders();
+      await _alarmScheduler.syncAll(
+        reminders,
+        categoryLabelBuilder: (category) =>
+            category == MedicationCategory.other ? 'Alarm' : category.name,
+        mealTimingLabelBuilder: (timing) => timing.name,
+      );
+    } catch (error) {
+      debugPrint('[MedicationAlarm] Failed to sync active alarms: $error');
+    }
+  }
+
+  void _handleActiveProfileChanged() {
+    unawaited(_syncActiveMedicationAlarms());
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      unawaited(_syncActiveMedicationAlarms());
+      unawaited(_alarmWatcher.checkNow());
+      unawaited(_checkInternetStatus());
+    }
+  }
+
+  Future<void> _checkInternetStatus() async {
+    final available = await InternetConnectionService.hasInternet();
+    if (!mounted || _internetAvailable == available) return;
+    setState(() => _internetAvailable = available);
+  }
+
   Future<void> _handleAlarmNotificationTap(String reminderId) async {
     if (!mounted) return;
     final reminder = await _activeMedicationRepository.findById(reminderId);
@@ -198,6 +246,9 @@ class _VisualCheckUpAppState extends State<VisualCheckUpApp> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _internetCheckTimer?.cancel();
+    _profileController.removeListener(_handleActiveProfileChanged);
     _alarmWatcher.dispose();
     _profileController.dispose();
     if (_ownsThemeController) {
@@ -319,6 +370,13 @@ class _VisualCheckUpAppState extends State<VisualCheckUpApp> {
               theme: AppTheme.light(),
               darkTheme: AppTheme.dark(),
               themeMode: themeMode,
+              builder: (context, child) => Column(
+                children: [
+                  if (_internetAvailable == false)
+                    const _OfflineConnectionBanner(),
+                  Expanded(child: child ?? const SizedBox.shrink()),
+                ],
+              ),
               home: AnimatedSwitcher(
                 duration: const Duration(milliseconds: 350),
                 child: KeyedSubtree(
@@ -338,6 +396,38 @@ class _VisualCheckUpAppState extends State<VisualCheckUpApp> {
           },
         );
       },
+    );
+  }
+}
+
+class _OfflineConnectionBanner extends StatelessWidget {
+  const _OfflineConnectionBanner();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return SafeArea(
+      bottom: false,
+      child: Container(
+        width: double.infinity,
+        color: colors.errorContainer,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        child: Row(
+          children: [
+            Icon(Icons.wifi_off_rounded, color: colors.onErrorContainer),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                context.l10n.offlineInternetWarning,
+                style: TextStyle(
+                  color: colors.onErrorContainer,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

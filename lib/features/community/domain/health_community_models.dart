@@ -202,14 +202,7 @@ extension ChronicConditionX on ChronicCondition {
 }
 
 /// Daily wellness mood displayed on community profiles and discovery cards.
-enum HealthMood {
-  energetic,
-  calm,
-  grateful,
-  focused,
-  tired,
-  recovering,
-}
+enum HealthMood { energetic, calm, grateful, focused, tired, recovering }
 
 extension HealthMoodX on HealthMood {
   String get id => name;
@@ -312,7 +305,9 @@ class SocialLinksHelper {
     if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
       return trimmed;
     }
-    final clean = trimmed.startsWith('@') ? trimmed.substring(1).trim() : trimmed;
+    final clean = trimmed.startsWith('@')
+        ? trimmed.substring(1).trim()
+        : trimmed;
     if (clean.isEmpty) return null;
     switch (platform.toLowerCase()) {
       case 'instagram':
@@ -418,23 +413,28 @@ class MusicListenerRecord {
   String get initials {
     final clean = userName.replaceFirst('@', '').trim();
     if (clean.isEmpty) return 'M';
-    final parts = clean.split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
+    final parts = clean
+        .split(RegExp(r'\s+'))
+        .where((p) => p.isNotEmpty)
+        .toList();
     if (parts.length == 1) {
-      return parts.first.substring(0, parts.first.length >= 2 ? 2 : 1).toUpperCase();
+      return parts.first
+          .substring(0, parts.first.length >= 2 ? 2 : 1)
+          .toUpperCase();
     }
     return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
   }
 
   Map<String, dynamic> toJson() => {
-        'userId': userId,
-        'userName': userName,
-        if (nickname.trim().isNotEmpty) 'nickname': nickname.trim(),
-        if (photoUrl != null && photoUrl!.trim().isNotEmpty)
-          'photoUrl': photoUrl!.trim(),
-        if (musicUrl.trim().isNotEmpty) 'musicUrl': musicUrl.trim(),
-        'listenCount': listenCount,
-        'listenedAt': listenedAt.toIso8601String(),
-      };
+    'userId': userId,
+    'userName': userName,
+    if (nickname.trim().isNotEmpty) 'nickname': nickname.trim(),
+    if (photoUrl != null && photoUrl!.trim().isNotEmpty)
+      'photoUrl': photoUrl!.trim(),
+    if (musicUrl.trim().isNotEmpty) 'musicUrl': musicUrl.trim(),
+    'listenCount': listenCount,
+    'listenedAt': listenedAt.toIso8601String(),
+  };
 
   factory MusicListenerRecord.fromJson(
     Map<String, dynamic> json, {
@@ -479,6 +479,7 @@ class HealthCommunityProfile {
     this.chronicConditions = const [],
     this.customChronicCondition = '',
     this.showChronicConditions = true,
+    this.publicMedicationUsage = const [],
     this.currentMusicUrl = '',
     this.currentMusicTitle = '',
     this.musicLikedBy = const [],
@@ -550,6 +551,7 @@ class HealthCommunityProfile {
   final List<ChronicCondition> chronicConditions;
   final String customChronicCondition;
   final bool showChronicConditions;
+  final List<Map<String, dynamic>> publicMedicationUsage;
   final String currentMusicUrl;
   final String currentMusicTitle;
   final List<String> musicLikedBy;
@@ -660,12 +662,15 @@ class HealthCommunityProfile {
       badges.add(HealthAchievementBadge.streak7);
     }
     if (likesCount >= 3) badges.add(HealthAchievementBadge.communityHelper);
-    if (hasAnyChronicCondition) badges.add(HealthAchievementBadge.chronicWarrior);
+    if (hasAnyChronicCondition) {
+      badges.add(HealthAchievementBadge.chronicWarrior);
+    }
     if (hasMusic) badges.add(HealthAchievementBadge.musicLover);
     return badges;
   }
 
-  bool isLikedBy(String userId) => userId.isNotEmpty && likedBy.contains(userId);
+  bool isLikedBy(String userId) =>
+      userId.isNotEmpty && likedBy.contains(userId);
 
   int get musicLikesCount => musicLikedBy.length;
 
@@ -675,12 +680,12 @@ class HealthCommunityProfile {
   bool get hasMusic => currentMusicUrl.trim().isNotEmpty;
 
   Map<String, String> get allSocialHandles => {
-        if (instagram.trim().isNotEmpty) 'instagram': instagram.trim(),
-        if (twitterX.trim().isNotEmpty) 'x': twitterX.trim(),
-        if (tiktok.trim().isNotEmpty) 'tiktok': tiktok.trim(),
-        if (facebook.trim().isNotEmpty) 'facebook': facebook.trim(),
-        if (snapchat.trim().isNotEmpty) 'snapchat': snapchat.trim(),
-      };
+    if (instagram.trim().isNotEmpty) 'instagram': instagram.trim(),
+    if (twitterX.trim().isNotEmpty) 'x': twitterX.trim(),
+    if (tiktok.trim().isNotEmpty) 'tiktok': tiktok.trim(),
+    if (facebook.trim().isNotEmpty) 'facebook': facebook.trim(),
+    if (snapchat.trim().isNotEmpty) 'snapchat': snapchat.trim(),
+  };
 
   Map<String, String> get visibleSocialHandles =>
       showSocials ? allSocialHandles : const {};
@@ -748,14 +753,20 @@ class HealthCommunityProfile {
   String get initials {
     final source = visibleName.replaceFirst('@', '').trim();
     if (source.isEmpty) return 'VC';
-    final parts = source.split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
+    final parts = source
+        .split(RegExp(r'\s+'))
+        .where((p) => p.isNotEmpty)
+        .toList();
     if (parts.length == 1) {
-      return parts.first.substring(0, parts.first.length >= 2 ? 2 : 1).toUpperCase();
+      return parts.first
+          .substring(0, parts.first.length >= 2 ? 2 : 1)
+          .toUpperCase();
     }
     return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
   }
 
-  CommunityCountryOption get country => CommunityCountryOption.byCode(countryCode);
+  CommunityCountryOption get country =>
+      CommunityCountryOption.byCode(countryCode);
 
   /// Sanitizes user handles into lowercase ASCII `[a-z0-9_.]` (adapted from
   /// Social Formül Bank's proven handle sanitizer).
@@ -801,6 +812,7 @@ class HealthCommunityProfile {
     List<ChronicCondition>? chronicConditions,
     String? customChronicCondition,
     bool? showChronicConditions,
+    List<Map<String, dynamic>>? publicMedicationUsage,
     String? currentMusicUrl,
     String? currentMusicTitle,
     List<String>? musicLikedBy,
@@ -876,6 +888,8 @@ class HealthCommunityProfile {
           customChronicCondition ?? this.customChronicCondition,
       showChronicConditions:
           showChronicConditions ?? this.showChronicConditions,
+      publicMedicationUsage:
+          publicMedicationUsage ?? this.publicMedicationUsage,
       currentMusicUrl: currentMusicUrl ?? this.currentMusicUrl,
       currentMusicTitle: currentMusicTitle ?? this.currentMusicTitle,
       musicLikedBy: musicLikedBy ?? this.musicLikedBy,
@@ -894,10 +908,10 @@ class HealthCommunityProfile {
       showBio: showBio ?? this.showBio,
       showSobrietyOnProfile:
           showSobrietyOnProfile ?? this.showSobrietyOnProfile,
-      smokeQuitAt:
-          clearSmokeQuitAt ? null : (smokeQuitAt ?? this.smokeQuitAt),
-      alcoholQuitAt:
-          clearAlcoholQuitAt ? null : (alcoholQuitAt ?? this.alcoholQuitAt),
+      smokeQuitAt: clearSmokeQuitAt ? null : (smokeQuitAt ?? this.smokeQuitAt),
+      alcoholQuitAt: clearAlcoholQuitAt
+          ? null
+          : (alcoholQuitAt ?? this.alcoholQuitAt),
       dailySmokeCostTry: dailySmokeCostTry ?? this.dailySmokeCostTry,
       dailyCigarettesCount: dailyCigarettesCount ?? this.dailyCigarettesCount,
       dailyAlcoholCostTry: dailyAlcoholCostTry ?? this.dailyAlcoholCostTry,
@@ -957,6 +971,7 @@ class HealthCommunityProfile {
       if (customChronicCondition.trim().isNotEmpty)
         'customChronicCondition': customChronicCondition.trim(),
       'showChronicConditions': showChronicConditions,
+      'publicMedicationUsage': publicMedicationUsage,
       if (currentMusicUrl.trim().isNotEmpty)
         'currentMusicUrl': currentMusicUrl.trim(),
       if (currentMusicTitle.trim().isNotEmpty)
@@ -1025,24 +1040,31 @@ class HealthCommunityProfile {
     Map<String, dynamic> json, {
     String? fallbackUid,
   }) {
-    final rawGoals = (json['healthGoals'] as List<dynamic>?)
+    final rawGoals =
+        (json['healthGoals'] as List<dynamic>?)
             ?.map((e) => HealthGoalTagX.fromId(e?.toString()))
             .whereType<HealthGoalTag>()
             .toList() ??
         const <HealthGoalTag>[];
 
-    final rawConditions = (json['chronicConditions'] as List<dynamic>?)
+    final rawConditions =
+        (json['chronicConditions'] as List<dynamic>?)
             ?.map((e) => ChronicConditionX.fromId(e?.toString()))
             .whereType<ChronicCondition>()
             .toList() ??
         const <ChronicCondition>[];
-
-    final rawLikedBy = (json['likedBy'] as List<dynamic>?)
-            ?.whereType<String>()
+    final rawPublicMedicationUsage =
+        (json['publicMedicationUsage'] as List<dynamic>?)
+            ?.whereType<Map<String, dynamic>>()
             .toList() ??
+        const <Map<String, dynamic>>[];
+
+    final rawLikedBy =
+        (json['likedBy'] as List<dynamic>?)?.whereType<String>().toList() ??
         const <String>[];
 
-    final rawMusicLikedBy = (json['musicLikedBy'] as List<dynamic>?)
+    final rawMusicLikedBy =
+        (json['musicLikedBy'] as List<dynamic>?)
             ?.whereType<String>()
             .toList() ??
         const <String>[];
@@ -1075,12 +1097,13 @@ class HealthCommunityProfile {
       countryCode: (json['countryCode'] as String?) ?? 'GLOBAL',
       city: (json['city'] as String?) ?? '',
       languageCode: (json['languageCode'] as String?) ?? 'en',
-      healthGoals:
-          rawGoals.isEmpty ? const [HealthGoalTag.healthyLiving] : rawGoals,
+      healthGoals: rawGoals.isEmpty
+          ? const [HealthGoalTag.healthyLiving]
+          : rawGoals,
       chronicConditions: rawConditions,
-      customChronicCondition:
-          (json['customChronicCondition'] as String?) ?? '',
+      customChronicCondition: (json['customChronicCondition'] as String?) ?? '',
       showChronicConditions: (json['showChronicConditions'] as bool?) ?? true,
+      publicMedicationUsage: rawPublicMedicationUsage,
       currentMusicUrl: (json['currentMusicUrl'] as String?) ?? '',
       currentMusicTitle: (json['currentMusicTitle'] as String?) ?? '',
       musicLikedBy: rawMusicLikedBy,
@@ -1113,10 +1136,8 @@ class HealthCommunityProfile {
       dailyStepGoal: (json['dailyStepGoal'] as num?)?.toInt() ?? 10000,
       discoverable: (json['discoverable'] as bool?) ?? true,
       allowMessages: (json['allowMessages'] as bool?) ?? true,
-      requireMessageApproval:
-          (json['requireMessageApproval'] as bool?) ?? true,
-      onlyFriendsCanMessage:
-          (json['onlyFriendsCanMessage'] as bool?) ?? false,
+      requireMessageApproval: (json['requireMessageApproval'] as bool?) ?? true,
+      onlyFriendsCanMessage: (json['onlyFriendsCanMessage'] as bool?) ?? false,
       isOnline: (json['isOnline'] as bool?) ?? false,
       showOnlineStatus: (json['showOnlineStatus'] as bool?) ?? true,
       lastActiveAt: parsedLastActive,
@@ -1125,7 +1146,9 @@ class HealthCommunityProfile {
       suspensionReason: (json['suspensionReason'] as String?) ?? '',
       hasAppealed: (json['hasAppealed'] as bool?) ?? false,
       appealText: json['appealText'] as String?,
-      appealTimestamp: DateTime.tryParse((json['appealTimestamp'] as String?) ?? ''),
+      appealTimestamp: DateTime.tryParse(
+        (json['appealTimestamp'] as String?) ?? '',
+      ),
       mood: HealthMoodX.fromId(json['mood'] as String?),
       streakDays: (json['streakDays'] as num?)?.toInt() ?? 1,
       birthYear: (json['birthYear'] as num?)?.toInt(),
@@ -1165,11 +1188,7 @@ class HealthyLivingMottos {
 }
 
 /// Approval state for a 1-on-1 community conversation (protects privacy).
-enum ConversationRequestStatus {
-  pending,
-  accepted,
-  declined,
-}
+enum ConversationRequestStatus { pending, accepted, declined }
 
 extension ConversationRequestStatusX on ConversationRequestStatus {
   static ConversationRequestStatus fromId(String? value) {
@@ -1319,24 +1338,24 @@ class CommunityConversation {
     }
     return CommunityConversation(
       chatId: (json['chatId'] as String?) ?? '',
-      members: (json['members'] as List<dynamic>?)
-              ?.whereType<String>()
-              .toList() ??
+      members:
+          (json['members'] as List<dynamic>?)?.whereType<String>().toList() ??
           const [],
       requesterId: (json['requesterId'] as String?) ?? '',
       status: ConversationRequestStatusX.fromId(json['status'] as String?),
       lastMessage: (json['lastMessage'] as String?) ?? '',
       lastSenderId: (json['lastSenderId'] as String?) ?? '',
-      lastMessageAt: DateTime.tryParse((json['lastMessageAt'] as String?) ?? '') ??
+      lastMessageAt:
+          DateTime.tryParse((json['lastMessageAt'] as String?) ?? '') ??
           DateTime.now(),
       displayNames: rawNames,
       photoUrls: rawPhotos,
       readBy: rawReadBy,
-      mutedBy: (json['mutedBy'] as List<dynamic>?)
-              ?.whereType<String>()
-              .toList() ??
+      mutedBy:
+          (json['mutedBy'] as List<dynamic>?)?.whereType<String>().toList() ??
           const [],
-      deletedFor: (json['deletedFor'] as List<dynamic>?)
+      deletedFor:
+          (json['deletedFor'] as List<dynamic>?)
               ?.whereType<String>()
               .toList() ??
           const [],
@@ -1372,10 +1391,7 @@ class CommunityChatMessage {
 
   bool isHiddenFor(String uid) => deletedFor.contains(uid);
 
-  CommunityChatMessage copyWith({
-    bool? isRead,
-    List<String>? deletedFor,
-  }) {
+  CommunityChatMessage copyWith({bool? isRead, List<String>? deletedFor}) {
     return CommunityChatMessage(
       id: id,
       senderId: senderId,
@@ -1416,10 +1432,12 @@ class CommunityChatMessage {
       text: (json['text'] as String?) ?? '',
       imageUrl: json['imageUrl'] as String?,
       imageKey: json['imageKey'] as String?,
-      sentAt: DateTime.tryParse((json['sentAt'] as String?) ?? '') ??
+      sentAt:
+          DateTime.tryParse((json['sentAt'] as String?) ?? '') ??
           DateTime.now(),
       isRead: (json['isRead'] as bool?) ?? false,
-      deletedFor: (json['deletedFor'] as List<dynamic>?)
+      deletedFor:
+          (json['deletedFor'] as List<dynamic>?)
               ?.whereType<String>()
               .toList() ??
           const [],
@@ -1437,11 +1455,7 @@ enum CommunityReportReason {
 }
 
 /// Mutual health friendship state (`community_friendships/{pairId}`).
-enum FriendshipStatus {
-  pending,
-  accepted,
-  declined,
-}
+enum FriendshipStatus { pending, accepted, declined }
 
 extension FriendshipStatusX on FriendshipStatus {
   static FriendshipStatus fromId(String? value) {
@@ -1505,13 +1519,13 @@ class FriendshipRecord {
   }
 
   Map<String, dynamic> toJson() => {
-        'pairId': pairId,
-        'members': members,
-        'requesterId': requesterId,
-        'status': status.name,
-        'displayNames': displayNames,
-        'updatedAt': updatedAt.toIso8601String(),
-      };
+    'pairId': pairId,
+    'members': members,
+    'requesterId': requesterId,
+    'status': status.name,
+    'displayNames': displayNames,
+    'updatedAt': updatedAt.toIso8601String(),
+  };
 
   factory FriendshipRecord.fromJson(
     Map<String, dynamic> json, {
@@ -1525,14 +1539,14 @@ class FriendshipRecord {
     }
     return FriendshipRecord(
       pairId: (json['pairId'] as String?) ?? fallbackId ?? '',
-      members: (json['members'] as List<dynamic>?)
-              ?.whereType<String>()
-              .toList() ??
+      members:
+          (json['members'] as List<dynamic>?)?.whereType<String>().toList() ??
           const [],
       requesterId: (json['requesterId'] as String?) ?? '',
       status: FriendshipStatusX.fromId(json['status'] as String?),
       displayNames: rawNames,
-      updatedAt: DateTime.tryParse((json['updatedAt'] as String?) ?? '') ??
+      updatedAt:
+          DateTime.tryParse((json['updatedAt'] as String?) ?? '') ??
           DateTime.now(),
     );
   }

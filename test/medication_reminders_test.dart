@@ -10,6 +10,7 @@ import 'package:visualcheckup/features/medications/data/medication_alarm_schedul
 import 'package:visualcheckup/features/medications/data/medication_alarm_watcher.dart';
 import 'package:visualcheckup/features/medications/data/medication_reminder_repository.dart';
 import 'package:visualcheckup/features/medications/domain/medication_reminder.dart';
+import 'package:visualcheckup/features/medications/domain/medication_usage.dart';
 import 'package:visualcheckup/features/medications/presentation/screens/medication_alarm_ring_screen.dart';
 import 'package:visualcheckup/features/medications/presentation/screens/medication_reminders_screen.dart';
 import 'package:visualcheckup/l10n/generated/app_localizations.dart';
@@ -49,10 +50,7 @@ class _SpyAudioPlayer implements MedicationAlarmAudioPlayer {
   int stopCount = 0;
 
   @override
-  Future<void> play(
-    MedicationAlarmSound sound, {
-    bool loop = false,
-  }) async {
+  Future<void> play(MedicationAlarmSound sound, {bool loop = false}) async {
     played.add((sound: sound, loop: loop));
   }
 
@@ -86,6 +84,30 @@ void main() {
   });
 
   group('MedicationReminder domain model', () {
+    test('calculates daily and monthly medication usage', () {
+      final medication = MedicationUsage(
+        id: 'use_1',
+        name: 'Example medicine',
+        condition: 'Example condition',
+        amountPerDose: 1.25,
+        unit: 'ml',
+        dosesPerDay: 2,
+        createdAt: DateTime(2026, 11, 25),
+        linkedAlarmId: 'alarm_1',
+        showOnCommunityProfile: true,
+      );
+
+      expect(medication.dailyQuantity, 2.5);
+      expect(medication.monthlyQuantity, 75);
+      expect(medication.toPublicJson(), {
+        'name': 'Example medicine',
+        'condition': 'Example condition',
+        'dailyQuantity': 2.5,
+        'monthlyQuantity': 75,
+        'unit': 'ml',
+      });
+    });
+
     test('serializes and deserializes with all fields intact', () {
       final original = MedicationReminder(
         id: 'med_1',
@@ -146,10 +168,7 @@ void main() {
 
       // Past Wed 20:15 -> Friday 20:15
       final wedLate = DateTime(2026, 11, 25, 21, 0);
-      expect(
-        reminder.nextTriggerTime(wedLate),
-        DateTime(2026, 11, 27, 20, 15),
-      );
+      expect(reminder.nextTriggerTime(wedLate), DateTime(2026, 11, 27, 20, 15));
 
       // Disabled alarm -> null
       expect(
@@ -159,8 +178,14 @@ void main() {
     });
 
     test('deterministic notification IDs and payload parsing', () {
-      final idMon = LocalMedicationAlarmScheduler.notificationIdFor('med_abc', 1);
-      final idTue = LocalMedicationAlarmScheduler.notificationIdFor('med_abc', 2);
+      final idMon = LocalMedicationAlarmScheduler.notificationIdFor(
+        'med_abc',
+        1,
+      );
+      final idTue = LocalMedicationAlarmScheduler.notificationIdFor(
+        'med_abc',
+        2,
+      );
       expect(idMon, isPositive);
       expect(idMon, isNot(equals(idTue)));
       expect(
@@ -177,82 +202,110 @@ void main() {
   });
 
   group('MedicationReminderRepository & AlarmWatcher', () {
-    test('persists reminders, isolates profiles, and logs daily adherence',
-        () async {
-      final repoDefault = MedicationReminderRepository(profileId: 'default');
+    test('persists medication usage separately for each profile', () async {
+      final repoDefault = MedicationReminderRepository(profileId: 'self');
       final repoMom = MedicationReminderRepository(profileId: 'mom');
-
-      final r1 = MedicationReminder(
-        id: 'bp_1',
-        title: 'Norvasc 5 mg',
-        category: MedicationCategory.bloodPressure,
-        hour: 9,
-        minute: 0,
-        weekdays: MedicationReminder.allWeekdays,
-        description: 'Sabah tansiyon ölçümünden sonra',
-        createdAt: DateTime(2026, 11, 25, 8, 0),
+      final medication = MedicationUsage(
+        id: 'use_1',
+        name: 'Example medicine',
+        condition: 'Example condition',
+        amountPerDose: 1,
+        unit: 'tablet',
+        dosesPerDay: 2,
+        createdAt: DateTime(2026, 11, 25),
       );
 
-      await repoDefault.saveReminder(r1);
-      expect((await repoDefault.loadReminders()).length, 1);
-      expect(await repoMom.loadReminders(), isEmpty);
-
-      final today = DateTime(2026, 11, 25, 9, 5);
-      await repoDefault.logDoseStatus(
-        reminderId: 'bp_1',
-        status: MedicationDoseStatus.taken,
-        now: today,
+      await repoDefault.saveMedicationUsage(medication);
+      expect(
+        (await repoDefault.loadMedicationUsage()).single.name,
+        'Example medicine',
       );
-      final statuses = await repoDefault.getTodayStatusMap(now: today);
-      expect(statuses['bp_1']?.status, MedicationDoseStatus.taken);
+      expect(await repoMom.loadMedicationUsage(), isEmpty);
 
-      await repoDefault.deleteReminder('bp_1');
-      expect(await repoDefault.loadReminders(), isEmpty);
+      await repoDefault.deleteMedicationUsage(medication.id);
+      expect(await repoDefault.loadMedicationUsage(), isEmpty);
     });
 
-    test('MedicationAlarmWatcher fires once per minute and skips taken doses',
-        () async {
-      final repo = MedicationReminderRepository(profileId: 'watcher_test');
-      final wed0830 = DateTime(2026, 11, 25, 8, 30);
-      await repo.saveReminder(
-        MedicationReminder(
-          id: 'ins_1',
-          title: 'Sabah İnsülini',
-          category: MedicationCategory.diabetesInsulin,
-          hour: 8,
-          minute: 30,
-          weekdays: const {3}, // Wednesday
-          description: '10 ünite göbek çevresinden',
-          createdAt: DateTime(2026, 11, 25, 7, 0),
-        ),
-      );
+    test(
+      'persists reminders, isolates profiles, and logs daily adherence',
+      () async {
+        final repoDefault = MedicationReminderRepository(profileId: 'default');
+        final repoMom = MedicationReminderRepository(profileId: 'mom');
 
-      final triggered = <String>[];
-      final watcher = MedicationAlarmWatcher(
-        repositoryProvider: () => repo,
-        onAlarmTriggered: (r) => triggered.add(r.id),
-        clock: () => wed0830,
-      );
+        final r1 = MedicationReminder(
+          id: 'bp_1',
+          title: 'Norvasc 5 mg',
+          category: MedicationCategory.bloodPressure,
+          hour: 9,
+          minute: 0,
+          weekdays: MedicationReminder.allWeekdays,
+          description: 'Sabah tansiyon ölçümünden sonra',
+          createdAt: DateTime(2026, 11, 25, 8, 0),
+        );
 
-      await watcher.checkNow();
-      await watcher.checkNow(); // Same minute -> should not double-fire
-      expect(triggered, ['ins_1']);
+        await repoDefault.saveReminder(r1);
+        expect((await repoDefault.loadReminders()).length, 1);
+        expect(await repoMom.loadReminders(), isEmpty);
 
-      // New watcher after dose marked taken -> should NOT fire
-      await repo.logDoseStatus(
-        reminderId: 'ins_1',
-        status: MedicationDoseStatus.taken,
-        now: wed0830,
-      );
-      final triggeredAfterTaken = <String>[];
-      final watcher2 = MedicationAlarmWatcher(
-        repositoryProvider: () => repo,
-        onAlarmTriggered: (r) => triggeredAfterTaken.add(r.id),
-        clock: () => wed0830,
-      );
-      await watcher2.checkNow();
-      expect(triggeredAfterTaken, isEmpty);
-    });
+        final today = DateTime(2026, 11, 25, 9, 5);
+        await repoDefault.logDoseStatus(
+          reminderId: 'bp_1',
+          status: MedicationDoseStatus.taken,
+          now: today,
+        );
+        final statuses = await repoDefault.getTodayStatusMap(now: today);
+        expect(statuses['bp_1']?.status, MedicationDoseStatus.taken);
+
+        await repoDefault.deleteReminder('bp_1');
+        expect(await repoDefault.loadReminders(), isEmpty);
+      },
+    );
+
+    test(
+      'MedicationAlarmWatcher fires once per minute and skips taken doses',
+      () async {
+        final repo = MedicationReminderRepository(profileId: 'watcher_test');
+        final wed0830 = DateTime(2026, 11, 25, 8, 30);
+        await repo.saveReminder(
+          MedicationReminder(
+            id: 'ins_1',
+            title: 'Sabah İnsülini',
+            category: MedicationCategory.diabetesInsulin,
+            hour: 8,
+            minute: 30,
+            weekdays: const {3}, // Wednesday
+            description: '10 ünite göbek çevresinden',
+            createdAt: DateTime(2026, 11, 25, 7, 0),
+          ),
+        );
+
+        final triggered = <String>[];
+        final watcher = MedicationAlarmWatcher(
+          repositoryProvider: () => repo,
+          onAlarmTriggered: (r) => triggered.add(r.id),
+          clock: () => wed0830,
+        );
+
+        await watcher.checkNow();
+        await watcher.checkNow(); // Same minute -> should not double-fire
+        expect(triggered, ['ins_1']);
+
+        // New watcher after dose marked taken -> should NOT fire
+        await repo.logDoseStatus(
+          reminderId: 'ins_1',
+          status: MedicationDoseStatus.taken,
+          now: wed0830,
+        );
+        final triggeredAfterTaken = <String>[];
+        final watcher2 = MedicationAlarmWatcher(
+          repositoryProvider: () => repo,
+          onAlarmTriggered: (r) => triggeredAfterTaken.add(r.id),
+          clock: () => wed0830,
+        );
+        await watcher2.checkNow();
+        expect(triggeredAfterTaken, isEmpty);
+      },
+    );
   });
 
   group('MedicationRemindersScreen & MedicationAlarmRingScreen widgets', () {
@@ -352,6 +405,73 @@ void main() {
     );
 
     testWidgets(
+      'adds medication use, estimates monthly amount, auto-links a matching alarm, and publishes opted-in fields',
+      (tester) async {
+        final repo = MedicationReminderRepository(profileId: 'self');
+        await repo.saveReminder(
+          MedicationReminder(
+            id: 'metformin_alarm',
+            title: 'Metformin',
+            category: MedicationCategory.pill,
+            hour: 8,
+            minute: 0,
+            weekdays: MedicationReminder.allWeekdays,
+            createdAt: DateTime(2026, 11, 25),
+          ),
+        );
+        List<MedicationUsage> publicUsage = const [];
+
+        await tester.pumpWidget(
+          _wrapWithApp(
+            MedicationRemindersScreen(
+              repository: repo,
+              scheduler: _SpyAlarmScheduler(),
+              onPublicMedicationUsageChanged: (items) async {
+                publicUsage = items
+                    .where((item) => item.showOnCommunityProfile)
+                    .toList();
+                return true;
+              },
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Kullandığım İlaçlar (0)'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('med_add_usage_fab')));
+        await tester.pumpAndSettle();
+
+        await tester.enterText(
+          find.byKey(const Key('med_usage_name_field')),
+          'Metformin',
+        );
+        await tester.enterText(
+          find.byKey(const Key('med_usage_condition_field')),
+          'Tip 2 diyabet',
+        );
+        await tester.enterText(
+          find.byKey(const Key('med_usage_amount_field')),
+          '1.5',
+        );
+        await tester.enterText(
+          find.byKey(const Key('med_usage_unit_field')),
+          'tablet',
+        );
+        await tester.tap(find.byKey(const Key('med_usage_save_button')));
+        await tester.pumpAndSettle();
+
+        final saved = (await repo.loadMedicationUsage()).single;
+        expect(saved.dailyQuantity, 1.5);
+        expect(saved.monthlyQuantity, 45);
+        expect(saved.linkedAlarmId, 'metformin_alarm');
+        expect(publicUsage.single.name, 'Metformin');
+        expect(find.text('08:00 • Metformin'), findsOneWidget);
+        expect(find.text('45 tablet'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
       'MedicationAlarmRingScreen displays real medicine photo file and snoozes',
       (tester) async {
         final tempDir = Directory.systemTemp.createTempSync('med_photo_test');
@@ -412,17 +532,15 @@ void main() {
       },
     );
 
-    testWidgets('renders localized strings in English and Arabic',
-        (tester) async {
+    testWidgets('renders localized strings in English and Arabic', (
+      tester,
+    ) async {
       final repo = MedicationReminderRepository(profileId: 'l10n_test');
       final spyScheduler = _SpyAlarmScheduler();
 
       await tester.pumpWidget(
         _wrapWithApp(
-          MedicationRemindersScreen(
-            repository: repo,
-            scheduler: spyScheduler,
-          ),
+          MedicationRemindersScreen(repository: repo, scheduler: spyScheduler),
           locale: const Locale('en'),
         ),
       );
@@ -432,10 +550,7 @@ void main() {
 
       await tester.pumpWidget(
         _wrapWithApp(
-          MedicationRemindersScreen(
-            repository: repo,
-            scheduler: spyScheduler,
-          ),
+          MedicationRemindersScreen(repository: repo, scheduler: spyScheduler),
           locale: const Locale('ar'),
         ),
       );
@@ -471,7 +586,9 @@ void main() {
         await tester.pumpAndSettle();
 
         // Manual custom category field appears
-        final customCatField = find.byKey(const Key('med_custom_category_field'));
+        final customCatField = find.byKey(
+          const Key('med_custom_category_field'),
+        );
         expect(customCatField, findsOneWidget);
         await tester.enterText(customCatField, 'Probiyotik Kür');
 
@@ -492,31 +609,34 @@ void main() {
       },
     );
 
-    test('uses dedicated per-sound notification channels and silent channel', () {
-      final base = MedicationReminder(
-        id: 'ch_1',
-        title: 'Tansiyon Hapı',
-        category: MedicationCategory.bloodPressure,
-        hour: 9,
-        minute: 0,
-        weekdays: MedicationReminder.allWeekdays,
-        createdAt: DateTime(2026, 11, 25, 8, 0),
-      );
+    test(
+      'uses dedicated per-sound notification channels and silent channel',
+      () {
+        final base = MedicationReminder(
+          id: 'ch_1',
+          title: 'Tansiyon Hapı',
+          category: MedicationCategory.bloodPressure,
+          hour: 9,
+          minute: 0,
+          weekdays: MedicationReminder.allWeekdays,
+          createdAt: DateTime(2026, 11, 25, 8, 0),
+        );
 
-      final classicChannel = LocalMedicationAlarmScheduler.channelIdFor(base);
-      final urgentChannel = LocalMedicationAlarmScheduler.channelIdFor(
-        base.copyWith(alarmSound: MedicationAlarmSound.urgentAlarm),
-      );
-      final silentChannel = LocalMedicationAlarmScheduler.channelIdFor(
-        base.copyWith(soundEnabled: false),
-      );
+        final classicChannel = LocalMedicationAlarmScheduler.channelIdFor(base);
+        final urgentChannel = LocalMedicationAlarmScheduler.channelIdFor(
+          base.copyWith(alarmSound: MedicationAlarmSound.urgentAlarm),
+        );
+        final silentChannel = LocalMedicationAlarmScheduler.channelIdFor(
+          base.copyWith(soundEnabled: false),
+        );
 
-      expect(classicChannel, isNot(equals(urgentChannel)));
-      expect(classicChannel, isNot(equals(silentChannel)));
-      expect(classicChannel, contains('alarm_classic'));
-      expect(urgentChannel, contains('alarm_urgent'));
-      expect(silentChannel, contains('silent'));
-    });
+        expect(classicChannel, isNot(equals(urgentChannel)));
+        expect(classicChannel, isNot(equals(silentChannel)));
+        expect(classicChannel, contains('alarm_classic'));
+        expect(urgentChannel, contains('alarm_urgent'));
+        expect(silentChannel, contains('silent'));
+      },
+    );
 
     testWidgets(
       'selects alarm sound, previews audio, and previews full-screen draft alarm before saving',
@@ -548,17 +668,18 @@ void main() {
         await tester.pumpAndSettle();
 
         // Scroll to Alarm Sound picker & preview "Sağlık Zili" (vitalBell)
-        final bellPreviewBtn =
-            find.byKey(const Key('med_sound_preview_vitalBell'));
+        final bellPreviewBtn = find.byKey(
+          const Key('med_sound_preview_vitalBell'),
+        );
         await tester.ensureVisible(bellPreviewBtn);
         await tester.pumpAndSettle();
 
         await tester.tap(bellPreviewBtn);
         await tester.pump();
-        expect(
-          spyAudio.played.last,
-          (sound: MedicationAlarmSound.vitalBell, loop: false),
-        );
+        expect(spyAudio.played.last, (
+          sound: MedicationAlarmSound.vitalBell,
+          loop: false,
+        ));
 
         // Tap Stop on same sound preview
         await tester.tap(bellPreviewBtn);
@@ -581,10 +702,10 @@ void main() {
           ),
           findsOneWidget,
         );
-        expect(
-          spyAudio.played.last,
-          (sound: MedicationAlarmSound.vitalBell, loop: true),
-        );
+        expect(spyAudio.played.last, (
+          sound: MedicationAlarmSound.vitalBell,
+          loop: true,
+        ));
 
         // Tapping Taken on unsaved draft preview closes cleanly without saving dose log
         final stopsBeforeClose = spyAudio.stopCount;
@@ -603,4 +724,3 @@ void main() {
     );
   });
 }
-

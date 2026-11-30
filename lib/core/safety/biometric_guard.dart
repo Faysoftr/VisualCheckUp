@@ -5,10 +5,21 @@ class BiometricGuard {
   const BiometricGuard._();
 
   static final LocalAuthentication _auth = LocalAuthentication();
+  static Future<bool> Function({String reason})? _authOverride;
+
+  static void setAuthOverrideForTesting(
+    Future<bool> Function({String reason})? override,
+  ) {
+    _authOverride = override;
+  }
 
   static Future<bool> authenticate({
     String reason = 'Sensitive health data',
   }) async {
+    final override = _authOverride;
+    if (override != null) {
+      return override(reason: reason);
+    }
     try {
       final available = await _auth.isDeviceSupported();
       final canCheck = await _auth.canCheckBiometrics;

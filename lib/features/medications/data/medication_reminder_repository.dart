@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:visualcheckup/core/storage/checkup_photo_storage.dart';
 import 'package:visualcheckup/features/medications/domain/medication_reminder.dart';
+import 'package:visualcheckup/features/medications/domain/medication_usage.dart';
 
 /// Profile-scoped local persistence for medication alarms and daily adherence
 /// logs using [SharedPreferences] + private local photo storage.
@@ -15,11 +16,14 @@ class MedicationReminderRepository {
   final String profileId;
 
   static final ValueNotifier<int> revisionNotifier = ValueNotifier<int>(0);
-  static const MethodChannel _homeWidgetChannel =
-      MethodChannel('com.faysoft.visualcheckup/home_widget');
+  static const MethodChannel _homeWidgetChannel = MethodChannel(
+    'com.faysoft.visualcheckup/home_widget',
+  );
 
   static const String _baseRemindersKey = 'visualcheckup_med_reminders_v1';
   static const String _baseDoseLogsKey = 'visualcheckup_med_dose_logs_v1';
+  static const String _baseMedicationUsageKey =
+      'visualcheckup_medication_usage_v1';
   static const String _widgetAlarmSummaryKey = 'vcu_widget_alarm_summary';
 
   String _scoped(String baseKey) =>
@@ -27,6 +31,54 @@ class MedicationReminderRepository {
 
   String get _remindersKey => _scoped(_baseRemindersKey);
   String get _doseLogsKey => _scoped(_baseDoseLogsKey);
+  String get _medicationUsageKey => _scoped(_baseMedicationUsageKey);
+
+  Future<List<MedicationUsage>> loadMedicationUsage() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_medicationUsageKey);
+    if (raw == null || raw.isEmpty) return const [];
+    try {
+      final decoded = jsonDecode(raw) as List<dynamic>;
+      return decoded
+          .whereType<Map<String, dynamic>>()
+          .map(MedicationUsage.fromJson)
+          .toList()
+        ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    } catch (error) {
+      debugPrint(
+        '[MedicationRepository] Could not load medication usage: $error',
+      );
+      rethrow;
+    }
+  }
+
+  Future<void> saveMedicationUsage(MedicationUsage medication) async {
+    final list = List<MedicationUsage>.from(await loadMedicationUsage());
+    final index = list.indexWhere((item) => item.id == medication.id);
+    if (index < 0) {
+      list.add(medication);
+    } else {
+      list[index] = medication;
+    }
+    await _persistMedicationUsage(list);
+  }
+
+  Future<void> deleteMedicationUsage(String id) async {
+    final list = List<MedicationUsage>.from(await loadMedicationUsage())
+      ..removeWhere((item) => item.id == id);
+    await _persistMedicationUsage(list);
+  }
+
+  Future<void> _persistMedicationUsage(
+    List<MedicationUsage> medications,
+  ) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      _medicationUsageKey,
+      jsonEncode(medications.map((item) => item.toJson()).toList()),
+    );
+    revisionNotifier.value++;
+  }
 
   Future<List<MedicationReminder>> loadReminders() async {
     final prefs = await SharedPreferences.getInstance();
@@ -34,15 +86,18 @@ class MedicationReminderRepository {
     if (raw == null || raw.isEmpty) return const [];
     try {
       final decoded = jsonDecode(raw) as List<dynamic>;
-      final list = decoded
-          .whereType<Map<String, dynamic>>()
-          .map(MedicationReminder.fromJson)
-          .toList()
-        ..sort((a, b) {
-          final timeCmp = a.minutesFromMidnight.compareTo(b.minutesFromMidnight);
-          if (timeCmp != 0) return timeCmp;
-          return a.title.toLowerCase().compareTo(b.title.toLowerCase());
-        });
+      final list =
+          decoded
+              .whereType<Map<String, dynamic>>()
+              .map(MedicationReminder.fromJson)
+              .toList()
+            ..sort((a, b) {
+              final timeCmp = a.minutesFromMidnight.compareTo(
+                b.minutesFromMidnight,
+              );
+              if (timeCmp != 0) return timeCmp;
+              return a.title.toLowerCase().compareTo(b.title.toLowerCase());
+            });
       return list;
     } catch (_) {
       return const [];
@@ -202,5 +257,6 @@ class MedicationReminderRepository {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_remindersKey);
     await prefs.remove(_doseLogsKey);
+    await prefs.remove(_medicationUsageKey);
   }
 }

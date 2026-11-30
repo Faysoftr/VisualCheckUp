@@ -19,6 +19,7 @@ import 'package:visualcheckup/features/community/presentation/screens/health_cha
 import 'package:visualcheckup/features/community/presentation/screens/health_profile_detail_screen.dart';
 import 'package:visualcheckup/features/community/presentation/widgets/community_avatar_and_report.dart';
 import 'package:visualcheckup/features/community/presentation/widgets/profile_wellness_cards.dart';
+import 'package:visualcheckup/features/community/presentation/widgets/public_medication_profile_card.dart';
 import 'package:visualcheckup/features/pedometer/data/pedometer_service.dart';
 import 'package:visualcheckup/features/pedometer/presentation/screens/step_counter_screen.dart';
 import 'package:visualcheckup/features/sobriety/data/sobriety_repository.dart';
@@ -126,9 +127,9 @@ class _SocialProfileViewState extends State<SocialProfileView> {
   String get _myUid => widget.currentUser.id;
 
   bool get _isAdmin => AdminUtils.isAdmin(
-        email: widget.currentUser.email,
-        uid: widget.currentUser.id,
-      );
+    email: widget.currentUser.email,
+    uid: widget.currentUser.id,
+  );
 
   bool get _isRealNameLocked =>
       !_isAdmin &&
@@ -143,12 +144,16 @@ class _SocialProfileViewState extends State<SocialProfileView> {
       _nicknameChangeCount >= HealthCommunityProfile.maxNicknameChanges;
 
   int get _remainingNameChanges =>
-      (HealthCommunityProfile.maxNameChanges - _nameChangeCount)
-          .clamp(0, HealthCommunityProfile.maxNameChanges);
+      (HealthCommunityProfile.maxNameChanges - _nameChangeCount).clamp(
+        0,
+        HealthCommunityProfile.maxNameChanges,
+      );
 
   int get _remainingNicknameChanges =>
-      (HealthCommunityProfile.maxNicknameChanges - _nicknameChangeCount)
-          .clamp(0, HealthCommunityProfile.maxNicknameChanges);
+      (HealthCommunityProfile.maxNicknameChanges - _nicknameChangeCount).clamp(
+        0,
+        HealthCommunityProfile.maxNicknameChanges,
+      );
 
   static DateTime? _parseBirthDateString(String? raw) {
     if (raw == null || raw.trim().isEmpty) return null;
@@ -320,8 +325,9 @@ class _SocialProfileViewState extends State<SocialProfileView> {
       final loginBirth = _parseBirthDateString(widget.currentUser.birthDate);
       _birthDate = loginBirth;
       _birthDateFromLogin = loginBirth != null;
-      _birthDateController.text =
-          loginBirth != null ? _formatBirthDate(loginBirth) : '';
+      _birthDateController.text = loginBirth != null
+          ? _formatBirthDate(loginBirth)
+          : '';
       _showBirthDate = true;
       _gender = widget.currentUser.gender;
       _showGender = true;
@@ -362,7 +368,9 @@ class _SocialProfileViewState extends State<SocialProfileView> {
     }
 
     _initialRealName = profile.displayName.trim();
-    _initialNickname = HealthCommunityProfile.sanitizeNickname(profile.nickname);
+    _initialNickname = HealthCommunityProfile.sanitizeNickname(
+      profile.nickname,
+    );
     _nameChangeCount = profile.nameChangeCount;
     _nicknameChangeCount = profile.nicknameChangeCount;
 
@@ -387,8 +395,9 @@ class _SocialProfileViewState extends State<SocialProfileView> {
     }
     _birthDate = resolvedBirth;
     _birthDateFromLogin = fromLogin;
-    _birthDateController.text =
-        resolvedBirth != null ? _formatBirthDate(resolvedBirth) : '';
+    _birthDateController.text = resolvedBirth != null
+        ? _formatBirthDate(resolvedBirth)
+        : '';
     _showBirthDate = profile.showBirthDate;
     _gender = profile.gender ?? widget.currentUser.gender;
     _showGender = profile.showGender;
@@ -501,9 +510,9 @@ class _SocialProfileViewState extends State<SocialProfileView> {
       });
     } on CommunityUploadException catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.message)),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(e.message)));
       }
     } catch (_) {
       // Ignore cancellation.
@@ -581,8 +590,9 @@ class _SocialProfileViewState extends State<SocialProfileView> {
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
-                            backgroundColor:
-                                mood.accentColor.withValues(alpha: 0.12),
+                            backgroundColor: mood.accentColor.withValues(
+                              alpha: 0.12,
+                            ),
                             side: BorderSide(
                               color: mood.accentColor.withValues(alpha: 0.35),
                             ),
@@ -641,17 +651,17 @@ class _SocialProfileViewState extends State<SocialProfileView> {
       '$name $cleanNick ${_bioController.text} ${_mottoController.text} ${_dailyFocusController.text} ${_customConditionController.text}',
     );
     if (!profileTextCheck.isSafe) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.safetyContentBlocked)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(l10n.safetyContentBlocked)));
       return;
     }
 
     final musicUrl = _musicUrlController.text.trim();
     if (!MusicLinkHelper.isSupportedMusicUrl(musicUrl)) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.commMusicInvalidUrl)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(l10n.commMusicInvalidUrl)));
       return;
     }
 
@@ -683,10 +693,12 @@ class _SocialProfileViewState extends State<SocialProfileView> {
     }
 
     final bool isExistingProfile = _myProfile != null;
-    final bool isNameModified = isExistingProfile &&
+    final bool isNameModified =
+        isExistingProfile &&
         _initialRealName.isNotEmpty &&
         name != _initialRealName;
-    final bool isNickModified = isExistingProfile &&
+    final bool isNickModified =
+        isExistingProfile &&
         _initialNickname.isNotEmpty &&
         cleanNick != _initialNickname;
 
@@ -721,9 +733,10 @@ class _SocialProfileViewState extends State<SocialProfileView> {
       final remainingNameAfter =
           (HealthCommunityProfile.maxNameChanges - (_nameChangeCount + 1))
               .clamp(0, HealthCommunityProfile.maxNameChanges);
-      final remainingNickAfter = (HealthCommunityProfile.maxNicknameChanges -
-              (_nicknameChangeCount + 1))
-          .clamp(0, HealthCommunityProfile.maxNicknameChanges);
+      final remainingNickAfter =
+          (HealthCommunityProfile.maxNicknameChanges -
+                  (_nicknameChangeCount + 1))
+              .clamp(0, HealthCommunityProfile.maxNicknameChanges);
 
       final confirmed = await showDialog<bool>(
         context: context,
@@ -780,8 +793,9 @@ class _SocialProfileViewState extends State<SocialProfileView> {
       if (confirmed != true) return;
     }
 
-    final int nextNameChangeCount =
-        (!_isAdmin && isNameModified) ? _nameChangeCount + 1 : _nameChangeCount;
+    final int nextNameChangeCount = (!_isAdmin && isNameModified)
+        ? _nameChangeCount + 1
+        : _nameChangeCount;
     final int nextNicknameChangeCount = (!_isAdmin && isNickModified)
         ? _nicknameChangeCount + 1
         : _nicknameChangeCount;
@@ -828,8 +842,7 @@ class _SocialProfileViewState extends State<SocialProfileView> {
       birthYear: resolvedBirth?.year,
       birthMonth: resolvedBirth?.month ?? _myProfile?.birthMonth,
       birthDay: resolvedBirth?.day ?? _myProfile?.birthDay,
-      birthDate:
-          resolvedBirth != null ? _formatBirthDate(resolvedBirth) : null,
+      birthDate: resolvedBirth != null ? _formatBirthDate(resolvedBirth) : null,
       showBirthDate: _showBirthDate,
       gender: _gender,
       showGender: _showGender,
@@ -881,9 +894,9 @@ class _SocialProfileViewState extends State<SocialProfileView> {
       _editingProfile = false;
       _savingProfile = false;
     });
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(l10n.commProfileSaved)),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(l10n.commProfileSaved)));
     widget.onProfileChanged?.call();
   }
 
@@ -897,9 +910,9 @@ class _SocialProfileViewState extends State<SocialProfileView> {
       _editingProfile = false;
       _syncFormFromProfile(null);
     });
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(l10n.commLeftCommunity)),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(l10n.commLeftCommunity)));
     widget.onProfileChanged?.call();
   }
 
@@ -976,8 +989,7 @@ class _SocialProfileViewState extends State<SocialProfileView> {
                 .toList();
 
             Future<void> reload() async {
-              final refreshed =
-                  await widget.repository.loadFriendships(_myUid);
+              final refreshed = await widget.repository.loadFriendships(_myUid);
               if (!mounted) return;
               setState(() => _friendships = refreshed);
               setSheetState(() {});
@@ -1033,9 +1045,9 @@ class _SocialProfileViewState extends State<SocialProfileView> {
                                 leading: CommunityAvatar(
                                   initials: req.peerNameFor(_myUid).isNotEmpty
                                       ? req
-                                          .peerNameFor(_myUid)
-                                          .substring(0, 1)
-                                          .toUpperCase()
+                                            .peerNameFor(_myUid)
+                                            .substring(0, 1)
+                                            .toUpperCase()
                                       : '?',
                                   radius: 20,
                                 ),
@@ -1058,9 +1070,9 @@ class _SocialProfileViewState extends State<SocialProfileView> {
                                       onPressed: () async {
                                         await widget.repository
                                             .respondFriendRequest(
-                                          pairId: req.pairId,
-                                          accept: true,
-                                        );
+                                              pairId: req.pairId,
+                                              accept: true,
+                                            );
                                         await reload();
                                       },
                                     ),
@@ -1073,9 +1085,9 @@ class _SocialProfileViewState extends State<SocialProfileView> {
                                       onPressed: () async {
                                         await widget.repository
                                             .respondFriendRequest(
-                                          pairId: req.pairId,
-                                          accept: false,
-                                        );
+                                              pairId: req.pairId,
+                                              accept: false,
+                                            );
                                         await reload();
                                       },
                                     ),
@@ -1088,11 +1100,11 @@ class _SocialProfileViewState extends State<SocialProfileView> {
                                 leading: CommunityAvatar(
                                   initials:
                                       friend.peerNameFor(_myUid).isNotEmpty
-                                          ? friend
-                                              .peerNameFor(_myUid)
-                                              .substring(0, 1)
-                                              .toUpperCase()
-                                          : '?',
+                                      ? friend
+                                            .peerNameFor(_myUid)
+                                            .substring(0, 1)
+                                            .toUpperCase()
+                                      : '?',
                                   radius: 20,
                                 ),
                                 title: Text(
@@ -1108,8 +1120,9 @@ class _SocialProfileViewState extends State<SocialProfileView> {
                                     color: colorScheme.onSurfaceVariant,
                                   ),
                                   onPressed: () async {
-                                    await widget.repository
-                                        .removeFriend(friend.pairId);
+                                    await widget.repository.removeFriend(
+                                      friend.pairId,
+                                    );
                                     await reload();
                                   },
                                 ),
@@ -1120,9 +1133,9 @@ class _SocialProfileViewState extends State<SocialProfileView> {
                                 leading: CommunityAvatar(
                                   initials: out.peerNameFor(_myUid).isNotEmpty
                                       ? out
-                                          .peerNameFor(_myUid)
-                                          .substring(0, 1)
-                                          .toUpperCase()
+                                            .peerNameFor(_myUid)
+                                            .substring(0, 1)
+                                            .toUpperCase()
                                       : '?',
                                   radius: 20,
                                 ),
@@ -1405,12 +1418,14 @@ class _SocialProfileViewState extends State<SocialProfileView> {
                               vertical: 4,
                             ),
                             decoration: BoxDecoration(
-                              color: const Color(0xFF22C55E)
-                                  .withValues(alpha: 0.14),
+                              color: const Color(
+                                0xFF22C55E,
+                              ).withValues(alpha: 0.14),
                               borderRadius: BorderRadius.circular(14),
                               border: Border.all(
-                                color: const Color(0xFF22C55E)
-                                    .withValues(alpha: 0.45),
+                                color: const Color(
+                                  0xFF22C55E,
+                                ).withValues(alpha: 0.45),
                               ),
                             ),
                             child: const Icon(
@@ -1442,7 +1457,8 @@ class _SocialProfileViewState extends State<SocialProfileView> {
                                 ),
                               ),
                             ),
-                            if (profile.isVerified && !profile.isSampleProfile) ...[
+                            if (profile.isVerified &&
+                                !profile.isSampleProfile) ...[
                               const SizedBox(width: 4),
                               const Icon(
                                 Icons.verified_rounded,
@@ -1535,8 +1551,9 @@ class _SocialProfileViewState extends State<SocialProfileView> {
                                         decoration: BoxDecoration(
                                           color: profile.mood!.accentColor
                                               .withValues(alpha: 0.12),
-                                          borderRadius:
-                                              BorderRadius.circular(10),
+                                          borderRadius: BorderRadius.circular(
+                                            10,
+                                          ),
                                           border: Border.all(
                                             color: profile.mood!.accentColor
                                                 .withValues(alpha: 0.35),
@@ -1581,8 +1598,9 @@ class _SocialProfileViewState extends State<SocialProfileView> {
                                         decoration: BoxDecoration(
                                           color: AppTheme.primaryTeal
                                               .withValues(alpha: 0.10),
-                                          borderRadius:
-                                              BorderRadius.circular(8),
+                                          borderRadius: BorderRadius.circular(
+                                            8,
+                                          ),
                                           border: Border.all(
                                             color: AppTheme.primaryTeal
                                                 .withValues(alpha: 0.30),
@@ -1629,12 +1647,14 @@ class _SocialProfileViewState extends State<SocialProfileView> {
                                     vertical: 2.5,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFF0EA5E9)
-                                        .withValues(alpha: 0.12),
+                                    color: const Color(
+                                      0xFF0EA5E9,
+                                    ).withValues(alpha: 0.12),
                                     borderRadius: BorderRadius.circular(8),
                                     border: Border.all(
-                                      color: const Color(0xFF0EA5E9)
-                                          .withValues(alpha: 0.35),
+                                      color: const Color(
+                                        0xFF0EA5E9,
+                                      ).withValues(alpha: 0.35),
                                     ),
                                   ),
                                   child: Text(
@@ -1649,23 +1669,26 @@ class _SocialProfileViewState extends State<SocialProfileView> {
                               if (profile.showGender &&
                                   profile.localizedGenderLabel != null)
                                 Container(
-                                  key:
-                                      const Key('profile_showcase_gender_badge'),
+                                  key: const Key(
+                                    'profile_showcase_gender_badge',
+                                  ),
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: 7,
                                     vertical: 2.5,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: (profile.gender == 'Female'
-                                            ? const Color(0xFFEC4899)
-                                            : const Color(0xFF6366F1))
-                                        .withValues(alpha: 0.12),
+                                    color:
+                                        (profile.gender == 'Female'
+                                                ? const Color(0xFFEC4899)
+                                                : const Color(0xFF6366F1))
+                                            .withValues(alpha: 0.12),
                                     borderRadius: BorderRadius.circular(8),
                                     border: Border.all(
-                                      color: (profile.gender == 'Female'
-                                              ? const Color(0xFFEC4899)
-                                              : const Color(0xFF6366F1))
-                                          .withValues(alpha: 0.35),
+                                      color:
+                                          (profile.gender == 'Female'
+                                                  ? const Color(0xFFEC4899)
+                                                  : const Color(0xFF6366F1))
+                                              .withValues(alpha: 0.35),
                                     ),
                                   ),
                                   child: Text(
@@ -1702,12 +1725,14 @@ class _SocialProfileViewState extends State<SocialProfileView> {
                           vertical: 7,
                         ),
                         decoration: BoxDecoration(
-                          color:
-                              const Color(0xFFE11D48).withValues(alpha: 0.09),
+                          color: const Color(
+                            0xFFE11D48,
+                          ).withValues(alpha: 0.09),
                           borderRadius: BorderRadius.circular(14),
                           border: Border.all(
-                            color:
-                                const Color(0xFFE11D48).withValues(alpha: 0.28),
+                            color: const Color(
+                              0xFFE11D48,
+                            ).withValues(alpha: 0.28),
                           ),
                         ),
                         alignment: Alignment.center,
@@ -1772,12 +1797,14 @@ class _SocialProfileViewState extends State<SocialProfileView> {
                           vertical: 7,
                         ),
                         decoration: BoxDecoration(
-                          color:
-                              const Color(0xFF7C3AED).withValues(alpha: 0.09),
+                          color: const Color(
+                            0xFF7C3AED,
+                          ).withValues(alpha: 0.09),
                           borderRadius: BorderRadius.circular(14),
                           border: Border.all(
-                            color:
-                                const Color(0xFF7C3AED).withValues(alpha: 0.28),
+                            color: const Color(
+                              0xFF7C3AED,
+                            ).withValues(alpha: 0.28),
                           ),
                         ),
                         alignment: Alignment.center,
@@ -1915,8 +1942,9 @@ class _SocialProfileViewState extends State<SocialProfileView> {
                     : 'Henüz bir biyografi eklemediniz. Kendinizden, sağlık yolculuğunuzdan ve hedeflerinizden bahsedebilirsiniz.',
                 style: theme.textTheme.bodyMedium?.copyWith(
                   height: 1.45,
-                  fontStyle:
-                      profile.bio.trim().isEmpty ? FontStyle.italic : null,
+                  fontStyle: profile.bio.trim().isEmpty
+                      ? FontStyle.italic
+                      : null,
                   color: profile.bio.trim().isEmpty
                       ? colorScheme.onSurfaceVariant.withValues(alpha: 0.7)
                       : null,
@@ -1995,8 +2023,6 @@ class _SocialProfileViewState extends State<SocialProfileView> {
         ),
         const SizedBox(height: 12),
 
-
-
         // 5. Chronic Conditions & Health Goals Showcase
         if (profile.hasAnyChronicCondition || profile.healthGoals.isNotEmpty)
           ProfileThemedCard(
@@ -2067,6 +2093,13 @@ class _SocialProfileViewState extends State<SocialProfileView> {
             ),
           ),
         const SizedBox(height: 12),
+
+        if (profile.publicMedicationUsage.isNotEmpty) ...[
+          PublicMedicationProfileCard(
+            medications: profile.publicMedicationUsage,
+          ),
+          const SizedBox(height: 12),
+        ],
 
         // 3. Motivasyon Müziği Card (Social Formul Bank Style!)
         _buildMotivationMusicCard(context, profile),
@@ -2155,10 +2188,7 @@ class _SocialProfileViewState extends State<SocialProfileView> {
             icon: const Icon(Icons.edit_note_rounded, size: 20),
             label: Text(
               l10n.commEditProfile,
-              style: const TextStyle(
-                fontWeight: FontWeight.w800,
-                fontSize: 15,
-              ),
+              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
             ),
           ),
         ),
@@ -2201,334 +2231,266 @@ class _SocialProfileViewState extends State<SocialProfileView> {
       borderRadius: 22,
       padding: const EdgeInsets.all(16),
       child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Header Row: Music Note + Motivasyon Müziği Title + Kimler Dinledi Button
-            Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: musicAccent.withValues(alpha: isDark ? 0.22 : 0.12),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    Icons.music_note_rounded,
-                    size: 19,
-                    color: musicAccent,
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Motivasyon Müziği',
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w900,
-                          fontSize: 15,
-                        ),
-                      ),
-                      if (profile.hasMusic)
-                        Text(
-                          platformName,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: musicAccent,
-                            fontWeight: FontWeight.w700,
-                            fontSize: 11,
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-                TextButton.icon(
-                  key: const Key('comm_my_profile_music_listeners_btn'),
-                  onPressed: _openListenersSheet,
-                  style: TextButton.styleFrom(
-                    visualDensity: VisualDensity.compact,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 9,
-                      vertical: 4,
-                    ),
-                    backgroundColor: musicAccent.withValues(alpha: 0.12),
-                    foregroundColor: musicAccent,
-                  ),
-                  icon: const Icon(Icons.headphones_rounded, size: 14),
-                  label: Text(
-                    'Kimler Dinledi? (${_myMusicListeners.length})',
-                    style: const TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-
-            if (!profile.hasMusic)
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Header Row: Music Note + Motivasyon Müziği Title + Kimler Dinledi Button
+          Row(
+            children: [
               Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: colorScheme.surfaceContainerHighest
-                      .withValues(alpha: 0.35),
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: colorScheme.outlineVariant.withValues(alpha: 0.4),
-                  ),
+                  color: musicAccent.withValues(alpha: isDark ? 0.22 : 0.12),
+                  shape: BoxShape.circle,
                 ),
+                child: Icon(
+                  Icons.music_note_rounded,
+                  size: 19,
+                  color: musicAccent,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
                 child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Henüz bir motivasyon müziği veya çalma listesi eklemedin.',
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
-                        fontStyle: FontStyle.italic,
+                      'Motivasyon Müziği',
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w900,
+                        fontSize: 15,
                       ),
                     ),
-                    const SizedBox(height: 10),
-                    FilledButton.tonalIcon(
-                      onPressed: () => setState(() => _editingProfile = true),
-                      icon: const Icon(Icons.queue_music_rounded, size: 16),
-                      label: const Text('Müzik Ekle 🎵'),
-                    ),
-                  ],
-                ),
-              )
-            else ...[
-              // Active Music Player Box (SFB Style)
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      musicAccent.withValues(alpha: isDark ? 0.20 : 0.08),
-                      musicAccent.withValues(alpha: isDark ? 0.08 : 0.03),
-                    ],
-                  ),
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: musicAccent.withValues(alpha: isDark ? 0.35 : 0.25),
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    InkWell(
-                      borderRadius: BorderRadius.circular(14),
-                      onTap: () {
-                        widget.repository.recordMusicListen(
-                          targetUid: profile.uid,
-                          listenerUid: _myUid,
-                          listenerName: widget.currentUser.displayName,
-                          listenerNickname: profile.nickname,
-                          listenerPhotoUrl: _photoUrl,
-                          musicUrl: profile.currentMusicUrl,
-                        );
-                        _launchExternalUrl(profile.currentMusicUrl);
-                      },
-                      child: Container(
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
+                    if (profile.hasMusic)
+                      Text(
+                        platformName,
+                        style: theme.textTheme.bodySmall?.copyWith(
                           color: musicAccent,
-                          borderRadius: BorderRadius.circular(14),
-                          boxShadow: [
-                            BoxShadow(
-                              color: musicAccent.withValues(alpha: 0.35),
-                              blurRadius: 8,
-                              offset: const Offset(0, 2),
-                            ),
-                          ],
-                        ),
-                        child: const Icon(
-                          Icons.play_arrow_rounded,
-                          color: Colors.white,
-                          size: 26,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 11,
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            profile.currentMusicTitle.trim().isNotEmpty
-                                ? profile.currentMusicTitle.trim()
-                                : platformName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.titleSmall?.copyWith(
-                              fontWeight: FontWeight.w800,
-                              fontSize: 13.5,
-                            ),
-                          ),
-                          const SizedBox(height: 3),
-                          Text(
-                            profile.currentMusicUrl.trim(),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: colorScheme.onSurfaceVariant,
-                              fontSize: 11,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    FilledButton.tonal(
-                      onPressed: () {
-                        widget.repository.recordMusicListen(
-                          targetUid: profile.uid,
-                          listenerUid: _myUid,
-                          listenerName: widget.currentUser.displayName,
-                          listenerNickname: profile.nickname,
-                          listenerPhotoUrl: _photoUrl,
-                          musicUrl: profile.currentMusicUrl,
-                        );
-                        _launchExternalUrl(profile.currentMusicUrl);
-                      },
-                      style: FilledButton.styleFrom(
-                        visualDensity: VisualDensity.compact,
-                        backgroundColor: musicAccent.withValues(alpha: 0.16),
-                        foregroundColor: musicAccent,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 6,
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            l10n.commMusicListenAction,
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w800,
-                              fontSize: 12,
-                            ),
-                          ),
-                          const SizedBox(width: 4),
-                          const Icon(Icons.open_in_new_rounded, size: 14),
-                        ],
-                      ),
-                    ),
                   ],
                 ),
               ),
+              TextButton.icon(
+                key: const Key('comm_my_profile_music_listeners_btn'),
+                onPressed: _openListenersSheet,
+                style: TextButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 9,
+                    vertical: 4,
+                  ),
+                  backgroundColor: musicAccent.withValues(alpha: 0.12),
+                  foregroundColor: musicAccent,
+                ),
+                icon: const Icon(Icons.headphones_rounded, size: 14),
+                label: Text(
+                  'Kimler Dinledi? (${_myMusicListeners.length})',
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
 
-              const SizedBox(height: 12),
-
-              // Interactive Social Formula Bank Stat Row
-              Wrap(
-                spacing: 8,
-                runSpacing: 6,
-                crossAxisAlignment: WrapCrossAlignment.center,
+          if (!profile.hasMusic)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: colorScheme.surfaceContainerHighest.withValues(
+                  alpha: 0.35,
+                ),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: colorScheme.outlineVariant.withValues(alpha: 0.4),
+                ),
+              ),
+              child: Column(
+                children: [
+                  Text(
+                    'Henüz bir motivasyon müziği veya çalma listesi eklemedin.',
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
+                      fontStyle: FontStyle.italic,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  FilledButton.tonalIcon(
+                    onPressed: () => setState(() => _editingProfile = true),
+                    icon: const Icon(Icons.queue_music_rounded, size: 16),
+                    label: const Text('Müzik Ekle 🎵'),
+                  ),
+                ],
+              ),
+            )
+          else ...[
+            // Active Music Player Box (SFB Style)
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    musicAccent.withValues(alpha: isDark ? 0.20 : 0.08),
+                    musicAccent.withValues(alpha: isDark ? 0.08 : 0.03),
+                  ],
+                ),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: musicAccent.withValues(alpha: isDark ? 0.35 : 0.25),
+                ),
+              ),
+              child: Row(
                 children: [
                   InkWell(
-                    onTap: _openListenersSheet,
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(14),
+                    onTap: () {
+                      widget.repository.recordMusicListen(
+                        targetUid: profile.uid,
+                        listenerUid: _myUid,
+                        listenerName: widget.currentUser.displayName,
+                        listenerNickname: profile.nickname,
+                        listenerPhotoUrl: _photoUrl,
+                        musicUrl: profile.currentMusicUrl,
+                      );
+                      _launchExternalUrl(profile.currentMusicUrl);
+                    },
                     child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 5,
-                      ),
+                      padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
-                        color: neonPink.withValues(alpha: 0.10),
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(
-                          color: neonPink.withValues(alpha: 0.30),
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(
-                            Icons.people_alt_rounded,
-                            size: 13,
-                            color: neonPink,
-                          ),
-                          const SizedBox(width: 5),
-                          Text(
-                            '${_myMusicListeners.length} Kişi Dinledi',
-                            style: const TextStyle(
-                              color: neonPink,
-                              fontWeight: FontWeight.w800,
-                              fontSize: 11,
-                            ),
+                        color: musicAccent,
+                        borderRadius: BorderRadius.circular(14),
+                        boxShadow: [
+                          BoxShadow(
+                            color: musicAccent.withValues(alpha: 0.35),
+                            blurRadius: 8,
+                            offset: const Offset(0, 2),
                           ),
                         ],
                       ),
+                      child: const Icon(
+                        Icons.play_arrow_rounded,
+                        color: Colors.white,
+                        size: 26,
+                      ),
                     ),
                   ),
-                  InkWell(
-                    onTap: _openListenersSheet,
-                    borderRadius: BorderRadius.circular(16),
-                    child: Container(
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          profile.currentMusicTitle.trim().isNotEmpty
+                              ? profile.currentMusicTitle.trim()
+                              : platformName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 13.5,
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          profile.currentMusicUrl.trim(),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: colorScheme.onSurfaceVariant,
+                            fontSize: 11,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  FilledButton.tonal(
+                    onPressed: () {
+                      widget.repository.recordMusicListen(
+                        targetUid: profile.uid,
+                        listenerUid: _myUid,
+                        listenerName: widget.currentUser.displayName,
+                        listenerNickname: profile.nickname,
+                        listenerPhotoUrl: _photoUrl,
+                        musicUrl: profile.currentMusicUrl,
+                      );
+                      _launchExternalUrl(profile.currentMusicUrl);
+                    },
+                    style: FilledButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                      backgroundColor: musicAccent.withValues(alpha: 0.16),
+                      foregroundColor: musicAccent,
                       padding: const EdgeInsets.symmetric(
                         horizontal: 10,
-                        vertical: 5,
+                        vertical: 6,
                       ),
-                      decoration: BoxDecoration(
-                        color: musicAccent.withValues(alpha: 0.10),
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(
-                          color: musicAccent.withValues(alpha: 0.30),
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.play_circle_outline_rounded,
-                            size: 14,
-                            color: musicAccent,
-                          ),
-                          const SizedBox(width: 5),
-                          Text(
-                            '$totalPlays Kez Dinlendi',
-                            style: TextStyle(
-                              color: musicAccent,
-                              fontWeight: FontWeight.w800,
-                              fontSize: 11,
-                            ),
-                          ),
-                        ],
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
                       ),
                     ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          l10n.commMusicListenAction,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 12,
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        const Icon(Icons.open_in_new_rounded, size: 14),
+                      ],
+                    ),
                   ),
-                  Container(
+                ],
+              ),
+            ),
+
+            const SizedBox(height: 12),
+
+            // Interactive Social Formula Bank Stat Row
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                InkWell(
+                  onTap: _openListenersSheet,
+                  borderRadius: BorderRadius.circular(16),
+                  child: Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 10,
                       vertical: 5,
                     ),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFE11D48).withValues(alpha: 0.08),
+                      color: neonPink.withValues(alpha: 0.10),
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(
-                        color: const Color(0xFFE11D48).withValues(alpha: 0.25),
+                        color: neonPink.withValues(alpha: 0.30),
                       ),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         const Icon(
-                          Icons.favorite_rounded,
+                          Icons.people_alt_rounded,
                           size: 13,
-                          color: Color(0xFFE11D48),
+                          color: neonPink,
                         ),
                         const SizedBox(width: 5),
                         Text(
-                          '${profile.musicLikesCount} Beğeni',
+                          '${_myMusicListeners.length} Kişi Dinledi',
                           style: const TextStyle(
-                            color: Color(0xFFE11D48),
+                            color: neonPink,
                             fontWeight: FontWeight.w800,
                             fontSize: 11,
                           ),
@@ -2536,11 +2498,80 @@ class _SocialProfileViewState extends State<SocialProfileView> {
                       ],
                     ),
                   ),
-                ],
-              ),
-            ],
+                ),
+                InkWell(
+                  onTap: _openListenersSheet,
+                  borderRadius: BorderRadius.circular(16),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: musicAccent.withValues(alpha: 0.10),
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
+                        color: musicAccent.withValues(alpha: 0.30),
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.play_circle_outline_rounded,
+                          size: 14,
+                          color: musicAccent,
+                        ),
+                        const SizedBox(width: 5),
+                        Text(
+                          '$totalPlays Kez Dinlendi',
+                          style: TextStyle(
+                            color: musicAccent,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 11,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFE11D48).withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: const Color(0xFFE11D48).withValues(alpha: 0.25),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.favorite_rounded,
+                        size: 13,
+                        color: Color(0xFFE11D48),
+                      ),
+                      const SizedBox(width: 5),
+                      Text(
+                        '${profile.musicLikesCount} Beğeni',
+                        style: const TextStyle(
+                          color: Color(0xFFE11D48),
+                          fontWeight: FontWeight.w800,
+                          fontSize: 11,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ],
-        ),
+        ],
+      ),
     );
   }
 
@@ -2560,284 +2591,280 @@ class _SocialProfileViewState extends State<SocialProfileView> {
       borderRadius: 22,
       padding: const EdgeInsets.all(16),
       child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Header Row: Icon + Title + Count Badge + Manage Button
-            Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF06B6D4)
-                        .withValues(alpha: isDark ? 0.22 : 0.12),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.people_alt_rounded,
-                    size: 18,
-                    color: Color(0xFF06B6D4),
-                  ),
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Header Row: Icon + Title + Count Badge + Manage Button
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: const Color(
+                    0xFF06B6D4,
+                  ).withValues(alpha: isDark ? 0.22 : 0.12),
+                  shape: BoxShape.circle,
                 ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Row(
-                    children: [
-                      Text(
-                        'Arkadaşlarım',
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w900,
-                          fontSize: 15,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF06B6D4)
-                              .withValues(alpha: 0.15),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: const Color(0xFF06B6D4)
-                                .withValues(alpha: 0.35),
-                          ),
-                        ),
-                        child: Text(
-                          '${acceptedFriends.length}',
-                          style: const TextStyle(
-                            color: Color(0xFF0891B2),
-                            fontSize: 11,
-                            fontWeight: FontWeight.w900,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                TextButton.icon(
-                  key: const Key('profile_friends_manage_btn'),
-                  onPressed: _openFriendsSheet,
-                  style: TextButton.styleFrom(
-                    visualDensity: VisualDensity.compact,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 4,
-                    ),
-                  ),
-                  icon: const Icon(Icons.people_outline_rounded, size: 15),
-                  label: const Text(
-                    'Yönet',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w800,
-                      fontSize: 12,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-
-            // Pending request alert notification banner
-            if (pendingIncomingCount > 0) ...[
-              const SizedBox(height: 12),
-              InkWell(
-                onTap: _openFriendsSheet,
-                borderRadius: BorderRadius.circular(12),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 8,
-                  ),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF59E0B)
-                        .withValues(alpha: isDark ? 0.20 : 0.10),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: const Color(0xFFF59E0B).withValues(alpha: 0.4),
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Icons.mark_email_unread_rounded,
-                        size: 16,
-                        color: Color(0xFFD97706),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          '$pendingIncomingCount yeni arkadaşlık isteği bekliyor!',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w800,
-                            color: Color(0xFFD97706),
-                          ),
-                        ),
-                      ),
-                      const Icon(
-                        Icons.chevron_right_rounded,
-                        size: 16,
-                        color: Color(0xFFD97706),
-                      ),
-                    ],
-                  ),
+                child: const Icon(
+                  Icons.people_alt_rounded,
+                  size: 18,
+                  color: Color(0xFF06B6D4),
                 ),
               ),
-            ],
-
-            const SizedBox(height: 14),
-
-            // Friends Avatars / List
-            if (acceptedFriends.isEmpty)
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(
-                  vertical: 20,
-                  horizontal: 16,
-                ),
-                decoration: BoxDecoration(
-                  color: colorScheme.surfaceContainerHighest
-                      .withValues(alpha: 0.35),
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: colorScheme.outlineVariant.withValues(alpha: 0.4),
-                  ),
-                ),
-                child: Column(
+              const SizedBox(width: 10),
+              Expanded(
+                child: Row(
                   children: [
-                    Icon(
-                      Icons.person_add_alt_1_outlined,
-                      size: 28,
-                      color: colorScheme.onSurfaceVariant
-                          .withValues(alpha: 0.7),
-                    ),
-                    const SizedBox(height: 8),
                     Text(
-                      'Henüz hiç sağlık arkadaşın yok.',
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
-                        fontWeight: FontWeight.w600,
+                      'Arkadaşlarım',
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w900,
+                        fontSize: 15,
                       ),
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      'Sağlık Topluluğu\'ndan üyeleri keşfedip arkadaş olabilirsin.',
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: colorScheme.onSurfaceVariant
-                            .withValues(alpha: 0.75),
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF06B6D4).withValues(alpha: 0.15),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: const Color(
+                            0xFF06B6D4,
+                          ).withValues(alpha: 0.35),
+                        ),
+                      ),
+                      child: Text(
+                        '${acceptedFriends.length}',
+                        style: const TextStyle(
+                          color: Color(0xFF0891B2),
+                          fontSize: 11,
+                          fontWeight: FontWeight.w900,
+                        ),
                       ),
                     ),
                   ],
                 ),
-              )
-            else
-              SizedBox(
-                height: 94,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  itemCount: acceptedFriends.length,
-                  separatorBuilder: (_, _) => const SizedBox(width: 14),
-                  itemBuilder: (context, idx) {
-                    final friend = acceptedFriends[idx];
-                    final friendName = friend.peerNameFor(_myUid);
-                    final friendUid = friend.peerIdFor(_myUid);
-                    final initial = friendName.isNotEmpty
-                        ? friendName[0].toUpperCase()
-                        : '?';
+              ),
+              TextButton.icon(
+                key: const Key('profile_friends_manage_btn'),
+                onPressed: _openFriendsSheet,
+                style: TextButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
+                ),
+                icon: const Icon(Icons.people_outline_rounded, size: 15),
+                label: const Text(
+                  'Yönet',
+                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12),
+                ),
+              ),
+            ],
+          ),
 
-                    return FutureBuilder<HealthCommunityProfile?>(
-                      future: widget.repository.getProfile(friendUid),
-                      builder: (ctx, snapshot) {
-                        final peerProfile = snapshot.data;
-                        final photoUrl = peerProfile?.photoUrl;
-                        final displayName =
-                            peerProfile?.displayName ?? friendName;
-                        final isOnline = peerProfile?.isVisibleOnline ?? false;
+          // Pending request alert notification banner
+          if (pendingIncomingCount > 0) ...[
+            const SizedBox(height: 12),
+            InkWell(
+              onTap: _openFriendsSheet,
+              borderRadius: BorderRadius.circular(12),
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
+                decoration: BoxDecoration(
+                  color: const Color(
+                    0xFFF59E0B,
+                  ).withValues(alpha: isDark ? 0.20 : 0.10),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: const Color(0xFFF59E0B).withValues(alpha: 0.4),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.mark_email_unread_rounded,
+                      size: 16,
+                      color: Color(0xFFD97706),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        '$pendingIncomingCount yeni arkadaşlık isteği bekliyor!',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w800,
+                          color: Color(0xFFD97706),
+                        ),
+                      ),
+                    ),
+                    const Icon(
+                      Icons.chevron_right_rounded,
+                      size: 16,
+                      color: Color(0xFFD97706),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
 
-                        return InkWell(
-                          borderRadius: BorderRadius.circular(16),
-                          onTap: () {
-                            if (peerProfile != null) {
-                              Navigator.of(context).push(
-                                MaterialPageRoute<void>(
-                                  builder: (_) => HealthProfileDetailScreen(
-                                    profile: peerProfile,
-                                    myUid: _myUid,
-                                    myDisplayName:
-                                        widget.currentUser.displayName,
-                                    myPhotoUrl: _photoUrl,
-                                    repository: widget.repository,
-                                    uploadService: _uploadService,
-                                    photoPicker: widget.photoPicker,
-                                    urlLauncher: widget.urlLauncher,
-                                  ),
+          const SizedBox(height: 14),
+
+          // Friends Avatars / List
+          if (acceptedFriends.isEmpty)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
+              decoration: BoxDecoration(
+                color: colorScheme.surfaceContainerHighest.withValues(
+                  alpha: 0.35,
+                ),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: colorScheme.outlineVariant.withValues(alpha: 0.4),
+                ),
+              ),
+              child: Column(
+                children: [
+                  Icon(
+                    Icons.person_add_alt_1_outlined,
+                    size: 28,
+                    color: colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Henüz hiç sağlık arkadaşın yok.',
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'Sağlık Topluluğu\'ndan üyeleri keşfedip arkadaş olabilirsin.',
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: colorScheme.onSurfaceVariant.withValues(
+                        alpha: 0.75,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            )
+          else
+            SizedBox(
+              height: 94,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: acceptedFriends.length,
+                separatorBuilder: (_, _) => const SizedBox(width: 14),
+                itemBuilder: (context, idx) {
+                  final friend = acceptedFriends[idx];
+                  final friendName = friend.peerNameFor(_myUid);
+                  final friendUid = friend.peerIdFor(_myUid);
+                  final initial = friendName.isNotEmpty
+                      ? friendName[0].toUpperCase()
+                      : '?';
+
+                  return FutureBuilder<HealthCommunityProfile?>(
+                    future: widget.repository.getProfile(friendUid),
+                    builder: (ctx, snapshot) {
+                      final peerProfile = snapshot.data;
+                      final photoUrl = peerProfile?.photoUrl;
+                      final displayName =
+                          peerProfile?.displayName ?? friendName;
+                      final isOnline = peerProfile?.isVisibleOnline ?? false;
+
+                      return InkWell(
+                        borderRadius: BorderRadius.circular(16),
+                        onTap: () {
+                          if (peerProfile != null) {
+                            Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => HealthProfileDetailScreen(
+                                  profile: peerProfile,
+                                  myUid: _myUid,
+                                  myDisplayName: widget.currentUser.displayName,
+                                  myPhotoUrl: _photoUrl,
+                                  repository: widget.repository,
+                                  uploadService: _uploadService,
+                                  photoPicker: widget.photoPicker,
+                                  urlLauncher: widget.urlLauncher,
                                 ),
-                              );
-                            } else {
-                              _openFriendsSheet();
-                            }
-                          },
-                          child: Container(
-                            width: 68,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 4,
-                              vertical: 4,
-                            ),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Stack(
-                                  clipBehavior: Clip.none,
-                                  children: [
-                                    CommunityAvatar(
-                                      initials: initial,
-                                      photoUrl: photoUrl,
-                                      radius: 24,
-                                    ),
-                                    if (isOnline)
-                                      Positioned(
-                                        bottom: 0,
-                                        right: 0,
-                                        child: Container(
-                                          width: 12,
-                                          height: 12,
-                                          decoration: BoxDecoration(
-                                            color: const Color(0xFF10B981),
-                                            shape: BoxShape.circle,
-                                            border: Border.all(
-                                              color: theme.cardColor,
-                                              width: 2,
-                                            ),
+                              ),
+                            );
+                          } else {
+                            _openFriendsSheet();
+                          }
+                        },
+                        child: Container(
+                          width: 68,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 4,
+                            vertical: 4,
+                          ),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Stack(
+                                clipBehavior: Clip.none,
+                                children: [
+                                  CommunityAvatar(
+                                    initials: initial,
+                                    photoUrl: photoUrl,
+                                    radius: 24,
+                                  ),
+                                  if (isOnline)
+                                    Positioned(
+                                      bottom: 0,
+                                      right: 0,
+                                      child: Container(
+                                        width: 12,
+                                        height: 12,
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFF10B981),
+                                          shape: BoxShape.circle,
+                                          border: Border.all(
+                                            color: theme.cardColor,
+                                            width: 2,
                                           ),
                                         ),
                                       ),
-                                  ],
+                                    ),
+                                ],
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                displayName,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                textAlign: TextAlign.center,
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 11,
                                 ),
-                                const SizedBox(height: 6),
-                                Text(
-                                  displayName,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  textAlign: TextAlign.center,
-                                  style: theme.textTheme.labelSmall?.copyWith(
-                                    fontWeight: FontWeight.w700,
-                                    fontSize: 11,
-                                  ),
-                                ),
-                              ],
-                            ),
+                              ),
+                            ],
                           ),
-                        );
-                      },
-                    );
-                  },
-                ),
+                        ),
+                      );
+                    },
+                  );
+                },
               ),
-          ],
-        ),
+            ),
+        ],
+      ),
     );
   }
 
@@ -2892,8 +2919,9 @@ class _SocialProfileViewState extends State<SocialProfileView> {
                     children: [
                       FilledButton.tonalIcon(
                         key: const Key('comm_upload_avatar_button'),
-                        onPressed:
-                            _uploadingAvatar ? null : _uploadProfileAvatar,
+                        onPressed: _uploadingAvatar
+                            ? null
+                            : _uploadProfileAvatar,
                         icon: _uploadingAvatar
                             ? const SizedBox(
                                 width: 16,
@@ -2930,7 +2958,9 @@ class _SocialProfileViewState extends State<SocialProfileView> {
           decoration: InputDecoration(
             labelText: l10n.commFieldDisplayName,
             prefixIcon: Icon(
-              _isRealNameLocked ? Icons.lock_outline_rounded : Icons.badge_outlined,
+              _isRealNameLocked
+                  ? Icons.lock_outline_rounded
+                  : Icons.badge_outlined,
             ),
             suffixIcon: _isRealNameLocked
                 ? const Tooltip(
@@ -2941,10 +2971,10 @@ class _SocialProfileViewState extends State<SocialProfileView> {
             helperText: _isAdmin
                 ? '👑 Yönetici hesabı: Sınırsız değişiklik hakkı'
                 : _isRealNameLocked
-                    ? '🔒 Ad Soyad değiştirme hakkınız (2/2) dolmuştur.'
-                    : _myProfile == null
-                        ? 'İlk kayıt ücretsizdir • Sonrasında toplam ${HealthCommunityProfile.maxNameChanges} değişiklik hakkınız vardır.'
-                        : 'Kalan Ad Soyad Değişiklik Hakkı: $_remainingNameChanges / ${HealthCommunityProfile.maxNameChanges}',
+                ? '🔒 Ad Soyad değiştirme hakkınız (2/2) dolmuştur.'
+                : _myProfile == null
+                ? 'İlk kayıt ücretsizdir • Sonrasında toplam ${HealthCommunityProfile.maxNameChanges} değişiklik hakkınız vardır.'
+                : 'Kalan Ad Soyad Değişiklik Hakkı: $_remainingNameChanges / ${HealthCommunityProfile.maxNameChanges}',
             helperMaxLines: 2,
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
           ),
@@ -2966,32 +2996,29 @@ class _SocialProfileViewState extends State<SocialProfileView> {
             suffixIcon: _isNicknameLocked
                 ? const Icon(Icons.lock_rounded, size: 18)
                 : _checkingNickname
-                    ? const Padding(
-                        padding: EdgeInsets.all(12),
-                        child: SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        ),
-                      )
-                    : _isNicknameAvailable == true
-                        ? const Icon(
-                            Icons.check_circle_rounded,
-                            color: Color(0xFF16A34A),
-                          )
-                        : _isNicknameAvailable == false
-                            ? Icon(
-                                Icons.error_outline_rounded,
-                                color: colorScheme.error,
-                              )
-                            : null,
+                ? const Padding(
+                    padding: EdgeInsets.all(12),
+                    child: SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                  )
+                : _isNicknameAvailable == true
+                ? const Icon(
+                    Icons.check_circle_rounded,
+                    color: Color(0xFF16A34A),
+                  )
+                : _isNicknameAvailable == false
+                ? Icon(Icons.error_outline_rounded, color: colorScheme.error)
+                : null,
             helperText: _isAdmin
                 ? '👑 Yönetici hesabı: Sınırsız kullanıcı adı hakkı'
                 : _isNicknameLocked
-                    ? '🔒 Kullanıcı adı değiştirme hakkınız (3/3) dolmuştur.'
-                    : _myProfile == null
-                        ? 'Benzersiz olmalıdır • Sonrasında toplam ${HealthCommunityProfile.maxNicknameChanges} değişiklik hakkınız vardır.'
-                        : 'Kalan Kullanıcı Adı Değişiklik Hakkı: $_remainingNicknameChanges / ${HealthCommunityProfile.maxNicknameChanges}',
+                ? '🔒 Kullanıcı adı değiştirme hakkınız (3/3) dolmuştur.'
+                : _myProfile == null
+                ? 'Benzersiz olmalıdır • Sonrasında toplam ${HealthCommunityProfile.maxNicknameChanges} değişiklik hakkınız vardır.'
+                : 'Kalan Kullanıcı Adı Değişiklik Hakkı: $_remainingNicknameChanges / ${HealthCommunityProfile.maxNicknameChanges}',
             helperMaxLines: 2,
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
           ),
@@ -3410,7 +3437,8 @@ class _SocialProfileViewState extends State<SocialProfileView> {
                   maxLength: 160,
                   decoration: InputDecoration(
                     labelText: 'Özel Mottonuz',
-                    hintText: 'Kendi sağlıklı yaşam mottonuzu yazabilirsiniz...',
+                    hintText:
+                        'Kendi sağlıklı yaşam mottonuzu yazabilirsiniz...',
                     prefixIcon: const Icon(Icons.edit_note_rounded),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(14),

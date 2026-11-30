@@ -3100,4 +3100,129 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get splashTagline =>
       'Monitoramento de Saúde\ncom Inteligência Artificial';
+
+  @override
+  String get medUsageTab => 'My Medicines';
+
+  @override
+  String get medUsageAdd => 'Add Medicine';
+
+  @override
+  String get medUsageEmpty =>
+      'Record medicines you use to track their purpose and daily/monthly amount.';
+
+  @override
+  String get medUsageName => 'Medicine name';
+
+  @override
+  String get medUsageCondition => 'Condition / reason for use';
+
+  @override
+  String get medUsageDose => 'Amount per dose';
+
+  @override
+  String get medUsageUnit => 'Unit (tablet, ml, etc.)';
+
+  @override
+  String get medUsageDosesPerDay => 'Times per day';
+
+  @override
+  String get medUsageEdit => 'Edit medicine';
+
+  @override
+  String get medUsageDelete => 'Delete medicine';
+
+  @override
+  String get medUsageDeleteConfirm =>
+      'Delete this medicine record? Any linked alarm will remain active.';
+
+  @override
+  String get medUsageDaily => 'Daily use';
+
+  @override
+  String get medUsageMonthly => 'Estimated monthly use (30 days)';
+
+  @override
+  String get medUsageShareProfile => 'Show on my public community profile';
+
+  @override
+  String get medUsageShareWarning =>
+      'Anyone viewing your community profile can see the medicine name, condition and usage amounts.';
+
+  @override
+  String get medUsageSave => 'Save medicine';
+
+  @override
+  String get medUsageAlarmLink => 'Link alarm';
+
+  @override
+  String get medUsageChooseAlarm => 'Choose an existing alarm';
+
+  @override
+  String get medUsageNewAlarm => 'Set up an alarm';
+
+  @override
+  String get medUsageNoAlarm => 'No linked alarm';
+
+  @override
+  String get medUsageProfileDisclaimer =>
+      'Medicine details are shared only when this option is enabled.';
+
+  @override
+  String get medUsageCalculationDisclaimer =>
+      'Monthly use is an estimate based on 30 days and your entered schedule; it is not medical or dosage advice.';
+
+  @override
+  String get medUsageProfileMissing =>
+      'Create your community profile before sharing medicine details.';
+
+  @override
+  String get medUsageSaved => 'Medicine record saved';
+
+  @override
+  String get medUsageAlarmSaved => 'Daily alarm created and linked';
+
+  @override
+  String get medUsageInvalidInput => 'Enter a medicine name and valid amount.';
+
+  @override
+  String get medUsageActive => 'In use';
+
+  @override
+  String get medLeafletFind => 'Find and explain leaflet (Pro)';
+
+  @override
+  String get medLeafletReviewTitle => 'Medication leaflet summary';
+
+  @override
+  String get medLeafletProRequired =>
+      'This feature requires an active Pro subscription.';
+
+  @override
+  String get medLeafletNoResults =>
+      'No matching DailyMed leaflet was found for this name.';
+
+  @override
+  String get medLeafletSelect => 'Choose the matching medicine and formulation';
+
+  @override
+  String get medLeafletPublished => 'Label date';
+
+  @override
+  String get medLeafletSource => 'View official DailyMed label';
+
+  @override
+  String get medLeafletDisclaimer =>
+      'This AI summary is informational, not medical advice. DailyMed is a US label source and may differ from the leaflet supplied with your medicine. The medicine name is sent to DailyMed for search and label text is processed by an AI service for the summary. Ask a pharmacist or clinician before changing treatment.';
+
+  @override
+  String get medLeafletFailed =>
+      'Could not retrieve or explain the leaflet. Check your connection and try again.';
+
+  @override
+  String get medLeafletOpenFailed => 'Could not open the official source.';
+
+  @override
+  String get offlineInternetWarning =>
+      'No internet connection. Sign-in, AI, and online features need internet; this notice will clear when you reconnect.';
 }

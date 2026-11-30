@@ -70,9 +70,9 @@ class _LoginScreenState extends State<LoginScreen> {
             Expanded(
               child: Text(
                 l10n.loginTermsTitle,
-                style: Theme.of(dialogContext).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w800,
-                    ),
+                style: Theme.of(
+                  dialogContext,
+                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
               ),
             ),
           ],
@@ -80,9 +80,9 @@ class _LoginScreenState extends State<LoginScreen> {
         content: SingleChildScrollView(
           child: Text(
             l10n.loginTermsModalBody,
-            style: Theme.of(dialogContext).textTheme.bodyMedium?.copyWith(
-                  height: 1.45,
-                ),
+            style: Theme.of(
+              dialogContext,
+            ).textTheme.bodyMedium?.copyWith(height: 1.45),
           ),
         ),
         actions: [
@@ -153,10 +153,7 @@ class _LoginScreenState extends State<LoginScreen> {
       body: Stack(
         fit: StackFit.expand,
         children: [
-          Image.asset(
-            'assets/images/app_bg.jpg',
-            fit: BoxFit.cover,
-          ),
+          Image.asset('assets/images/app_bg.jpg', fit: BoxFit.cover),
           DecoratedBox(
             decoration: BoxDecoration(
               gradient: LinearGradient(
@@ -198,9 +195,9 @@ class _LoginScreenState extends State<LoginScreen> {
                                 borderRadius: BorderRadius.circular(22),
                                 boxShadow: [
                                   BoxShadow(
-                                    color: const Color(0xFF17A398).withValues(
-                                      alpha: isDark ? 0.40 : 0.26,
-                                    ),
+                                    color: const Color(
+                                      0xFF17A398,
+                                    ).withValues(alpha: isDark ? 0.40 : 0.26),
                                     blurRadius: 24,
                                     spreadRadius: 1,
                                     offset: const Offset(0, 8),
@@ -213,280 +210,286 @@ class _LoginScreenState extends State<LoginScreen> {
                               ),
                             ),
                           ),
-                        const SizedBox(height: 22),
-                        Text(
-                          l10n.appTitle,
-                          textAlign: TextAlign.center,
-                          style: theme.textTheme.headlineMedium?.copyWith(
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: -0.6,
+                          const SizedBox(height: 22),
+                          Text(
+                            l10n.appTitle,
+                            textAlign: TextAlign.center,
+                            style: theme.textTheme.headlineMedium?.copyWith(
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.6,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          l10n.loginTagline,
-                          textAlign: TextAlign.center,
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: colorScheme.onSurfaceVariant,
-                            height: 1.45,
+                          const SizedBox(height: 8),
+                          Text(
+                            l10n.loginTagline,
+                            textAlign: TextAlign.center,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: colorScheme.onSurfaceVariant,
+                              height: 1.45,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 20),
-                        Wrap(
-                          alignment: WrapAlignment.center,
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: [
-                            _FeaturePill(
-                              icon: Icons.tune_rounded,
-                              label: l10n.featureColorCalibration,
-                            ),
-                            _FeaturePill(
-                              icon: Icons.lock_outline_rounded,
-                              label: l10n.featurePrivacyFirst,
-                            ),
-                            _FeaturePill(
-                              icon: Icons.auto_awesome_outlined,
-                              label: l10n.featureOptionalAi,
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 30),
-                        Card(
-                          child: Padding(
-                            padding: const EdgeInsets.all(20),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                Text(
-                                  l10n.loginCardTitle,
-                                  textAlign: TextAlign.center,
-                                  style: theme.textTheme.titleMedium?.copyWith(
-                                    fontWeight: FontWeight.w700,
+                          const SizedBox(height: 20),
+                          Wrap(
+                            alignment: WrapAlignment.center,
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: [
+                              _FeaturePill(
+                                icon: Icons.tune_rounded,
+                                label: l10n.featureColorCalibration,
+                              ),
+                              _FeaturePill(
+                                icon: Icons.lock_outline_rounded,
+                                label: l10n.featurePrivacyFirst,
+                              ),
+                              _FeaturePill(
+                                icon: Icons.auto_awesome_outlined,
+                                label: l10n.featureOptionalAi,
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 30),
+                          Card(
+                            child: Padding(
+                              padding: const EdgeInsets.all(20),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Text(
+                                    l10n.loginCardTitle,
+                                    textAlign: TextAlign.center,
+                                    style: theme.textTheme.titleMedium
+                                        ?.copyWith(fontWeight: FontWeight.w700),
                                   ),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  l10n.loginCardSubtitle,
-                                  textAlign: TextAlign.center,
-                                  style: theme.textTheme.bodySmall?.copyWith(
-                                    color: colorScheme.onSurfaceVariant,
-                                    height: 1.35,
-                                  ),
-                                ),
-                                const SizedBox(height: 16),
-                                Material(
-                                  color: _showTermsError
-                                      ? colorScheme.errorContainer
-                                          .withValues(alpha: 0.35)
-                                      : colorScheme.surfaceContainerHighest
-                                          .withValues(alpha: 0.45),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(14),
-                                    side: BorderSide(
-                                      color: _showTermsError
-                                          ? colorScheme.error
-                                          : (_termsAccepted
-                                              ? colorScheme.primary
-                                                  .withValues(alpha: 0.5)
-                                              : colorScheme.outlineVariant),
-                                      width: _showTermsError ? 1.5 : 1.0,
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    l10n.loginCardSubtitle,
+                                    textAlign: TextAlign.center,
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      color: colorScheme.onSurfaceVariant,
+                                      height: 1.35,
                                     ),
                                   ),
-                                  clipBehavior: Clip.antiAlias,
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.stretch,
-                                    children: [
-                                      CheckboxListTile(
-                                        key: const Key('login_terms_checkbox'),
-                                        value: _termsAccepted,
-                                        onChanged: _isLoading
-                                            ? null
-                                            : (v) => _setTermsAccepted(
+                                  const SizedBox(height: 16),
+                                  Material(
+                                    color: _showTermsError
+                                        ? colorScheme.errorContainer.withValues(
+                                            alpha: 0.35,
+                                          )
+                                        : colorScheme.surfaceContainerHighest
+                                              .withValues(alpha: 0.45),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(14),
+                                      side: BorderSide(
+                                        color: _showTermsError
+                                            ? colorScheme.error
+                                            : (_termsAccepted
+                                                  ? colorScheme.primary
+                                                        .withValues(alpha: 0.5)
+                                                  : colorScheme.outlineVariant),
+                                        width: _showTermsError ? 1.5 : 1.0,
+                                      ),
+                                    ),
+                                    clipBehavior: Clip.antiAlias,
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.stretch,
+                                      children: [
+                                        CheckboxListTile(
+                                          key: const Key(
+                                            'login_terms_checkbox',
+                                          ),
+                                          value: _termsAccepted,
+                                          onChanged: _isLoading
+                                              ? null
+                                              : (v) => _setTermsAccepted(
                                                   v ?? false,
                                                 ),
-                                        controlAffinity:
-                                            ListTileControlAffinity.leading,
-                                        contentPadding:
-                                            const EdgeInsets.fromLTRB(
-                                          8,
-                                          4,
-                                          12,
-                                          0,
-                                        ),
-                                        dense: true,
-                                        title: Text(
-                                          l10n.loginTermsCheckbox,
-                                          style: theme.textTheme.bodySmall
-                                              ?.copyWith(
-                                            height: 1.35,
-                                            fontWeight: FontWeight.w500,
+                                          controlAffinity:
+                                              ListTileControlAffinity.leading,
+                                          contentPadding:
+                                              const EdgeInsets.fromLTRB(
+                                                8,
+                                                4,
+                                                12,
+                                                0,
+                                              ),
+                                          dense: true,
+                                          title: Text(
+                                            l10n.loginTermsCheckbox,
+                                            style: theme.textTheme.bodySmall
+                                                ?.copyWith(
+                                                  height: 1.35,
+                                                  fontWeight: FontWeight.w500,
+                                                ),
                                           ),
+                                        ),
+                                        Align(
+                                          alignment:
+                                              AlignmentDirectional.centerEnd,
+                                          child: Padding(
+                                            padding:
+                                                const EdgeInsetsDirectional.only(
+                                                  end: 8,
+                                                  bottom: 4,
+                                                ),
+                                            child: TextButton.icon(
+                                              onPressed: _showTermsDialog,
+                                              style: TextButton.styleFrom(
+                                                visualDensity:
+                                                    VisualDensity.compact,
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                      horizontal: 8,
+                                                      vertical: 2,
+                                                    ),
+                                              ),
+                                              icon: const Icon(
+                                                Icons.description_outlined,
+                                                size: 15,
+                                              ),
+                                              label: Text(
+                                                l10n.loginTermsReadMore,
+                                                style: const TextStyle(
+                                                  fontSize: 12,
+                                                  fontWeight: FontWeight.w700,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(height: 16),
+                                  _AppleSignInButton(
+                                    label: l10n.continueWithApple,
+                                    isLoading:
+                                        _loadingProvider ==
+                                        AuthProviderType.apple,
+                                    disabled: _isLoading,
+                                    onPressed: () => _handleSignIn(
+                                      AuthProviderType.apple,
+                                      widget.authService.signInWithApple,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 12),
+                                  _GoogleSignInButton(
+                                    label: l10n.continueWithGoogle,
+                                    isLoading:
+                                        _loadingProvider ==
+                                        AuthProviderType.google,
+                                    disabled: _isLoading,
+                                    onPressed: () => _handleSignIn(
+                                      AuthProviderType.google,
+                                      widget.authService.signInWithGoogle,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 16),
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: Divider(
+                                          color: colorScheme.outlineVariant,
                                         ),
                                       ),
-                                      Align(
-                                        alignment:
-                                            AlignmentDirectional.centerEnd,
-                                        child: Padding(
-                                          padding: const EdgeInsetsDirectional
-                                              .only(
-                                            end: 8,
-                                            bottom: 4,
-                                          ),
-                                          child: TextButton.icon(
-                                            onPressed: _showTermsDialog,
-                                            style: TextButton.styleFrom(
-                                              visualDensity:
-                                                  VisualDensity.compact,
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                horizontal: 8,
-                                                vertical: 2,
+                                      Padding(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 12,
+                                        ),
+                                        child: Text(
+                                          l10n.orDivider,
+                                          style: theme.textTheme.bodySmall
+                                              ?.copyWith(
+                                                color: colorScheme
+                                                    .onSurfaceVariant,
                                               ),
-                                            ),
-                                            icon: const Icon(
-                                              Icons.description_outlined,
-                                              size: 15,
-                                            ),
-                                            label: Text(
-                                              l10n.loginTermsReadMore,
-                                              style: const TextStyle(
-                                                fontSize: 12,
-                                                fontWeight: FontWeight.w700,
-                                              ),
-                                            ),
-                                          ),
+                                        ),
+                                      ),
+                                      Expanded(
+                                        child: Divider(
+                                          color: colorScheme.outlineVariant,
                                         ),
                                       ),
                                     ],
                                   ),
-                                ),
-                                const SizedBox(height: 16),
-                                _AppleSignInButton(
-                                  label: l10n.continueWithApple,
-                                  isLoading: _loadingProvider ==
-                                      AuthProviderType.apple,
-                                  disabled: _isLoading,
-                                  onPressed: () => _handleSignIn(
-                                    AuthProviderType.apple,
-                                    widget.authService.signInWithApple,
-                                  ),
-                                ),
-                                const SizedBox(height: 12),
-                                _GoogleSignInButton(
-                                  label: l10n.continueWithGoogle,
-                                  isLoading: _loadingProvider ==
-                                      AuthProviderType.google,
-                                  disabled: _isLoading,
-                                  onPressed: () => _handleSignIn(
-                                    AuthProviderType.google,
-                                    widget.authService.signInWithGoogle,
-                                  ),
-                                ),
-                                const SizedBox(height: 16),
-                                Row(
-                                  children: [
-                                    Expanded(
-                                      child: Divider(
-                                        color: colorScheme.outlineVariant,
-                                      ),
-                                    ),
-                                    Padding(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 12,
-                                      ),
-                                      child: Text(
-                                        l10n.orDivider,
-                                        style:
-                                            theme.textTheme.bodySmall?.copyWith(
-                                          color: colorScheme.onSurfaceVariant,
-                                        ),
-                                      ),
-                                    ),
-                                    Expanded(
-                                      child: Divider(
-                                        color: colorScheme.outlineVariant,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 12),
-                                TextButton.icon(
-                                  onPressed: _isLoading
-                                      ? null
-                                      : () => _handleSignIn(
+                                  const SizedBox(height: 12),
+                                  TextButton.icon(
+                                    onPressed: _isLoading
+                                        ? null
+                                        : () => _handleSignIn(
                                             AuthProviderType.guest,
                                             widget.authService.continueAsGuest,
                                           ),
-                                  icon:
-                                      _loadingProvider == AuthProviderType.guest
-                                          ? const SizedBox(
-                                              width: 16,
-                                              height: 16,
-                                              child: CircularProgressIndicator(
-                                                strokeWidth: 2,
-                                              ),
-                                            )
-                                          : const Icon(
-                                              Icons.person_outline_rounded,
+                                    icon:
+                                        _loadingProvider ==
+                                            AuthProviderType.guest
+                                        ? const SizedBox(
+                                            width: 16,
+                                            height: 16,
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 2,
                                             ),
-                                  label: Text(l10n.continueAsGuest),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 20),
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Icon(
-                              Icons.info_outline_rounded,
-                              size: 16,
-                              color: colorScheme.onSurfaceVariant,
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                l10n.disclaimerShort,
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color: colorScheme.onSurfaceVariant,
-                                  height: 1.35,
-                                  fontSize: 11.5,
-                                ),
+                                          )
+                                        : const Icon(
+                                            Icons.person_outline_rounded,
+                                          ),
+                                    label: Text(l10n.continueAsGuest),
+                                  ),
+                                ],
                               ),
                             ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              if (widget.localeController != null)
-                PositionedDirectional(
-                  top: 8,
-                  end: 12,
-                  child: ActionChip(
-                    avatar: Icon(
-                      Icons.language_rounded,
-                      size: 16,
-                      color: colorScheme.primary,
-                    ),
-                    label: Text(
-                      activeLangCode.toUpperCase(),
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 12,
+                          ),
+                          const SizedBox(height: 20),
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Icon(
+                                Icons.info_outline_rounded,
+                                size: 16,
+                                color: colorScheme.onSurfaceVariant,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  l10n.disclaimerShort,
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: colorScheme.onSurfaceVariant,
+                                    height: 1.35,
+                                    fontSize: 11.5,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
                       ),
                     ),
-                    onPressed: () => LanguagePickerSheet.show(
-                      context,
-                      localeController: widget.localeController!,
-                    ),
                   ),
                 ),
+                if (widget.localeController != null)
+                  PositionedDirectional(
+                    top: 8,
+                    end: 12,
+                    child: ActionChip(
+                      avatar: Icon(
+                        Icons.language_rounded,
+                        size: 16,
+                        color: colorScheme.primary,
+                      ),
+                      label: Text(
+                        activeLangCode.toUpperCase(),
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 12,
+                        ),
+                      ),
+                      onPressed: () => LanguagePickerSheet.show(
+                        context,
+                        localeController: widget.localeController!,
+                      ),
+                    ),
+                  ),
               ],
             ),
           ),
@@ -497,10 +500,7 @@ class _LoginScreenState extends State<LoginScreen> {
 }
 
 class _FeaturePill extends StatelessWidget {
-  const _FeaturePill({
-    required this.icon,
-    required this.label,
-  });
+  const _FeaturePill({required this.icon, required this.label});
 
   final IconData icon;
   final String label;
@@ -524,9 +524,9 @@ class _FeaturePill extends StatelessWidget {
           const SizedBox(width: 5),
           Text(
             label,
-            style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
+            style: Theme.of(
+              context,
+            ).textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w600),
           ),
         ],
       ),
@@ -559,18 +559,13 @@ class _AppleSignInButton extends StatelessWidget {
         backgroundColor: bg,
         foregroundColor: fg,
         minimumSize: const Size.fromHeight(52),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
       child: isLoading
           ? SizedBox(
               width: 20,
               height: 20,
-              child: CircularProgressIndicator(
-                strokeWidth: 2.2,
-                color: fg,
-              ),
+              child: CircularProgressIndicator(strokeWidth: 2.2, color: fg),
             )
           : Row(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -615,9 +610,7 @@ class _GoogleSignInButton extends StatelessWidget {
         foregroundColor: colorScheme.onSurface,
         minimumSize: const Size.fromHeight(52),
         side: BorderSide(color: colorScheme.outlineVariant),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
       child: isLoading
           ? SizedBox(
