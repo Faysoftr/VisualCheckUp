@@ -4,10 +4,83 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:visualcheckup/app.dart';
 import 'package:visualcheckup/core/l10n/locale_controller.dart';
+import 'package:visualcheckup/features/auth/domain/auth_user.dart';
+import 'package:visualcheckup/features/sobriety/data/sobriety_repository.dart';
+import 'package:visualcheckup/features/sobriety/domain/sobriety_models.dart';
 
 void main() {
   setUp(() {
     FlutterSecureStorage.setMockInitialValues({});
+  });
+
+  testWidgets('Home flame follows the smoking tracker only', (tester) async {
+    tester.platformDispatcher.localesTestValue = const [Locale('tr')];
+    addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+    SharedPreferences.setMockInitialValues({
+      'visualcheckup_disclaimer_v1': true,
+    });
+    final repo = SobrietyRepository();
+    await repo.saveState(
+      SobrietyState(
+        alcoholQuitAt: DateTime.now().subtract(const Duration(days: 8)),
+      ),
+    );
+    await tester.pumpWidget(
+      const VisualCheckUpApp(
+        initialUser: AuthUser(
+          id: 'guest',
+          displayName: 'Guest',
+          provider: AuthProviderType.guest,
+        ),
+        showSplash: false,
+        autoShowFeatureWizard: false,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final badge = find.byKey(const Key('home_smoking_streak'));
+    expect(badge, findsNothing);
+
+    await repo.saveState(
+      SobrietyState(
+        smokeQuitAt: DateTime.now().subtract(
+          const Duration(days: 2, hours: 1),
+        ),
+        alcoholQuitAt: DateTime.now().subtract(const Duration(days: 8)),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(badge, findsOneWidget);
+    expect(
+      find.descendant(of: badge, matching: find.text('3 Gün')),
+      findsOneWidget,
+    );
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpWidget(
+      const VisualCheckUpApp(
+        initialUser: AuthUser(
+          id: 'guest',
+          displayName: 'Guest',
+          provider: AuthProviderType.guest,
+        ),
+        showSplash: false,
+        autoShowFeatureWizard: false,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(of: badge, matching: find.text('3 Gün')),
+      findsOneWidget,
+    );
+
+    await repo.saveState(
+      SobrietyState(
+        alcoholQuitAt: DateTime.now().subtract(const Duration(days: 8)),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(badge, findsNothing);
   });
 
   testWidgets(

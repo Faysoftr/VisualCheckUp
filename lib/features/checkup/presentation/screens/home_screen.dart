@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -66,6 +67,8 @@ import 'package:visualcheckup/features/vein_varicose/presentation/screens/vein_a
 import 'package:visualcheckup/features/water_tracker/presentation/screens/water_tracker_screen.dart';
 import 'package:visualcheckup/features/skin/domain/skin_check_context.dart';
 import 'package:visualcheckup/features/skin/presentation/screens/skin_check_screen.dart';
+import 'package:visualcheckup/features/sobriety/data/sobriety_repository.dart';
+import 'package:visualcheckup/features/sobriety/domain/sobriety_models.dart';
 import 'package:visualcheckup/features/sobriety/presentation/screens/sobriety_tracker_screen.dart';
 import 'package:visualcheckup/features/subscription/data/subscription_repository.dart';
 import 'package:visualcheckup/features/subscription/presentation/screens/pro_paywall_screen.dart';
@@ -117,8 +120,12 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
+  final SobrietyRepository _sobrietyRepository = SobrietyRepository();
+  SobrietyState _sobrietyState = const SobrietyState();
+  Timer? _sobrietyTicker;
+  int _sobrietyLoadRevision = 0;
   late final LabsVitalsRepository _labsVitalsRepository;
   late final MedicationReminderRepository _medicationRepository;
   late final DietRepository _dietRepository;
@@ -167,6 +174,9 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    SobrietyRepository.revisionNotifier.addListener(_loadSobriety);
+    _loadSobriety();
     _labsVitalsRepository =
         widget.labsVitalsRepository ?? LabsVitalsRepository();
     _medicationRepository =
@@ -176,6 +186,34 @@ class _HomeScreenState extends State<HomeScreen> {
         widget.featurePreferencesController ??
         FeaturePreferencesController.instance;
     _bootstrap();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    SobrietyRepository.revisionNotifier.removeListener(_loadSobriety);
+    _sobrietyTicker?.cancel();
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _loadSobriety();
+    }
+  }
+
+  Future<void> _loadSobriety() async {
+    final revision = ++_sobrietyLoadRevision;
+    final state = await _sobrietyRepository.loadState();
+    if (!mounted || revision != _sobrietyLoadRevision) return;
+    _sobrietyTicker?.cancel();
+    if (state.isSmokingActive) {
+      _sobrietyTicker = Timer.periodic(const Duration(seconds: 30), (_) {
+        if (mounted) setState(() {});
+      });
+    }
+    setState(() => _sobrietyState = state);
   }
 
   @override
@@ -758,37 +796,6 @@ class _HomeScreenState extends State<HomeScreen> {
     return l10n.userGreeting(firstName);
   }
 
-  int _calculateStreak() {
-    if (_allHistory.isEmpty) return 1;
-    final dates =
-        _allHistory
-            .map(
-              (h) => DateTime(
-                h.createdAt.year,
-                h.createdAt.month,
-                h.createdAt.day,
-              ),
-            )
-            .toSet()
-            .toList()
-          ..sort((a, b) => b.compareTo(a));
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    final yesterday = today.subtract(const Duration(days: 1));
-
-    if (!dates.contains(today) && !dates.contains(yesterday)) {
-      return 1;
-    }
-
-    int streak = 0;
-    DateTime checkDate = dates.contains(today) ? today : yesterday;
-    while (dates.contains(checkDate)) {
-      streak++;
-      checkDate = checkDate.subtract(const Duration(days: 1));
-    }
-    return streak.clamp(1, 365);
-  }
-
   FollowUpTrackStatus? _nextHighlightedTrack() {
     final active = FollowUpEvaluator.evaluate(
       enabledTracks: _enabledTracks,
@@ -1145,7 +1152,8 @@ class _HomeScreenState extends State<HomeScreen> {
                                   checksLabel: l10n.menuHistory,
                                   labsLabel: l10n.menuLabReports,
                                   vitalsLabel: l10n.menuVitalsTracker,
-                                  streakDays: _calculateStreak(),
+                                  streakDays: _sobrietyState
+                                      .smokeCurrentDayNumber(DateTime.now()),
                                   onTapChecks: _openHistory,
                                   onTapLabs: _openLabReports,
                                   onTapVitals: () => _openVitalsTracker(),
@@ -2309,7 +2317,7 @@ class _HeroWellnessCard extends StatelessWidget {
     required this.onTapChecks,
     required this.onTapLabs,
     required this.onTapVitals,
-    this.streakDays = 1,
+    required this.streakDays,
   });
 
   final String greeting;
@@ -2404,6 +2412,7 @@ class _HeroWellnessCard extends StatelessWidget {
                       const SizedBox(width: 8),
                       if (streakDays > 0) ...[
                         Container(
+                          key: const Key('home_smoking_streak'),
                           padding: const EdgeInsets.symmetric(
                             horizontal: 8,
                             vertical: 4,
