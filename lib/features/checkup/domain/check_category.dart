@@ -1,14 +1,6 @@
 import 'package:flutter/material.dart';
 
-enum CheckCategory {
-  eye,
-  nail,
-  tongue,
-  face,
-  skinCondition,
-  urine,
-  stool,
-}
+enum CheckCategory { eye, nail, tongue, face, skinCondition, urine, stool }
 
 extension CheckCategoryX on CheckCategory {
   String get id => name;
@@ -114,13 +106,13 @@ extension CheckCategoryX on CheckCategory {
       case CheckCategory.eye:
         return 'Doğal gün ışığında göz akını (sklera) çerçeve içine ortalayın. Flaş kullanmayın.';
       case CheckCategory.nail:
-        return 'Ojesiz temiz bir tırnağınızı beyaz bir zemin önünde çerçeveye yerleştirin.';
+        return 'Ojesiz temiz bir tırnağı kadrajın ortasına yaklaştırın; kılavuza tam hizalamanız gerekmez. Beyaz bir zemin kullanın.';
       case CheckCategory.tongue:
-        return 'Yemek/içecekten en az 30 dk sonra, gün ışığında dilinizi hafifçe dışarı çıkarıp çerçeveleyin.';
+        return 'Yemek/içecekten en az 30 dk sonra dilinizi hafifçe çıkarıp kadrajın ortasına yaklaştırın; kılavuza tam hizalamanız gerekmez.';
       case CheckCategory.face:
         return 'Makyajsız ve doğrudan gün ışığı alan bir ortamda yüzünüzü çerçeveye ortalayın.';
       case CheckCategory.skinCondition:
-        return 'Doğal gün ışığında, 10–15 cm mesafeden lezyon veya döküntüyü ortalayın; çevresinde sağlıklı ciltten de küçük bir alan bulunsun.';
+        return 'Doğal gün ışığında aynı telefonun arka kamerasıyla, aynı bölgeyi her seferinde 1× yakınlaştırmada ve yaklaşık 10–15 cm mesafeden çekin. Lezyonun yanında mm cetveli kullanmak isteğe bağlıdır; kullanırsanız ciltle aynı düzlemde tutun ve çevresindeki sağlıklı cildi de kadraja alın.';
       case CheckCategory.urine:
         return 'İyi aydınlatılmış beyaz bir arka plan önünde örneği çerçeve içine alın.';
       case CheckCategory.stool:

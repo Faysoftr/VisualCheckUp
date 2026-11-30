@@ -117,12 +117,7 @@ class OrganIsolatorService {
 
   static IsolatedOrganResult _isolateTongue(img.Image src) {
     const grid = 160;
-    final small = img.copyResize(
-      src,
-      width: grid,
-      height: grid,
-      interpolation: img.Interpolation.average,
-    );
+    final small = _centeredSquareGrid(src, grid);
 
     // 1. Detect upper teeth / dark oral-pharyngeal arch (y = 18..68) so upper
     //    lip, nose, and upper teeth are strictly above the tongue crop!
@@ -296,18 +291,13 @@ class OrganIsolatorService {
 
   static IsolatedOrganResult _isolateNail(img.Image src) {
     const grid = 160;
-    final small = img.copyResize(
-      src,
-      width: grid,
-      height: grid,
-      interpolation: img.Interpolation.average,
-    );
+    final small = _centeredSquareGrid(src, grid);
 
     // Locate nail plate centroid inside central [0.22..0.78] reticle:
     // Nail keratin is brighter and less yellow-tan (`g - b` lower) than surrounding finger skin.
     final cand = List<bool>.filled(grid * grid, false);
-    for (var y = 28; y < grid - 24; y++) {
-      for (var x = 32; x < grid - 32; x++) {
+    for (var y = 16; y < grid - 16; y++) {
+      for (var x = 20; x < grid - 20; x++) {
         final p = small.getPixel(x, y);
         final r = p.r.toDouble();
         final g = p.g.toDouble();
@@ -714,6 +704,23 @@ class OrganIsolatorService {
       }
     }
     return out;
+  }
+
+  static img.Image _centeredSquareGrid(img.Image src, int size) {
+    final side = math.min(src.width, src.height);
+    final square = img.copyCrop(
+      src,
+      x: (src.width - side) ~/ 2,
+      y: (src.height - side) ~/ 2,
+      width: side,
+      height: side,
+    );
+    return img.copyResize(
+      square,
+      width: size,
+      height: size,
+      interpolation: img.Interpolation.average,
+    );
   }
 
   static ({List<bool> mask, int pixelCount}) _selectCentralComponent(

@@ -195,21 +195,26 @@ VeinHealthEvaluation evaluateVeinHealth({
 
   // Specific clinical advice
   recommendations.add(
-      'Baldır Kası Pompası Egzersizi: Gün içinde saat başı parmak ucunda 15-20 kez yükselip inerek bacak kaslarının kirli kanı yukarı pompalamasını sağlayın.');
+    'Baldır Kası Pompası Egzersizi: Gün içinde saat başı parmak ucunda 15-20 kez yükselip inerek bacak kaslarının kirli kanı yukarı pompalamasını sağlayın.',
+  );
   recommendations.add(
-      'Bacak Elevasyonu (Yükseltme): Akşamları dinlenirken bacaklarınızı kalp seviyesinin 15-20 cm üzerine kaldırarak 15-20 dakika yer çekimi desteğiyle venöz drenajı rahatlatın.');
+    'Bacak Elevasyonu (Yükseltme): Akşamları dinlenirken bacaklarınızı kalp seviyesinin 15-20 cm üzerine kaldırarak 15-20 dakika yer çekimi desteğiyle venöz drenajı rahatlatın.',
+  );
 
   if (stage.index >= CeapStage.c2.index || symptoms.hasAnkleSwelling) {
     recommendations.add(
-        'Kademeli Basınçlı Varis Çorabı: Doktor önerisiyle (örneğin diz altı CCL1 veya CCL2) basınçlı çorap kullanımı kan göllenmesini ve ödemi belirgin şekilde önler.');
+      'Kademeli Basınçlı Varis Çorabı: Doktor önerisiyle (örneğin diz altı CCL1 veya CCL2) basınçlı çorap kullanımı kan göllenmesini ve ödemi belirgin şekilde önler.',
+    );
   }
 
   recommendations.add(
-      'Sıcak Uygulamalardan Kaçının: Sıcak banyo, sauna, kaplıca ve direkt güneşlenme damarları genişleterek varis şikayetlerini artırır; duş bitiminde bacaklara soğuk su tutmak damar tonusunu artırır.');
+    'Sıcak Uygulamalardan Kaçının: Sıcak banyo, sauna, kaplıca ve direkt güneşlenme damarları genişleterek varis şikayetlerini artırır; duş bitiminde bacaklara soğuk su tutmak damar tonusunu artırır.',
+  );
 
   if (symptoms.standsOrSitsLongHours) {
     recommendations.add(
-        'Hareketsizliği Kırın: 45 dakikadan uzun süre sabit ayakta durmaktan veya bacak bacak üstüne atarak oturmaktan kaçının.');
+      'Hareketsizliği Kırın: 45 dakikadan uzun süre sabit ayakta durmaktan veya bacak bacak üstüne atarak oturmaktan kaçının.',
+    );
   }
 
   const medicalDisclaimer =
@@ -224,7 +229,8 @@ VeinHealthEvaluation evaluateVeinHealth({
     recommendations: recommendations,
     isDvtWarning: isDvt,
     dvtEmergencyNotice: dvtNotice,
-    recommendedSpecialty: 'Kalp ve Damar Cerrahisi (KDC) veya Girişimsel Radyoloji',
+    recommendedSpecialty:
+        'Kalp ve Damar Cerrahisi (KDC) veya Girişimsel Radyoloji',
     medicalDisclaimer: medicalDisclaimer,
   );
 }
@@ -255,8 +261,10 @@ final List<VeinExercise> kVeinExercises = [
     id: 'calf_pump',
     title: 'Baldır Kası Pompası (Parmak Ucu Yükselme)',
     subtitle: 'Venöz dolaşımın ikinci kalbi',
-    instruction: 'Ayakta dik durun. Parmak uçlarınızda yavaşça yükselin, 2 saniye tepe noktada bekleyin ve topuklarınızı yere indirin. 20 tekrar yapın.',
-    benefit: 'Gastroknemius ve soleus kasları kasılarak bacak derin venlerindeki kanı yer çekimine karşı kalbe pompalar.',
+    instruction:
+        'Ayakta dik durun. Parmak uçlarınızda yavaşça yükselin, 2 saniye tepe noktada bekleyin ve topuklarınızı yere indirin. 20 tekrar yapın.',
+    benefit:
+        'Gastroknemius ve soleus kasları kasılarak bacak derin venlerindeki kanı yer çekimine karşı kalbe pompalar.',
     durationSec: 60,
     icon: Icons.directions_walk_rounded,
   ),
@@ -264,8 +272,10 @@ final List<VeinExercise> kVeinExercises = [
     id: 'ankle_circles',
     title: 'Ayak Bileği Çemberi & Pedallama',
     subtitle: 'Masa başı ve otururken venöz akış',
-    instruction: 'Otururken bir ayağınızı havaya kaldırın. Ayak bileğinizi saat yönünde 10 kez, tersine 10 kez dairesel döndürün. Ardından pedala basar gibi öne-arkaya esnetin.',
-    benefit: 'Ayak bileği eklem hareket açıklığını korur ve kanın bilek çevresinde göllenmesini engeller.',
+    instruction:
+        'Otururken bir ayağınızı havaya kaldırın. Ayak bileğinizi saat yönünde 10 kez, tersine 10 kez dairesel döndürün. Ardından pedala basar gibi öne-arkaya esnetin.',
+    benefit:
+        'Ayak bileği eklem hareket açıklığını korur ve kanın bilek çevresinde göllenmesini engeller.',
     durationSec: 60,
     icon: Icons.replay_circle_filled_rounded,
   ),
@@ -273,8 +283,10 @@ final List<VeinExercise> kVeinExercises = [
     id: 'leg_elevation',
     title: 'Bacak Elevasyonu (90° Duvar Desteği)',
     subtitle: 'Günün yorgunluğunu ve ödemi boşaltma',
-    instruction: 'Sırt üstü yere veya yatağa uzanın. Bacaklarınızı duvara yaslayarak yukarı kaldırın. Derin ve sakin nefesler alarak 5-10 dakika bekleyin.',
-    benefit: 'Yer çekimi bacaklardaki kan ve lenf sıvısının kalbe geri dönüşünü hızlandırır, şişlik ve ağırlık hissini anında yatıştırır.',
+    instruction:
+        'Sırt üstü yere veya yatağa uzanın. Bacaklarınızı duvara yaslayarak yukarı kaldırın. Derin ve sakin nefesler alarak 5-10 dakika bekleyin.',
+    benefit:
+        'Yer çekimi bacaklardaki kan ve lenf sıvısının kalbe geri dönüşünü hızlandırır, şişlik ve ağırlık hissini anında yatıştırır.',
     durationSec: 180,
     icon: Icons.airline_seat_legroom_extra_rounded,
   ),
@@ -288,6 +300,9 @@ class VeinCheckRecord {
     required this.stage,
     required this.symptomScore,
     this.notes,
+    this.photoPath,
+    this.scaleReferenceIncluded = false,
+    this.isPhotoFollowUpOnly = false,
   });
 
   final String id;
@@ -295,19 +310,45 @@ class VeinCheckRecord {
   final CeapStage stage;
   final int symptomScore;
   final String? notes;
+  final String? photoPath;
+  final bool scaleReferenceIncluded;
+  final bool isPhotoFollowUpOnly;
+
+  VeinCheckRecord copyWith({
+    CeapStage? stage,
+    int? symptomScore,
+    bool? scaleReferenceIncluded,
+    bool? isPhotoFollowUpOnly,
+  }) {
+    return VeinCheckRecord(
+      id: id,
+      recordedAt: recordedAt,
+      stage: stage ?? this.stage,
+      symptomScore: symptomScore ?? this.symptomScore,
+      notes: notes,
+      photoPath: photoPath,
+      scaleReferenceIncluded:
+          scaleReferenceIncluded ?? this.scaleReferenceIncluded,
+      isPhotoFollowUpOnly: isPhotoFollowUpOnly ?? this.isPhotoFollowUpOnly,
+    );
+  }
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'recordedAt': recordedAt.toIso8601String(),
-        'stage': stage.name,
-        'symptomScore': symptomScore,
-        if (notes != null) 'notes': notes,
-      };
+    'id': id,
+    'recordedAt': recordedAt.toIso8601String(),
+    'stage': stage.name,
+    'symptomScore': symptomScore,
+    if (notes != null) 'notes': notes,
+    if (photoPath != null) 'photoPath': photoPath,
+    'scaleReferenceIncluded': scaleReferenceIncluded,
+    'isPhotoFollowUpOnly': isPhotoFollowUpOnly,
+  };
 
   factory VeinCheckRecord.fromJson(Map<String, dynamic> json) {
     return VeinCheckRecord(
       id: json['id'] as String? ?? UniqueKey().toString(),
-      recordedAt: DateTime.tryParse(json['recordedAt'] as String? ?? '') ??
+      recordedAt:
+          DateTime.tryParse(json['recordedAt'] as String? ?? '') ??
           DateTime.now(),
       stage: CeapStage.values.firstWhere(
         (s) => s.name == json['stage'],
@@ -315,6 +356,9 @@ class VeinCheckRecord {
       ),
       symptomScore: (json['symptomScore'] as num?)?.toInt() ?? 0,
       notes: json['notes'] as String?,
+      photoPath: json['photoPath'] as String?,
+      scaleReferenceIncluded: json['scaleReferenceIncluded'] as bool? ?? false,
+      isPhotoFollowUpOnly: json['isPhotoFollowUpOnly'] as bool? ?? false,
     );
   }
 }

@@ -178,6 +178,37 @@ void main() {
       expect(request.userPrompt, contains('subject_matches=false'));
     });
 
+    test('distinguishes tongue and nail from the selected scan target', () {
+      final bytes = _solidPng(225, 175, 170);
+      final nailRequest = AiVisionPromptBuilder.build(
+        category: CheckCategory.nail,
+        imageBytes: bytes,
+      );
+      final tongueRequest = AiVisionPromptBuilder.build(
+        category: CheckCategory.tongue,
+        imageBytes: bytes,
+      );
+
+      expect(
+        nailRequest.userPrompt,
+        contains('dil veya ağız içi tırnak değildir'),
+      );
+      expect(tongueRequest.userPrompt, contains('tırnak plağı dil değildir'));
+      expect(nailRequest.userPrompt, contains('subject_matches=false'));
+      expect(tongueRequest.userPrompt, contains('subject_matches=false'));
+    });
+
+    test('avoids unsupported lesion growth and size claims', () {
+      final request = AiVisionPromptBuilder.build(
+        category: CheckCategory.skinCondition,
+        imageBytes: _solidPng(225, 175, 170),
+      );
+
+      expect(request.userPrompt, contains('büyüme/değişim iddiasında bulunma'));
+      expect(request.userPrompt, contains('kesin boyut üretme'));
+      expect(request.userPrompt, contains('önceki fotoğrafıyla görsel kıyas'));
+    });
+
     test('limits eye Vision prompts to the selected scan mode', () {
       final bytes = _solidPng(225, 175, 170);
       final scleraRequest = AiVisionPromptBuilder.build(

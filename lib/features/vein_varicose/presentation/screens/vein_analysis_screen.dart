@@ -1,13 +1,21 @@
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:visualcheckup/core/services/camera_permission_service.dart';
+import 'package:visualcheckup/core/storage/checkup_photo_storage.dart';
 import 'package:visualcheckup/core/theme/app_theme.dart';
 import 'package:visualcheckup/features/vein_varicose/data/vein_repository.dart';
 import 'package:visualcheckup/features/vein_varicose/data/vein_visual_analyzer.dart';
 import 'package:visualcheckup/features/vein_varicose/domain/vein_models.dart';
+
+typedef VeinPhotoSaver =
+    Future<String?> Function({
+      required String resultId,
+      required Uint8List imageBytes,
+    });
 
 class _VisualInterpretation {
   const _VisualInterpretation({
@@ -29,6 +37,7 @@ class VeinAnalysisScreen extends StatefulWidget {
     this.repository,
     this.visualAnalyzer,
     this.imageBytesPickerOverride,
+    this.photoSaver,
     this.permissionService = const PermissionHandlerCameraService(),
   });
 
@@ -36,6 +45,7 @@ class VeinAnalysisScreen extends StatefulWidget {
   final VeinVisualAnalyzer? visualAnalyzer;
   final Future<Uint8List?> Function(ImageSource source)?
   imageBytesPickerOverride;
+  final VeinPhotoSaver? photoSaver;
   final CameraPermissionService permissionService;
 
   @override
@@ -61,6 +71,9 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
   Uint8List? _capturedPhotoBytes;
   VeinVisualScanResult? _visualScanResult;
   bool _isScanningPhoto = false;
+  bool _scaleReferenceIncluded = false;
+  bool _photoPersistenceFailed = false;
+  String? _activePhotoRecordId;
 
   VeinHealthEvaluation? _evaluation;
   List<VeinCheckRecord> _history = [];
@@ -130,12 +143,28 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
     }
   }
 
+  Future<String?> _saveFollowUpPhoto({
+    required String resultId,
+    required Uint8List imageBytes,
+  }) {
+    final saver = widget.photoSaver;
+    if (saver != null) {
+      return saver(resultId: resultId, imageBytes: imageBytes);
+    }
+    return CheckupPhotoStorage.savePhoto(
+      resultId: resultId,
+      imageBytes: imageBytes,
+    );
+  }
+
   Future<void> _analyzeCapturedBytes(Uint8List bytes) async {
     setState(() {
       _capturedPhotoBytes = bytes;
       _isScanningPhoto = true;
       _visualScanResult = null;
       _evaluation = null;
+      _photoPersistenceFailed = false;
+      _activePhotoRecordId = null;
     });
 
     final scanResult = await Future.wait([
@@ -144,9 +173,40 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
     ]).then((values) => values.first as VeinVisualScanResult);
     if (!mounted) return;
 
+    String? photoRecordId;
+    List<VeinCheckRecord>? updatedHistory;
+    if (scanResult.lightingQualityOk) {
+      photoRecordId = DateTime.now().microsecondsSinceEpoch.toString();
+      final photoPath = await _saveFollowUpPhoto(
+        resultId: 'vein_$photoRecordId',
+        imageBytes: bytes,
+      );
+      if (photoPath != null) {
+        await _repository.saveRecord(
+          VeinCheckRecord(
+            id: photoRecordId,
+            recordedAt: DateTime.now(),
+            stage: _selectedStage,
+            symptomScore: 0,
+            photoPath: photoPath,
+            scaleReferenceIncluded: _scaleReferenceIncluded,
+            isPhotoFollowUpOnly: true,
+          ),
+        );
+        updatedHistory = await _repository.loadRecords();
+      } else {
+        photoRecordId = null;
+      }
+    }
+
+    if (!mounted) return;
     setState(() {
       _visualScanResult = scanResult;
       _isScanningPhoto = false;
+      _activePhotoRecordId = photoRecordId;
+      _photoPersistenceFailed =
+          scanResult.lightingQualityOk && photoRecordId == null;
+      if (updatedHistory != null) _history = updatedHistory;
     });
   }
 
@@ -155,6 +215,9 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
       _capturedPhotoBytes = null;
       _visualScanResult = null;
       _evaluation = null;
+      _photoPersistenceFailed = false;
+      _scaleReferenceIncluded = false;
+      _activePhotoRecordId = null;
     });
   }
 
@@ -171,12 +234,26 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
 
     final eval = evaluateVeinHealth(stage: _selectedStage, symptoms: symptoms);
 
-    final record = VeinCheckRecord(
-      id: DateTime.now().millisecondsSinceEpoch.toString(),
-      recordedAt: DateTime.now(),
-      stage: _selectedStage,
-      symptomScore: symptoms.riskScore,
-    );
+    VeinCheckRecord? photoRecord;
+    for (final item in _history) {
+      if (item.id == _activePhotoRecordId) {
+        photoRecord = item;
+        break;
+      }
+    }
+    final record = photoRecord != null
+        ? photoRecord.copyWith(
+            stage: _selectedStage,
+            symptomScore: symptoms.riskScore,
+            scaleReferenceIncluded: _scaleReferenceIncluded,
+            isPhotoFollowUpOnly: false,
+          )
+        : VeinCheckRecord(
+            id: DateTime.now().microsecondsSinceEpoch.toString(),
+            recordedAt: DateTime.now(),
+            stage: _selectedStage,
+            symptomScore: symptoms.riskScore,
+          );
 
     await _repository.saveRecord(record);
     final updated = await _repository.loadRecords();
@@ -507,7 +584,7 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
                     ),
                     SizedBox(height: 3),
                     Text(
-                      'Bacak veya bilek bölgesinin fotoğrafını çekin; görünür kılcal damar, renk kontrastı ve yüzey cilt ipuçlarını inceleyelim.',
+                      'Aynı telefonla, aynı bacak/bilek bölgesini her seferinde ayakta, gün ışığında ve 20–30 cm’den çekin. İsteğe bağlı mm cetvelini ciltle aynı düzlemde tutun.',
                       style: TextStyle(
                         color: Colors.white,
                         fontSize: 12,
@@ -567,6 +644,28 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
                 ),
               ),
             ],
+          ),
+          CheckboxListTile(
+            key: const Key('vein_scale_reference_toggle'),
+            value: _scaleReferenceIncluded,
+            onChanged: (value) =>
+                setState(() => _scaleReferenceIncluded = value ?? false),
+            dense: true,
+            contentPadding: EdgeInsets.zero,
+            activeColor: Colors.white,
+            checkColor: const Color(0xFF0284C7),
+            title: const Text(
+              'Fotoğrafta mm cetveli var (isteğe bağlı)',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            subtitle: const Text(
+              'Cetveli damar bölgesiyle aynı düzlemde tutun.',
+              style: TextStyle(color: Colors.white70, fontSize: 11),
+            ),
           ),
         ],
       ),
@@ -696,6 +795,23 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
               color: isDark ? Colors.white70 : Colors.black87,
             ),
           ),
+          if (_photoPersistenceFailed) ...[
+            const SizedBox(height: 8),
+            const Text(
+              'Fotoğraf takip geçmişine kaydedilemedi; bu kare sonraki kıyasta kullanılamayacak.',
+              style: TextStyle(
+                color: Color(0xFFB45309),
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+          if (scan.lightingQualityOk &&
+              _capturedPhotoBytes != null &&
+              _latestPhotoRecord != null) ...[
+            const SizedBox(height: 12),
+            _buildPhotoComparison(_latestPhotoRecord!, isDark),
+          ],
           const SizedBox(height: 12),
           Container(
             width: double.infinity,
@@ -798,6 +914,87 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
           ],
         ],
       ),
+    );
+  }
+
+  VeinCheckRecord? get _latestPhotoRecord {
+    for (final record in _history) {
+      final path = record.photoPath;
+      if (record.id != _activePhotoRecordId &&
+          path != null &&
+          File(path).existsSync()) {
+        return record;
+      }
+    }
+    return null;
+  }
+
+  Widget _buildPhotoComparison(VeinCheckRecord previous, bool isDark) {
+    final previousFile = File(previous.photoPath!);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Fotoğraf kıyası · yalnızca görsel karşılaştırma; mm ölçümü değildir',
+          style: TextStyle(
+            fontSize: 11,
+            color: isDark ? Colors.white70 : Colors.black54,
+          ),
+        ),
+        const SizedBox(height: 7),
+        Row(
+          children: [
+            Expanded(
+              child: _comparisonPhoto(
+                label:
+                    'Önceki · ${previous.recordedAt.day}.${previous.recordedAt.month}.${previous.recordedAt.year}',
+                image: Image.file(previousFile, fit: BoxFit.contain),
+                scaleReferenceIncluded: previous.scaleReferenceIncluded,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _comparisonPhoto(
+                label: 'Şimdi',
+                image: Image.memory(_capturedPhotoBytes!, fit: BoxFit.contain),
+                scaleReferenceIncluded: _scaleReferenceIncluded,
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _comparisonPhoto({
+    required String label,
+    required Image image,
+    required bool scaleReferenceIncluded,
+  }) {
+    return Column(
+      children: [
+        Text(
+          '$label${scaleReferenceIncluded ? ' · cetvelli' : ''}',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600),
+        ),
+        const SizedBox(height: 5),
+        SizedBox(
+          height: 110,
+          width: double.infinity,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: Colors.black12,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: image,
+            ),
+          ),
+        ),
+      ],
     );
   }
 
@@ -1159,14 +1356,41 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
             ),
             child: Row(
               children: [
-                Icon(item.stage.icon, color: item.stage.color, size: 20),
+                if (item.photoPath != null &&
+                    File(item.photoPath!).existsSync()) ...[
+                  InkWell(
+                    onTap: () => _showHistoryPhoto(item),
+                    borderRadius: BorderRadius.circular(8),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: Image.file(
+                        File(item.photoPath!),
+                        width: 42,
+                        height: 42,
+                        fit: BoxFit.cover,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                ],
+                Icon(
+                  item.isPhotoFollowUpOnly
+                      ? Icons.photo_camera_back_outlined
+                      : item.stage.icon,
+                  color: item.isPhotoFollowUpOnly
+                      ? const Color(0xFF0284C7)
+                      : item.stage.color,
+                  size: 20,
+                ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        '${item.stage.code} — Skor: ${item.symptomScore}',
+                        item.isPhotoFollowUpOnly
+                            ? 'Fotoğraf takibi'
+                            : '${item.stage.code} — Skor: ${item.symptomScore}',
                         style: const TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
@@ -1182,6 +1406,14 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
+                      if (item.scaleReferenceIncluded)
+                        const Text(
+                          'Cetvelli fotoğraf',
+                          style: TextStyle(
+                            fontSize: 10,
+                            color: Color(0xFF0284C7),
+                          ),
+                        ),
                     ],
                   ),
                 ),
@@ -1194,6 +1426,32 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
           ),
         ],
       ],
+    );
+  }
+
+  Future<void> _showHistoryPhoto(VeinCheckRecord record) {
+    return showDialog<void>(
+      context: context,
+      builder: (context) => Dialog(
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'Damar fotoğrafı · ${record.recordedAt.day}.${record.recordedAt.month}.${record.recordedAt.year}',
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 10),
+              Image.file(
+                File(record.photoPath!),
+                fit: BoxFit.contain,
+                errorBuilder: (_, _, _) => const Text('Fotoğraf açılamadı.'),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
@@ -1340,6 +1598,8 @@ class _VeinLiveCameraScreenState extends State<_VeinLiveCameraScreen> {
   bool _hasError = false;
   bool _torchOn = false;
   bool _isTakingPicture = false;
+  Offset? _focusPoint;
+  Offset? _lastFocusPoint;
 
   @override
   void initState() {
@@ -1444,6 +1704,17 @@ class _VeinLiveCameraScreenState extends State<_VeinLiveCameraScreen> {
     if (ctrl == null || !ctrl.value.isInitialized || _isTakingPicture) return;
     setState(() => _isTakingPicture = true);
     try {
+      try {
+        await ctrl.setFocusMode(FocusMode.auto);
+        final focusPoint = _lastFocusPoint;
+        if (focusPoint != null) {
+          await ctrl.setFocusPoint(focusPoint);
+          await ctrl.setExposurePoint(focusPoint);
+        }
+      } on CameraException {
+        // Fixed-focus cameras can still produce a usable image.
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 350));
       final file = await ctrl.takePicture();
       final bytes = await file.readAsBytes();
       if (mounted) {
@@ -1452,6 +1723,34 @@ class _VeinLiveCameraScreenState extends State<_VeinLiveCameraScreen> {
     } catch (_) {
       if (mounted) setState(() => _isTakingPicture = false);
     }
+  }
+
+  Future<void> _handleTapToFocus(
+    TapDownDetails details,
+    BoxConstraints constraints,
+  ) async {
+    final ctrl = _controller;
+    if (ctrl == null || !ctrl.value.isInitialized) return;
+    final point = Offset(
+      (details.localPosition.dx / constraints.maxWidth).clamp(0.0, 1.0),
+      (details.localPosition.dy / constraints.maxHeight).clamp(0.0, 1.0),
+    );
+    setState(() {
+      _focusPoint = details.localPosition;
+      _lastFocusPoint = point;
+    });
+    try {
+      await ctrl.setFocusMode(FocusMode.auto);
+      await ctrl.setFocusPoint(point);
+      await ctrl.setExposurePoint(point);
+    } on CameraException catch (error) {
+      debugPrint('Tap-to-focus unavailable: $error');
+    }
+    Future<void>.delayed(const Duration(milliseconds: 900), () {
+      if (mounted && _focusPoint == details.localPosition) {
+        setState(() => _focusPoint = null);
+      }
+    });
   }
 
   Future<void> _pickGalleryFallback() async {
@@ -1533,7 +1832,46 @@ class _VeinLiveCameraScreenState extends State<_VeinLiveCameraScreen> {
           : Stack(
               fit: StackFit.expand,
               children: [
-                Center(child: CameraPreview(ctrl)),
+                Positioned.fill(
+                  child: LayoutBuilder(
+                    builder: (context, constraints) => GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTapDown: (details) =>
+                          _handleTapToFocus(details, constraints),
+                      child: Center(child: CameraPreview(ctrl)),
+                    ),
+                  ),
+                ),
+                if (_focusPoint != null)
+                  Positioned(
+                    left: (_focusPoint!.dx - 26).clamp(
+                      0.0,
+                      (MediaQuery.sizeOf(context).width - 52).clamp(
+                        0.0,
+                        double.infinity,
+                      ),
+                    ),
+                    top: (_focusPoint!.dy - 26).clamp(
+                      0.0,
+                      (MediaQuery.sizeOf(context).height - 160).clamp(
+                        0.0,
+                        double.infinity,
+                      ),
+                    ),
+                    child: IgnorePointer(
+                      child: Container(
+                        width: 52,
+                        height: 52,
+                        decoration: BoxDecoration(
+                          border: Border.all(
+                            color: const Color(0xFF38BDF8),
+                            width: 2,
+                          ),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                    ),
+                  ),
                 // Leg / Calf Framing Overlay Guide
                 IgnorePointer(
                   child: Center(
@@ -1564,7 +1902,7 @@ class _VeinLiveCameraScreenState extends State<_VeinLiveCameraScreen> {
                       borderRadius: BorderRadius.circular(14),
                     ),
                     child: const Text(
-                      'Ayakta dururken gün ışığında bacak/bilek damar bölgesini mavi çerçeveye hizalayın (20-30 cm mesafe).',
+                      'Aynı telefonla aynı bacak bölgesini her seferinde ayakta, gün ışığında ve 20–30 cm’den çekin. Ekranda hedefe dokunup netleyin. İsteğe bağlı mm cetvelini ciltle aynı düzlemde tutun.',
                       textAlign: TextAlign.center,
                       style: TextStyle(color: Colors.white, fontSize: 12),
                     ),

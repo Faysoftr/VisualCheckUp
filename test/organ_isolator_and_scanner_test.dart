@@ -7,12 +7,29 @@ import 'package:image/image.dart' as img;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:visualcheckup/core/color/capture_target_verifier.dart';
 import 'package:visualcheckup/core/color/organ_isolator.dart';
+import 'package:visualcheckup/core/ai/image_preprocessor.dart';
 import 'package:visualcheckup/core/services/camera_permission_service.dart';
 import 'package:visualcheckup/features/checkup/data/color_health_analyzer.dart';
 import 'package:visualcheckup/features/checkup/data/history_repository.dart';
+import 'package:visualcheckup/features/checkup/domain/analysis_result.dart';
 import 'package:visualcheckup/features/checkup/domain/check_category.dart';
+import 'package:visualcheckup/features/checkup/domain/health_analyzer.dart';
 import 'package:visualcheckup/features/checkup/presentation/screens/camera_check_screen.dart';
 import 'package:visualcheckup/l10n/generated/app_localizations.dart';
+
+class _CountingAnalyzer implements HealthAnalyzer {
+  int callCount = 0;
+
+  @override
+  Future<AnalysisResult> analyzeImage({
+    required CheckCategory category,
+    required Uint8List imageBytes,
+    AnalysisOptions options = const AnalysisOptions(),
+  }) async {
+    callCount++;
+    throw StateError('Unusable image should not reach the analyzer.');
+  }
+}
 
 class _DeniedCameraPermService implements CameraPermissionService {
   const _DeniedCameraPermService();
@@ -47,6 +64,31 @@ Uint8List _buildFullFaceAndNeckTonguePhoto() {
   }
   // Healthy rose-pink tongue in the middle
   for (var y = 92; y < 224; y++) {
+    for (var x = 76; x < 164; x++) {
+      photo.setPixelRgb(x, y, 228, 178, 182);
+    }
+  }
+  return Uint8List.fromList(img.encodePng(photo));
+}
+
+Uint8List _buildPortraitTonguePhoto() {
+  final photo = img.Image(width: 240, height: 360);
+  for (var y = 0; y < 360; y++) {
+    for (var x = 0; x < 240; x++) {
+      photo.setPixelRgb(x, y, 226, 184, 150);
+    }
+  }
+  for (var y = 90; y < 285; y++) {
+    for (var x = 55; x < 185; x++) {
+      photo.setPixelRgb(x, y, 30, 18, 18);
+    }
+  }
+  for (var y = 90; y < 120; y++) {
+    for (var x = 68; x < 172; x++) {
+      photo.setPixelRgb(x, y, 248, 246, 236);
+    }
+  }
+  for (var y = 125; y < 300; y++) {
     for (var x = 76; x < 164; x++) {
       photo.setPixelRgb(x, y, 228, 178, 182);
     }
@@ -169,6 +211,18 @@ void main() {
       },
     );
 
+    test('keeps portrait tongue proportions during isolation', () {
+      final res = OrganIsolatorService.isolate(
+        imageBytes: _buildPortraitTonguePhoto(),
+        category: CheckCategory.tongue,
+      );
+      final outImg = img.decodeImage(res.isolatedImageBytes)!;
+      final center = outImg.getPixel(outImg.width ~/ 2, outImg.height ~/ 2);
+
+      expect(center.r, greaterThan(180));
+      expect(center.r - center.g, greaterThan(25));
+    });
+
     test(
       'Isolates nail, eye, skin lesion, urine, and stool with macro zoom & dark surround',
       () {
@@ -192,6 +246,49 @@ void main() {
   });
 
   group('CameraCheckScreen -> OrganScannerOverlay -> ResultScreen Flow', () {
+    testWidgets('blocks an out-of-focus photo before health analysis', (
+      tester,
+    ) async {
+      final source = img.decodeImage(_buildFullFaceAndNeckTonguePhoto())!;
+      final blurred = img.gaussianBlur(source, radius: 12);
+      final blurredBytes = Uint8List.fromList(img.encodePng(blurred));
+      expect(
+        ImagePreprocessor.assessQuality(
+          decoded: blurred,
+          category: CheckCategory.tongue,
+        ).issue,
+        ImageQualityIssue.tooBlurry,
+      );
+      final analyzer = _CountingAnalyzer();
+
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('tr'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: CameraCheckScreen(
+            category: CheckCategory.tongue,
+            analyzer: analyzer,
+            historyRepository: HistoryRepository(),
+            permissionService: const _DeniedCameraPermService(),
+            minScanDuration: Duration.zero,
+            galleryImageBytesProvider: () async => blurredBytes,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('camera_pick_gallery_button')));
+      await tester.pump();
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
+      await tester.pump();
+      await tester.pumpAndSettle();
+
+      expect(find.text('Fotoğraf net değil'), findsOneWidget);
+      expect(analyzer.callCount, 0);
+    });
+
     testWidgets(
       'rejects a nail photo selected for an eye scan and reports clarity',
       (tester) async {

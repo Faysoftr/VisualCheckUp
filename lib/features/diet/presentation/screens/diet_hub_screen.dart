@@ -1878,44 +1878,6 @@ class _DietHubScreenState extends State<DietHubScreen>
                   ),
                   const SizedBox(height: 12),
 
-                  // Macro breakdown row
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _MacroChip(
-                          label: l10n.dietProtein,
-                          grams: scaledPreview.proteinG,
-                          color: const Color(0xFF2563EB),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: _MacroChip(
-                          label: l10n.dietCarbs,
-                          grams: scaledPreview.carbsG,
-                          color: const Color(0xFFD97706),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: _MacroChip(
-                          label: l10n.dietFat,
-                          grams: scaledPreview.fatG,
-                          color: const Color(0xFFDC2626),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: _MacroChip(
-                          label: l10n.dietFiber,
-                          grams: scaledPreview.fiberG,
-                          color: const Color(0xFF16A34A),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-
                   // Portion scale selector
                   Wrap(
                     spacing: 6,
@@ -1979,9 +1941,8 @@ class _DietHubScreenState extends State<DietHubScreen>
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    'Yemekteki Malzemeler (${scaledPreview.items.length})',
-                                    style:
-                                        theme.textTheme.titleSmall?.copyWith(
+                                    'Malzeme Bazında Kalori (${scaledPreview.items.length})',
+                                    style: theme.textTheme.titleSmall?.copyWith(
                                       fontWeight: FontWeight.w800,
                                       color: isDark
                                           ? Colors.white
@@ -2005,65 +1966,74 @@ class _DietHubScreenState extends State<DietHubScreen>
                         const Divider(height: 1),
                         const SizedBox(height: 10),
 
-                        // List of individual ingredients
-                        for (int i = 0; i < scaledPreview.items.length; i++) ...[
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.center,
-                            children: [
-                              Container(
-                                width: 22,
-                                height: 22,
-                                alignment: Alignment.center,
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFF0F766E)
-                                      .withValues(alpha: 0.15),
-                                  shape: BoxShape.circle,
+                        Row(
+                          children: [
+                            Expanded(
+                              flex: 5,
+                              child: Text(
+                                'Malzeme',
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  fontWeight: FontWeight.w800,
+                                  color: colorScheme.onSurfaceVariant,
                                 ),
+                              ),
+                            ),
+                            Expanded(
+                              flex: 3,
+                              child: Text(
+                                'Porsiyon',
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  fontWeight: FontWeight.w800,
+                                  color: colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ),
+                            Expanded(
+                              flex: 2,
+                              child: Text(
+                                'Kalori',
+                                textAlign: TextAlign.end,
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  fontWeight: FontWeight.w800,
+                                  color: colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+
+                        for (
+                          int i = 0;
+                          i < scaledPreview.items.length;
+                          i++
+                        ) ...[
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                flex: 5,
                                 child: Text(
-                                  '${i + 1}',
-                                  style: const TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w800,
-                                    color: Color(0xFF0F766E),
+                                  scaledPreview.items[i].name,
+                                  style: theme.textTheme.bodyMedium?.copyWith(
+                                    fontWeight: FontWeight.w700,
                                   ),
                                 ),
                               ),
-                              const SizedBox(width: 10),
                               Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      scaledPreview.items[i].name,
-                                      style:
-                                          theme.textTheme.bodyMedium?.copyWith(
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      '${scaledPreview.items[i].portion} • P:${scaledPreview.items[i].proteinG.round()}g K:${scaledPreview.items[i].carbsG.round()}g Y:${scaledPreview.items[i].fatG.round()}g',
-                                      style: TextStyle(
-                                        fontSize: 11.5,
-                                        fontWeight: FontWeight.w500,
-                                        color: colorScheme.onSurfaceVariant,
-                                      ),
-                                    ),
-                                  ],
+                                flex: 3,
+                                child: Text(
+                                  scaledPreview.items[i].portion,
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: colorScheme.onSurfaceVariant,
+                                  ),
                                 ),
                               ),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 9,
-                                  vertical: 4,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFC8553D)
-                                      .withValues(alpha: 0.12),
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
+                              Expanded(
+                                flex: 2,
                                 child: Text(
                                   '${scaledPreview.items[i].calories} kcal',
+                                  textAlign: TextAlign.end,
                                   style: const TextStyle(
                                     fontWeight: FontWeight.w800,
                                     fontSize: 13,
@@ -2078,8 +2048,9 @@ class _DietHubScreenState extends State<DietHubScreen>
                               padding: const EdgeInsets.symmetric(vertical: 8),
                               child: Divider(
                                 height: 1,
-                                color: colorScheme.outlineVariant
-                                    .withValues(alpha: 0.35),
+                                color: colorScheme.outlineVariant.withValues(
+                                  alpha: 0.35,
+                                ),
                               ),
                             ),
                         ],
@@ -2522,48 +2493,6 @@ class _WeightStatTile extends StatelessWidget {
               fontWeight: FontWeight.w900,
               fontSize: 16,
             ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _MacroChip extends StatelessWidget {
-  const _MacroChip({
-    required this.label,
-    required this.grams,
-    required this.color,
-  });
-
-  final String label;
-  final double grams;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.10),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Column(
-        children: [
-          Text(
-            '${grams.toStringAsFixed(0)}g',
-            style: TextStyle(
-              color: color,
-              fontWeight: FontWeight.w900,
-              fontSize: 14,
-            ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600),
           ),
         ],
       ),

@@ -183,13 +183,15 @@ class AiVisionPromptBuilder {
 
     final categorySpecialRule = switch (category) {
       CheckCategory.nail =>
-        'Önemli: Tırnak üstündeki flaş parlaması, tepe ışığı şeridi veya doğal yansımayı asla dikey çizgi, oluk ya da melanoniki sayma. Gerçek pigmentli bant yoksa nail_healthy_pink seç.\n',
+        'Önce hedefi doğrula: tırnak plağı parmak ucunda görünmeli; dil veya ağız içi tırnak değildir. Yalnızca pembe/dikey bir şekle bakarak tırnak kararı verme; hedef belirsizse subject_matches=false ver. Önemli: Tırnak üstündeki flaş parlaması, tepe ışığı şeridi veya doğal yansımayı asla dikey çizgi, oluk ya da melanoniki sayma. Gerçek pigmentli bant yoksa nail_healthy_pink seç.\n',
       CheckCategory.tongue =>
-        'Önemli: Dilin tam ortasındaki doğal anatomik orta çizgiyi (median sulcus), normal papilla pütürlerini, diş aralarını, boğaz/ağız köşesi gölgelerini veya görsel filigranları asla çatlak/yarık (tongue_fissured_grooves) sayma. Dil dokusu içinde belirgin derin ve çoklu yarıklar yoksa tongue_healthy_pink seç.\n',
+        'Önce hedefi doğrula: dil ağız içinde görünmeli; tırnak plağı dil değildir. Yalnızca pembe/dikey bir şekle bakarak dil kararı verme; ağız/dil bağlamı seçilemiyor veya hedef belirsizse subject_matches=false ver. Önemli: Dilin tam ortasındaki doğal anatomik orta çizgiyi (median sulcus), normal papilla pütürlerini, diş aralarını, boğaz/ağız köşesi gölgelerini veya görsel filigranları asla çatlak/yarık (tongue_fissured_grooves) sayma. Dil dokusu içinde belirgin derin ve çoklu yarıklar yoksa tongue_healthy_pink seç.\n',
       CheckCategory.eye =>
         eyeScanMode == EyeScanMode.sclera
             ? 'Önemli: Yalnızca göz akını (sklera) değerlendir. Alt göz kapağı içini kansızlık açısından yorumlama; göz fotoğrafıyla anemi tanısı koyma. Yaygın sklera sarılığını yerel sarı lekeyle karıştırma. Görüntü net değilse image_quality_ok=false ver.\n'
             : 'Önemli: Yalnızca aşağı çekilmiş alt göz kapağının iç mukozasını (palpebral konjonktiva) değerlendir. Sklera sarılığı, göz kızarıklığı veya gözbebeği bulgularını yorumlama. Solukluk anemi tanısı değildir; sonuç ancak laboratuvar testiyle değerlendirilir. Görüntü net değilse image_quality_ok=false ver.\n',
+      CheckCategory.skinCondition =>
+        'Lezyon takibinde yalnızca bu karede görüneni tarif et; önceki fotoğrafı görmediğin için büyüme/değişim iddiasında bulunma. Cetvel görünse bile tek kareden piksel/mm hesabı veya kesin boyut üretme; kadrajda ölçek referansı olduğunu belirt ve aynı bölgenin önceki fotoğrafıyla görsel kıyas öner.\n',
       _ => '',
     };
 

@@ -217,48 +217,91 @@ void main() {
       expect(half.proteinG, 19.0);
     });
 
-    test('LocalMealCalorieEstimator sums Turkish meals and estimates photos',
-        () async {
-      const estimator = LocalMealCalorieEstimator();
-      final textRes = await estimator.analyzePlate(
-        foodDescription: 'Izgara tavuk, bulgur pilavı, mevsim salata, ayran',
-      );
-      expect(textRes.items.length, greaterThanOrEqualTo(4));
-      expect(textRes.totalCalories, greaterThan(500));
-      expect(textRes.proteinG, greaterThan(45));
+    test(
+      'GeminiMealCalorieAnalyzer keeps dessert components and sums calories',
+      () {
+        const sampleJson = '''
+{
+  "dishName": "Ayva Tatlısı",
+  "totalCalories": 340,
+  "proteinG": 4.0,
+  "carbsG": 58.0,
+  "fatG": 12.0,
+  "fiberG": 5.0,
+  "healthScore": 6,
+  "healthComment": "Tahmini değerlerdir.",
+  "items": [
+    {"name": "Ayva", "portion": "1 adet", "calories": 110, "proteinG": 1, "carbsG": 28, "fatG": 0},
+    {"name": "Şerbet", "portion": "3 yemek kaşığı", "calories": 80, "proteinG": 0, "carbsG": 20, "fatG": 0},
+    {"name": "Kaymak", "portion": "1 yemek kaşığı", "calories": 150, "proteinG": 3, "carbsG": 10, "fatG": 12}
+  ]
+}
+''';
 
-      final photoRes = await estimator.analyzePlate(
-        imageBytes: _samplePlateJpeg(),
-        mealSlot: MealSlot.lunch,
-      );
-      expect(photoRes.totalCalories, inInclusiveRange(250, 750));
-      expect(photoRes.items, isNotEmpty);
-      final photoSum =
-          photoRes.items.fold<int>(0, (sum, item) => sum + item.calories);
-      expect(photoRes.totalCalories, equals(photoSum));
-    });
+        final result = GeminiMealCalorieAnalyzer.parseAiJson(sampleJson);
+
+        expect(result.dishName, 'Ayva Tatlısı');
+        expect(result.items.map((item) => item.name), [
+          'Ayva',
+          'Şerbet',
+          'Kaymak',
+        ]);
+        expect(result.items.map((item) => item.calories), [110, 80, 150]);
+        expect(result.totalCalories, 340);
+      },
+    );
 
     test(
-        'LocalMealCalorieEstimator breaks composite dishes into ingredients and sums to exact total',
-        () async {
-      const estimator = LocalMealCalorieEstimator();
-      final menemenRes = await estimator.analyzePlate(
-        foodDescription: 'Menemen',
-      );
-      expect(menemenRes.items, isNotEmpty);
-      final sumItemCal =
-          menemenRes.items.fold<int>(0, (sum, i) => sum + i.calories);
-      expect(menemenRes.totalCalories, equals(sumItemCal));
-      expect(menemenRes.items.any((i) => i.name.contains('Yumurta')), isTrue);
+      'LocalMealCalorieEstimator sums Turkish meals and estimates photos',
+      () async {
+        const estimator = LocalMealCalorieEstimator();
+        final textRes = await estimator.analyzePlate(
+          foodDescription: 'Izgara tavuk, bulgur pilavı, mevsim salata, ayran',
+        );
+        expect(textRes.items.length, greaterThanOrEqualTo(4));
+        expect(textRes.totalCalories, greaterThan(500));
+        expect(textRes.proteinG, greaterThan(45));
 
-      final karniRes = await estimator.analyzePlate(
-        foodDescription: 'Karnıyarık',
-      );
-      expect(karniRes.items, isNotEmpty);
-      final sumKarni =
-          karniRes.items.fold<int>(0, (sum, i) => sum + i.calories);
-      expect(karniRes.totalCalories, equals(sumKarni));
-    });
+        final photoRes = await estimator.analyzePlate(
+          imageBytes: _samplePlateJpeg(),
+          mealSlot: MealSlot.lunch,
+        );
+        expect(photoRes.totalCalories, inInclusiveRange(250, 750));
+        expect(photoRes.items, isNotEmpty);
+        final photoSum = photoRes.items.fold<int>(
+          0,
+          (sum, item) => sum + item.calories,
+        );
+        expect(photoRes.totalCalories, equals(photoSum));
+      },
+    );
+
+    test(
+      'LocalMealCalorieEstimator breaks composite dishes into ingredients and sums to exact total',
+      () async {
+        const estimator = LocalMealCalorieEstimator();
+        final menemenRes = await estimator.analyzePlate(
+          foodDescription: 'Menemen',
+        );
+        expect(menemenRes.items, isNotEmpty);
+        final sumItemCal = menemenRes.items.fold<int>(
+          0,
+          (sum, i) => sum + i.calories,
+        );
+        expect(menemenRes.totalCalories, equals(sumItemCal));
+        expect(menemenRes.items.any((i) => i.name.contains('Yumurta')), isTrue);
+
+        final karniRes = await estimator.analyzePlate(
+          foodDescription: 'Karnıyarık',
+        );
+        expect(karniRes.items, isNotEmpty);
+        final sumKarni = karniRes.items.fold<int>(
+          0,
+          (sum, i) => sum + i.calories,
+        );
+        expect(karniRes.totalCalories, equals(sumKarni));
+      },
+    );
   });
 
   group('DietHubScreen widget flows', () {
@@ -409,6 +452,10 @@ void main() {
           find.byKey(const Key('diet_meal_ingredients_card')),
           findsOneWidget,
         );
+        expect(find.text('Malzeme'), findsOneWidget);
+        expect(find.text('Porsiyon'), findsOneWidget);
+        expect(find.text('Kalori'), findsOneWidget);
+        expect(find.text('250 kcal'), findsOneWidget);
         expect(
           find.byKey(const Key('diet_total_calories_summary')),
           findsOneWidget,

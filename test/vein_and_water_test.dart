@@ -83,12 +83,18 @@ void main() {
         recordedAt: DateTime.now(),
         stage: CeapStage.c2,
         symptomScore: 45,
+        photoPath: r'C:\private\vein_1.jpg',
+        scaleReferenceIncluded: true,
+        isPhotoFollowUpOnly: true,
       );
       await repo.saveRecord(rec);
 
       final list = await repo.loadRecords();
       expect(list.length, 1);
       expect(list.first.stage, CeapStage.c2);
+      expect(list.first.photoPath, r'C:\private\vein_1.jpg');
+      expect(list.first.scaleReferenceIncluded, isTrue);
+      expect(list.first.isPhotoFollowUpOnly, isTrue);
 
       await repo.deleteRecord('vein_1');
       expect(await repo.loadRecords(), isEmpty);
@@ -273,6 +279,8 @@ void main() {
             home: VeinAnalysisScreen(
               repository: repo,
               visualAnalyzer: VeinVisualAnalyzer(aiClient: null),
+              photoSaver: ({required resultId, required imageBytes}) async =>
+                  null,
               imageBytesPickerOverride: (ImageSource source) async {
                 expect(source, ImageSource.camera);
                 return pngBytes;
@@ -284,6 +292,11 @@ void main() {
 
         expect(find.byKey(const Key('vein_camera_scan_card')), findsOneWidget);
         await tester.tap(find.byKey(const Key('vein_camera_capture_btn')));
+        await tester.pump();
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 100)),
+        );
+        await tester.pump();
         await tester.pumpAndSettle();
 
         expect(

@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:camera/camera.dart';
@@ -9,6 +10,7 @@ import 'package:visualcheckup/core/color/capture_target_verifier.dart';
 import 'package:visualcheckup/core/color/color_calibrator.dart';
 import 'package:visualcheckup/core/color/organ_isolator.dart';
 import 'package:visualcheckup/core/l10n/l10n_extensions.dart';
+import 'package:visualcheckup/core/network/internet_connection_service.dart';
 import 'package:visualcheckup/core/services/camera_permission_service.dart';
 import 'package:visualcheckup/core/storage/checkup_photo_storage.dart';
 import 'package:visualcheckup/features/checkup/data/history_repository.dart';
@@ -65,6 +67,8 @@ class _CameraCheckScreenState extends State<CameraCheckScreen>
   double _maxZoom = 1.0;
   double _currentZoom = 1.0;
   Offset? _focusPoint;
+  Offset? _lastFocusPoint;
+  bool _scaleReferenceIncluded = false;
   late EyeScanMode _eyeScanMode;
 
   @override
@@ -243,6 +247,16 @@ class _CameraCheckScreenState extends State<CameraCheckScreen>
         minZ = await controller.getMinZoomLevel();
         maxZ = (await controller.getMaxZoomLevel()).clamp(minZ, 4.0);
       } catch (_) {}
+      final initialZoom = widget.category == CheckCategory.skinCondition
+          ? 1.0.clamp(minZ, maxZ).toDouble()
+          : minZ;
+      if (initialZoom != minZ) {
+        try {
+          await controller.setZoomLevel(initialZoom);
+        } on CameraException {
+          // Some fixed-focus cameras do not expose a controllable zoom level.
+        }
+      }
       if (!mounted) {
         await controller.dispose();
         return;
@@ -252,7 +266,7 @@ class _CameraCheckScreenState extends State<CameraCheckScreen>
         _selectedCameraIndex = index;
         _minZoom = minZ;
         _maxZoom = maxZ;
-        _currentZoom = minZ;
+        _currentZoom = initialZoom;
         _isInitializing = false;
         _hasCameraError = false;
       });
@@ -314,6 +328,17 @@ class _CameraCheckScreenState extends State<CameraCheckScreen>
 
     setState(() => _isProcessing = true);
     try {
+      try {
+        await controller.setFocusMode(FocusMode.auto);
+        final focusPoint = _lastFocusPoint;
+        if (focusPoint != null) {
+          await controller.setFocusPoint(focusPoint);
+          await controller.setExposurePoint(focusPoint);
+        }
+      } on CameraException {
+        // Fixed-focus cameras can still produce a usable image.
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 350));
       final file = await controller.takePicture();
       final bytes = await file.readAsBytes();
       await _processBytes(
@@ -400,11 +425,17 @@ class _CameraCheckScreenState extends State<CameraCheckScreen>
     );
     final point = Offset(dx, dy);
 
-    setState(() => _focusPoint = details.localPosition);
+    setState(() {
+      _focusPoint = details.localPosition;
+      _lastFocusPoint = point;
+    });
     try {
+      await controller.setFocusMode(FocusMode.auto);
       await controller.setFocusPoint(point);
       await controller.setExposurePoint(point);
-    } catch (_) {}
+    } on CameraException catch (error) {
+      debugPrint('Tap-to-focus unavailable: $error');
+    }
 
     Future<void>.delayed(const Duration(milliseconds: 900), () {
       if (mounted && _focusPoint == details.localPosition) {
@@ -427,15 +458,28 @@ class _CameraCheckScreenState extends State<CameraCheckScreen>
         decoded: decoded,
         category: widget.category,
       );
-      final targetAssessment = CaptureTargetVerifier.assess(
-        image: decoded,
-        expectedCategory: widget.category,
-      );
       final languageCode = mounted
           ? Localizations.localeOf(context).languageCode
           : 'tr';
       final isTr = languageCode.toLowerCase() == 'tr';
 
+      if (imageQuality.issue != ImageQualityIssue.none) {
+        await _openResult(
+          _imageQualityFailureResult(
+            decoded: decoded,
+            issue: imageQuality.issue,
+            clarityPercent: imageQuality.clarityPercent,
+            isTr: isTr,
+            cameraLensDirection: cameraLensDirection,
+          ),
+        );
+        return;
+      }
+
+      final targetAssessment = CaptureTargetVerifier.assess(
+        image: decoded,
+        expectedCategory: widget.category,
+      );
       if (targetAssessment.isConfidentMismatch) {
         final likelyCategory = targetAssessment.detectedCategory!;
         final sample = ColorCalibrator.sampleImage(image: decoded);
@@ -498,6 +542,15 @@ class _CameraCheckScreenState extends State<CameraCheckScreen>
       final allowCloudAi = await widget.historyRepository
           .isCloudAiEnabled()
           .timeout(const Duration(seconds: 3), onTimeout: () => false);
+      if (allowCloudAi &&
+          !await InternetConnectionService.hasInternet() &&
+          mounted) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(content: Text(context.l10n.offlineInternetWarning)),
+          );
+      }
       final langCode = languageCode;
 
       // 2. Run clinical analysis concurrently with the up/down laser scan animation
@@ -560,10 +613,12 @@ class _CameraCheckScreenState extends State<CameraCheckScreen>
         cameraLensDirection: cameraLensDirection,
       );
 
-      // 3. Persist the isolated, body-free organ image for the report & history
+      // Keep the full skin frame so an optional ruler remains available for follow-up.
       final savedPhotoPath = await CheckupPhotoStorage.savePhoto(
         resultId: analyzed.id,
-        imageBytes: isolated.isolatedImageBytes,
+        imageBytes: widget.category == CheckCategory.skinCondition
+            ? bytes
+            : isolated.isolatedImageBytes,
       );
       final result = savedPhotoPath != null
           ? analyzed.copyWith(imagePath: savedPhotoPath)
@@ -598,6 +653,10 @@ class _CameraCheckScreenState extends State<CameraCheckScreen>
           clarityPercent: clarityPercent,
           cameraLensDirection: cameraLensDirection,
         ),
+        ..._captureProtocolMetrics(
+          isTr: isTr,
+          cameraLensDirection: cameraLensDirection,
+        ),
       },
       observations: [...result.observations, ?warning],
       recommendations: [
@@ -630,6 +689,86 @@ class _CameraCheckScreenState extends State<CameraCheckScreen>
     };
   }
 
+  Map<String, String> _captureProtocolMetrics({
+    required bool isTr,
+    required CameraLensDirection? cameraLensDirection,
+  }) {
+    if (widget.category != CheckCategory.skinCondition) return const {};
+    return {
+      if (cameraLensDirection != null)
+        isTr ? 'Kamera yakınlaştırması' : 'Camera zoom':
+            '${_currentZoom.toStringAsFixed(1)}x',
+      isTr ? 'Cetvel referansı' : 'Ruler reference': _scaleReferenceIncluded
+          ? (cameraLensDirection == null
+                ? (isTr ? 'Var (işaretlendi)' : 'Present (marked)')
+                : (isTr ? 'Kadrajda (işaretlendi)' : 'In frame (marked)'))
+          : (isTr
+                ? (cameraLensDirection == null
+                      ? 'Belirtilmedi'
+                      : 'İşaretlenmedi')
+                : (cameraLensDirection == null
+                      ? 'Not specified'
+                      : 'Not marked')),
+    };
+  }
+
+  AnalysisResult _imageQualityFailureResult({
+    required img.Image decoded,
+    required ImageQualityIssue issue,
+    required int clarityPercent,
+    required bool isTr,
+    required CameraLensDirection? cameraLensDirection,
+  }) {
+    final title = switch (issue) {
+      ImageQualityIssue.tooDark =>
+        isTr ? 'Fotoğraf çok karanlık' : 'Photo is too dark',
+      ImageQualityIssue.overexposed =>
+        isTr ? 'Fotoğraf fazla aydınlık' : 'Photo is overexposed',
+      ImageQualityIssue.tooBlurry =>
+        isTr ? 'Fotoğraf net değil' : 'Photo is out of focus',
+      ImageQualityIssue.none => throw ArgumentError.value(issue, 'issue'),
+    };
+    final advice = issue == ImageQualityIssue.tooBlurry
+        ? (widget.category == CheckCategory.eye
+              ? (isTr
+                    ? 'Ekranda gözün üzerine dokunun; netleme tamamlanınca telefonu sabit tutup yeniden çekin.'
+                    : 'Tap the eye on screen, wait for focus, then hold steady and retake.')
+              : (isTr
+                    ? 'Hedefin üzerine dokunup netleşmesini bekleyin; lensi temizleyip telefonu sabit tutarak yeniden çekin.'
+                    : 'Tap the target to focus, clean the lens, hold steady, and retake.'))
+        : (isTr
+              ? 'Doğal ve dengeli ışığa geçip gölge veya yansımayı azaltarak yeniden çekin.'
+              : 'Move to balanced natural light, reduce shadows or glare, and retake.');
+    final detail = isTr
+        ? 'Netlik veya ışık yeterli olmadığı için bu kare analiz edilmedi.'
+        : 'This image was not analyzed because its focus or lighting was insufficient.';
+    final sample = ColorCalibrator.sampleImage(image: decoded);
+    return AnalysisResult(
+      id: '${widget.category.id}_quality_${DateTime.now().microsecondsSinceEpoch}',
+      category: widget.category,
+      riskLevel: RiskLevel.attention,
+      summaryTitle: title,
+      summaryDetail: detail,
+      dominantColorValue: sample.calibratedColor.toARGB32(),
+      observations: [detail],
+      recommendations: [advice],
+      warningFlags: [detail],
+      confidence: 0,
+      createdAt: DateTime.now(),
+      clinicalMetrics: {
+        ..._captureQualityMetrics(
+          isTr: isTr,
+          clarityPercent: clarityPercent,
+          cameraLensDirection: cameraLensDirection,
+        ),
+        ..._captureProtocolMetrics(
+          isTr: isTr,
+          cameraLensDirection: cameraLensDirection,
+        ),
+      },
+    );
+  }
+
   String? _clarityWarning({required bool isTr, required int clarityPercent}) {
     if (clarityPercent >= 50) return null;
     return isTr
@@ -654,14 +793,24 @@ class _CameraCheckScreenState extends State<CameraCheckScreen>
     required CheckCategory expectedCategory,
     required bool isTr,
   }) {
-    if (expectedCategory == CheckCategory.eye) {
-      return isTr
-          ? 'Göz taraması için göz akını kadraja ortalayın; netleme için ekranda gözün üzerine dokunun.'
-          : 'Center the white of the eye and tap it on screen to focus.';
-    }
-    return isTr
-        ? 'Tırnak taraması için tek bir tırnağı kadraja ortalayın; netleme için tırnağın üzerine dokunun.'
-        : 'Center one nail in the frame and tap it on screen to focus.';
+    return switch (expectedCategory) {
+      CheckCategory.eye =>
+        isTr
+            ? 'Göz akını geniş kılavuz alanın ortasına yaklaştırın; tam hizalama gerekmez. Netlemek için ekranda göze dokunun.'
+            : 'Move the white of the eye near the center of the guide; exact alignment is not needed. Tap the eye to focus.',
+      CheckCategory.nail =>
+        isTr
+            ? 'Tek bir tırnağı geniş kılavuz alanın ortasına yaklaştırın; tam hizalama gerekmez. Netlemek için tırnağa dokunun.'
+            : 'Move one nail near the center of the guide; exact alignment is not needed. Tap the nail to focus.',
+      CheckCategory.tongue =>
+        isTr
+            ? 'Dilinizi hafifçe çıkarıp geniş kılavuz alanın ortasına yaklaştırın; tam hizalama gerekmez.'
+            : 'Gently extend your tongue toward the center of the guide; exact alignment is not needed.',
+      _ =>
+        isTr
+            ? 'Hedef bölgeyi geniş kılavuz alanın ortasına yaklaştırıp yeniden çekin.'
+            : 'Move the target area near the center of the guide and retake the photo.',
+    };
   }
 
   Future<void> _openResult(AnalysisResult result) async {
@@ -897,7 +1046,8 @@ class _CameraCheckScreenState extends State<CameraCheckScreen>
                     : Icons.flash_off_rounded,
               ),
             ),
-          if (_cameras.length > 1)
+          if (_cameras.length > 1 &&
+              widget.category != CheckCategory.skinCondition)
             IconButton(
               onPressed: _switchCamera,
               icon: const Icon(Icons.cameraswitch_outlined),
@@ -1037,6 +1187,66 @@ class _CameraCheckScreenState extends State<CameraCheckScreen>
                               ),
                             ),
                           ),
+                          if (widget.category == CheckCategory.skinCondition)
+                            InkWell(
+                              borderRadius: BorderRadius.circular(20),
+                              onTap: () => setState(
+                                () => _scaleReferenceIncluded =
+                                    !_scaleReferenceIncluded,
+                              ),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 5,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: _scaleReferenceIncluded
+                                      ? const Color(
+                                          0xFF17A398,
+                                        ).withValues(alpha: 0.25)
+                                      : Colors.white10,
+                                  borderRadius: BorderRadius.circular(20),
+                                  border: Border.all(
+                                    color: _scaleReferenceIncluded
+                                        ? const Color(0xFF17A398)
+                                        : Colors.white24,
+                                  ),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      _scaleReferenceIncluded
+                                          ? Icons.straighten_rounded
+                                          : Icons.straighten_outlined,
+                                      size: 14,
+                                      color: Colors.white70,
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      _scaleReferenceIncluded
+                                          ? (Localizations.localeOf(
+                                                      context,
+                                                    ).languageCode ==
+                                                    'tr'
+                                                ? 'Cetvel kadrajda'
+                                                : 'Ruler in frame')
+                                          : (Localizations.localeOf(
+                                                      context,
+                                                    ).languageCode ==
+                                                    'tr'
+                                                ? 'Cetvel yok'
+                                                : 'No ruler'),
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
                           if (widget.category == CheckCategory.eye)
                             InkWell(
                               borderRadius: BorderRadius.circular(20),
@@ -1234,6 +1444,46 @@ class _CameraCheckScreenState extends State<CameraCheckScreen>
                           onTapDown: (d) => _handleTapToFocus(d, constraints),
                           child: _buildPreviewArea(),
                         ),
+                        if (widget.category == CheckCategory.skinCondition ||
+                            widget.category == CheckCategory.eye)
+                          Positioned(
+                            top: 12,
+                            left: 18,
+                            right: 18,
+                            child: IgnorePointer(
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 8,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: Colors.black.withValues(alpha: 0.72),
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Text(
+                                  widget.category == CheckCategory.skinCondition
+                                      ? (Localizations.localeOf(
+                                                  context,
+                                                ).languageCode ==
+                                                'tr'
+                                            ? 'Takip için aynı telefonun arka kamerasıyla aynı bölgeyi 1× ve 10–15 cm’den çekin. Cetvel isteğe bağlı; ciltle aynı düzleme koyun.'
+                                            : 'For follow-up, use the same phone and rear camera, same area, 1×, and 10–15 cm. A ruler is optional; keep it level with the skin.')
+                                      : (Localizations.localeOf(
+                                                  context,
+                                                ).languageCode ==
+                                                'tr'
+                                            ? 'Netlemek için ekranda gözün üzerine dokunun; netlik sabitlenince telefonu sabit tutup çekin.'
+                                            : 'Tap the eye on screen to focus; once sharp, hold the phone steady and capture.'),
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 11,
+                                    height: 1.25,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
                         if (_focusPoint != null)
                           Positioned(
                             left: (_focusPoint!.dx - 26).clamp(
@@ -1266,6 +1516,7 @@ class _CameraCheckScreenState extends State<CameraCheckScreen>
                           ),
                         if (_controller != null &&
                             _controller!.value.isInitialized &&
+                            widget.category != CheckCategory.skinCondition &&
                             _maxZoom > _minZoom + 0.1)
                           Positioned(
                             left: 24,
@@ -1326,17 +1577,34 @@ class _CameraCheckScreenState extends State<CameraCheckScreen>
                             child: LayoutBuilder(
                               builder: (context, innerConstraints) {
                                 final h = innerConstraints.maxHeight;
+                                final isCloseUpTarget =
+                                    widget.category == CheckCategory.nail ||
+                                    widget.category == CheckCategory.tongue;
+                                final reticleSize = isCloseUpTarget
+                                    ? math.min(
+                                        360.0,
+                                        math.min(
+                                          innerConstraints.maxWidth * 0.90,
+                                          h * 0.76,
+                                        ),
+                                      )
+                                    : 224.0;
                                 return Stack(
                                   fit: StackFit.expand,
                                   children: [
                                     Center(
                                       child: SizedBox(
-                                        width: 224,
-                                        height: 224,
+                                        width: reticleSize,
+                                        height: reticleSize,
                                         child: CustomPaint(
                                           painter: _AnatomicalReticlePainter(
                                             category: widget.category,
                                             eyeScanMode: _eyeScanMode,
+                                            isTurkish:
+                                                Localizations.localeOf(
+                                                  context,
+                                                ).languageCode ==
+                                                'tr',
                                           ),
                                         ),
                                       ),
@@ -1543,10 +1811,12 @@ class _AnatomicalReticlePainter extends CustomPainter {
   const _AnatomicalReticlePainter({
     required this.category,
     required this.eyeScanMode,
+    required this.isTurkish,
   });
 
   final CheckCategory category;
   final EyeScanMode eyeScanMode;
+  final bool isTurkish;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -1597,40 +1867,54 @@ class _AnatomicalReticlePainter extends CustomPainter {
           _drawLabel(canvas, 'Göz Akını Ortala', Offset(cx, h * 0.86));
         }
       case CheckCategory.nail:
-        // Fingernail plate arch + lunula marker
+        // A broad approximate guide is easier to use than matching the nail edge.
         final nail = RRect.fromLTRBAndCorners(
-          w * 0.26,
-          h * 0.14,
-          w * 0.74,
-          h * 0.82,
-          topLeft: Radius.circular(w * 0.20),
-          topRight: Radius.circular(w * 0.20),
-          bottomLeft: Radius.circular(w * 0.14),
-          bottomRight: Radius.circular(w * 0.14),
+          w * 0.18,
+          h * 0.10,
+          w * 0.82,
+          h * 0.84,
+          topLeft: Radius.circular(w * 0.25),
+          topRight: Radius.circular(w * 0.25),
+          bottomLeft: Radius.circular(w * 0.18),
+          bottomRight: Radius.circular(w * 0.18),
         );
         canvas.drawRRect(nail, framePaint);
         canvas.drawArc(
           Rect.fromCenter(
-            center: Offset(cx, h * 0.82),
-            width: w * 0.30,
-            height: h * 0.16,
+            center: Offset(cx, h * 0.84),
+            width: w * 0.38,
+            height: h * 0.18,
           ),
           3.14159,
           3.14159,
           false,
           guidePaint,
         );
-        _drawLabel(canvas, 'Tırnak Plağı', Offset(cx, h * 0.90));
+        _drawLabel(
+          canvas,
+          isTurkish
+              ? 'Tırnağı bu alana yaklaştırın'
+              : 'Move nail near this area',
+          Offset(cx, h * 0.94),
+          maxWidth: w - 16,
+        );
       case CheckCategory.tongue:
         final tongue = Path()
-          ..moveTo(w * 0.22, h * 0.14)
-          ..lineTo(w * 0.78, h * 0.14)
-          ..quadraticBezierTo(w * 0.84, h * 0.64, cx, h * 0.86)
-          ..quadraticBezierTo(w * 0.16, h * 0.64, w * 0.22, h * 0.14)
+          ..moveTo(w * 0.14, h * 0.12)
+          ..lineTo(w * 0.86, h * 0.12)
+          ..quadraticBezierTo(w * 0.92, h * 0.64, cx, h * 0.88)
+          ..quadraticBezierTo(w * 0.08, h * 0.64, w * 0.14, h * 0.12)
           ..close();
         canvas.drawPath(tongue, framePaint);
-        canvas.drawLine(Offset(cx, h * 0.20), Offset(cx, h * 0.72), guidePaint);
-        _drawLabel(canvas, 'Dil Yüzeyi', Offset(cx, h * 0.92));
+        canvas.drawLine(Offset(cx, h * 0.18), Offset(cx, h * 0.72), guidePaint);
+        _drawLabel(
+          canvas,
+          isTurkish
+              ? 'Dilinizi bu alana yaklaştırın'
+              : 'Move tongue near this area',
+          Offset(cx, h * 0.94),
+          maxWidth: w - 16,
+        );
       case CheckCategory.skinCondition:
         // Outer healthy-skin ring + inner lesion target + 6mm reference guide
         canvas.drawCircle(Offset(cx, cy), w * 0.36, framePaint);
@@ -1672,7 +1956,12 @@ class _AnatomicalReticlePainter extends CustomPainter {
     }
   }
 
-  void _drawLabel(Canvas canvas, String text, Offset center) {
+  void _drawLabel(
+    Canvas canvas,
+    String text,
+    Offset center, {
+    double? maxWidth,
+  }) {
     final tp = TextPainter(
       text: TextSpan(
         text: text,
@@ -1684,7 +1973,7 @@ class _AnatomicalReticlePainter extends CustomPainter {
         ),
       ),
       textDirection: TextDirection.ltr,
-    )..layout();
+    )..layout(maxWidth: maxWidth ?? double.infinity);
     tp.paint(
       canvas,
       Offset(center.dx - tp.width / 2, center.dy - tp.height / 2),
@@ -1694,6 +1983,7 @@ class _AnatomicalReticlePainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _AnatomicalReticlePainter oldDelegate) {
     return oldDelegate.category != category ||
-        oldDelegate.eyeScanMode != eyeScanMode;
+        oldDelegate.eyeScanMode != eyeScanMode ||
+        oldDelegate.isTurkish != isTurkish;
   }
 }

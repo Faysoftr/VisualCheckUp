@@ -154,17 +154,18 @@ class GeminiMealCalorieAnalyzer implements MealCalorieAnalyzer {
         },
       {
         'text':
-            'Analyze this meal/plate in detail. Break down the entire dish into its constituent ingredients and food components (yemekteki malzemeler/bileşenler).\n'
-            'For every key ingredient (e.g. et/kıyma, sebzeler, pirinç/bulgur, pişirme yağı/soslar, peynir, baklagiller vb.), list it separately in the "items" array with:\n'
+            'Identify the dish and analyze every visible food on the plate. The main result must be a component-by-component calorie breakdown, not just macro totals.\n'
+            'For composite dishes and desserts, never combine the whole dish into one item: list each meaningful component separately in "items". For Turkish quince dessert (ayva tatlısı), distinguish the quince, absorbed syrup/sugar, and kaymak or other topping when visible or specified. Do not invent ingredients that are neither visible nor typical of the identified dish.\n'
+            'For every component (e.g. meat, vegetables, rice/bulgur, cooking oil/sauce, cheese, legumes, dessert fruit, syrup, cream/toppings), provide:\n'
             '- "name": Ingredient name in $languageCode (e.g. Kıymalı Harç, Patlıcan, Zeytinyağı, Domates & Biber)\n'
             '- "portion": Estimated portion/weight (e.g. 100 g, 1 tatlı kaşığı, 1 adet)\n'
             '- "calories": Estimated calories for this ingredient\n'
             '- "proteinG", "carbsG", "fatG": Macronutrients for this ingredient\n'
-            'Make sure "totalCalories" is the exact sum of all ingredient items (toplam kalori).\n'
+            'A recognizable multi-component dish must have at least two separately estimated component items; only a genuinely single-ingredient food may have one. Never return an empty items array when food is visible or described. Make "totalCalories" the exact sum of item calories, and make the macro totals the sums of the item macros.\n'
             '$noteLine'
             'Respond in language "$languageCode" with STRICT valid JSON using this exact schema:\n'
             '{\n'
-            '  "dishName": "Short clear dish title (e.g. Kıymalı Karnıyarık)",\n'
+            '  "dishName": "Short clear dish title (e.g. Ayva Tatlısı)",\n'
             '  "totalCalories": 420,\n'
             '  "proteinG": 24.0,\n'
             '  "carbsG": 18.0,\n'
@@ -195,21 +196,19 @@ class GeminiMealCalorieAnalyzer implements MealCalorieAnalyzer {
               {
                 'text':
                     'You are a registered clinical dietitian and computer vision nutrition analyst. '
-                    'Estimate realistic portion sizes, calories (kcal), protein, carbs, fat, and fiber '
+                    'Identify foods carefully and estimate realistic portion sizes, calories (kcal), protein, carbs, fat, and fiber '
                     'from meal photographs and/or text descriptions (including Turkish and international cuisine). '
+                    'For composite dishes, prioritize a separate calorie estimate for each visible or recipe-typical component; never answer with macro totals alone. '
                     'Return strictly valid JSON only.',
               },
             ],
           },
           'contents': [
-            {
-              'role': 'user',
-              'parts': userParts,
-            },
+            {'role': 'user', 'parts': userParts},
           ],
           'generationConfig': {
             'temperature': 0.1,
-            'maxOutputTokens': 1024,
+            'maxOutputTokens': 1536,
             'responseMimeType': 'application/json',
           },
         };
