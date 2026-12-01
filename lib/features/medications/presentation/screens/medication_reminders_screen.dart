@@ -461,6 +461,7 @@ class _MedicationRemindersScreenState extends State<MedicationRemindersScreen>
     MedicationReminder? existing,
     MedicationCategory? initialCategory,
   }) async {
+    bool deleteRequested = false;
     final saved = await showModalBottomSheet<MedicationReminder>(
       context: context,
       isScrollControlled: true,
@@ -473,8 +474,18 @@ class _MedicationRemindersScreenState extends State<MedicationRemindersScreen>
         scheduler: _scheduler,
         audioPlayer: _audioPlayer,
         photoPicker: widget.photoPicker,
+        onDeleteRequested: existing == null
+            ? null
+            : () {
+                deleteRequested = true;
+              },
       ),
     );
+
+    if (deleteRequested && existing != null && mounted) {
+      await _confirmDelete(existing);
+      return;
+    }
 
     if (saved == null || !mounted) return;
     final l10n = context.l10n;
@@ -508,6 +519,40 @@ class _MedicationRemindersScreenState extends State<MedicationRemindersScreen>
     await _loadData();
   }
 
+  Future<void> _toggleSound(MedicationReminder reminder) async {
+    final l10n = context.l10n;
+    final isTr = Localizations.localeOf(context).languageCode == 'tr';
+    final nextSoundEnabled = !reminder.soundEnabled;
+    final updated = reminder.copyWith(soundEnabled: nextSoundEnabled);
+    await widget.repository.saveReminder(updated);
+    if (!nextSoundEnabled) {
+      await _scheduler.silenceActiveAlarm(reminder.id);
+    }
+    if (updated.enabled) {
+      await _scheduler.scheduleReminder(
+        updated,
+        categoryLabel: updated.localizedCategoryLabel(l10n),
+        mealTimingLabel: updated.mealTiming.localizedLabel(l10n),
+      );
+    }
+    await _loadData();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          nextSoundEnabled
+              ? (isTr
+                  ? '${reminder.title} alarm sesi açıldı.'
+                  : '${reminder.title} alarm sound enabled.')
+              : (isTr
+                  ? '${reminder.title} alarmı susturuldu.'
+                  : '${reminder.title} alarm muted.'),
+        ),
+        duration: const Duration(seconds: 2),
+      ),
+    );
+  }
+
   Future<void> _confirmDelete(MedicationReminder reminder) async {
     final l10n = context.l10n;
     final confirmed = await showDialog<bool>(
@@ -533,8 +578,16 @@ class _MedicationRemindersScreenState extends State<MedicationRemindersScreen>
     );
 
     if (confirmed != true || !mounted) return;
+    await _scheduler.silenceActiveAlarm(reminder.id);
     await _scheduler.cancelReminder(reminder.id);
     await widget.repository.deleteReminder(reminder.id);
+    for (final usage in _medicationUsage) {
+      if (usage.linkedAlarmId == reminder.id) {
+        await widget.repository.saveMedicationUsage(
+          usage.copyWith(clearLinkedAlarm: true),
+        );
+      }
+    }
     await _loadData();
     if (!mounted) return;
     ScaffoldMessenger.of(
@@ -696,8 +749,10 @@ class _MedicationRemindersScreenState extends State<MedicationRemindersScreen>
                                   log: _todayStatuses[item.id],
                                   onToggleTaken: () => _toggleTakenQuick(item),
                                   onPreviewAlarm: () => _previewAlarm(item),
+                                  onToggleSound: () => _toggleSound(item),
                                   onEdit: () =>
                                       _openAddEditSheet(existing: item),
+                                  onDelete: () => _confirmDelete(item),
                                 );
                               },
                             ),
@@ -712,6 +767,7 @@ class _MedicationRemindersScreenState extends State<MedicationRemindersScreen>
                           return _AllAlarmCard(
                             reminder: item,
                             onToggleEnabled: (v) => _toggleEnabled(item, v),
+                            onToggleSound: () => _toggleSound(item),
                             onPreviewAlarm: () => _previewAlarm(item),
                             onEdit: () => _openAddEditSheet(existing: item),
                             onDelete: () => _confirmDelete(item),
@@ -966,14 +1022,18 @@ class _TodayDoseCard extends StatelessWidget {
     required this.log,
     required this.onToggleTaken,
     required this.onPreviewAlarm,
+    required this.onToggleSound,
     required this.onEdit,
+    required this.onDelete,
   });
 
   final MedicationReminder reminder;
   final MedicationDoseLog? log;
   final VoidCallback onToggleTaken;
   final VoidCallback onPreviewAlarm;
+  final VoidCallback onToggleSound;
   final VoidCallback onEdit;
+  final VoidCallback onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -1159,10 +1219,11 @@ class _TodayDoseCard extends StatelessWidget {
                       ),
                     ),
                   ),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: 8),
                   OutlinedButton.icon(
                     style: OutlinedButton.styleFrom(
                       minimumSize: const Size(0, 44),
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14),
                       ),
@@ -1173,6 +1234,37 @@ class _TodayDoseCard extends StatelessWidget {
                       size: 18,
                     ),
                     label: Text(l10n.medActionPreviewAlarm),
+                  ),
+                  const SizedBox(width: 4),
+                  IconButton(
+                    key: Key('med_today_mute_${reminder.id}'),
+                    visualDensity: VisualDensity.compact,
+                    tooltip: reminder.soundEnabled
+                        ? (Localizations.localeOf(context).languageCode == 'tr'
+                            ? 'Alarmı Sustur'
+                            : 'Mute Alarm')
+                        : (Localizations.localeOf(context).languageCode == 'tr'
+                            ? 'Alarm Sesini Aç'
+                            : 'Unmute Alarm'),
+                    onPressed: onToggleSound,
+                    icon: Icon(
+                      reminder.soundEnabled
+                          ? Icons.volume_up_rounded
+                          : Icons.volume_off_rounded,
+                      color: reminder.soundEnabled
+                          ? colorScheme.primary
+                          : colorScheme.outline,
+                    ),
+                  ),
+                  IconButton(
+                    key: Key('med_today_delete_${reminder.id}'),
+                    visualDensity: VisualDensity.compact,
+                    tooltip: l10n.medDeleteConfirmTitle,
+                    onPressed: onDelete,
+                    icon: Icon(
+                      Icons.delete_outline_rounded,
+                      color: colorScheme.error,
+                    ),
                   ),
                 ],
               ),
@@ -1188,6 +1280,7 @@ class _AllAlarmCard extends StatelessWidget {
   const _AllAlarmCard({
     required this.reminder,
     required this.onToggleEnabled,
+    required this.onToggleSound,
     required this.onPreviewAlarm,
     required this.onEdit,
     required this.onDelete,
@@ -1195,6 +1288,7 @@ class _AllAlarmCard extends StatelessWidget {
 
   final MedicationReminder reminder;
   final ValueChanged<bool> onToggleEnabled;
+  final VoidCallback onToggleSound;
   final VoidCallback onPreviewAlarm;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
@@ -1364,11 +1458,31 @@ class _AllAlarmCard extends StatelessWidget {
                   ),
                   const Spacer(),
                   IconButton(
+                    key: Key('med_all_mute_${reminder.id}'),
+                    tooltip: reminder.soundEnabled
+                        ? (Localizations.localeOf(context).languageCode == 'tr'
+                            ? 'Alarmı Sustur'
+                            : 'Mute Alarm')
+                        : (Localizations.localeOf(context).languageCode == 'tr'
+                            ? 'Alarm Sesini Aç'
+                            : 'Unmute Alarm'),
+                    onPressed: onToggleSound,
+                    icon: Icon(
+                      reminder.soundEnabled
+                          ? Icons.volume_up_rounded
+                          : Icons.volume_off_rounded,
+                      color: reminder.soundEnabled
+                          ? colorScheme.primary
+                          : colorScheme.outline,
+                    ),
+                  ),
+                  IconButton(
                     tooltip: l10n.medEditAlarm,
                     onPressed: onEdit,
                     icon: const Icon(Icons.edit_outlined),
                   ),
                   IconButton(
+                    key: Key('med_all_delete_${reminder.id}'),
                     tooltip: l10n.medDeleteConfirmTitle,
                     onPressed: onDelete,
                     icon: Icon(
@@ -1495,6 +1609,7 @@ class _AddEditMedicationSheet extends StatefulWidget {
     this.scheduler,
     this.audioPlayer,
     this.photoPicker,
+    this.onDeleteRequested,
   });
 
   final MedicationReminderRepository repository;
@@ -1503,6 +1618,7 @@ class _AddEditMedicationSheet extends StatefulWidget {
   final MedicationAlarmScheduler? scheduler;
   final MedicationAlarmAudioPlayer? audioPlayer;
   final MedicationPhotoPicker? photoPicker;
+  final VoidCallback? onDeleteRequested;
 
   @override
   State<_AddEditMedicationSheet> createState() =>
@@ -1777,13 +1893,42 @@ class _AddEditMedicationSheetState extends State<_AddEditMedicationSheet> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Text(
-                          widget.existing == null
-                              ? l10n.medAddAlarm
-                              : l10n.medEditAlarm,
-                          style: theme.textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.w800,
-                          ),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                widget.existing == null
+                                    ? l10n.medAddAlarm
+                                    : l10n.medEditAlarm,
+                                style: theme.textTheme.titleLarge?.copyWith(
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ),
+                            if (widget.existing != null &&
+                                widget.onDeleteRequested != null)
+                              TextButton.icon(
+                                key: const Key('med_sheet_delete_alarm_btn'),
+                                style: TextButton.styleFrom(
+                                  foregroundColor: colorScheme.error,
+                                ),
+                                onPressed: () {
+                                  _stopSoundPreview(updateState: false);
+                                  widget.onDeleteRequested!();
+                                  Navigator.of(context).pop();
+                                },
+                                icon: const Icon(
+                                  Icons.delete_outline_rounded,
+                                  size: 19,
+                                ),
+                                label: Text(
+                                  l10n.medDeleteConfirmTitle,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                          ],
                         ),
                         const SizedBox(height: 16),
 

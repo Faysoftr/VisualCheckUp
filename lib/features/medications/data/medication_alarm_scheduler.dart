@@ -26,6 +26,10 @@ abstract class MedicationAlarmScheduler {
 
   Future<void> cancelReminder(String reminderId);
 
+  /// Immediately stops ringing audio and cancels any active ringing
+  /// notification for [reminderId] without deleting future scheduled days.
+  Future<void> silenceActiveAlarm(String reminderId);
+
   Future<void> scheduleSnooze(
     MedicationReminder reminder, {
     int minutes = 10,
@@ -69,6 +73,9 @@ class NoopMedicationAlarmScheduler implements MedicationAlarmScheduler {
 
   @override
   Future<void> cancelReminder(String reminderId) async {}
+
+  @override
+  Future<void> silenceActiveAlarm(String reminderId) async {}
 
   @override
   Future<void> scheduleSnooze(
@@ -196,6 +203,13 @@ class LocalMedicationAlarmScheduler implements MedicationAlarmScheduler {
         settings: settings,
         onDidReceiveNotificationResponse: (response) {
           final id = parseReminderIdFromPayload(response.payload);
+          if (response.actionId == 'silence_alarm') {
+            unawaited(PlatformMedicationAlarmAudioPlayer.instance.stop());
+            if (id != null) {
+              unawaited(silenceActiveAlarm(id));
+            }
+            return;
+          }
           if (id != null) {
             _onTapCallback?.call(id);
           }
@@ -325,6 +339,14 @@ class LocalMedicationAlarmScheduler implements MedicationAlarmScheduler {
       styleInformation: styleInfo,
       color: reminder.category.accentColor,
       ticker: title,
+      actions: const <AndroidNotificationAction>[
+        AndroidNotificationAction(
+          'silence_alarm',
+          'Sustur',
+          cancelNotification: true,
+          showsUserInterface: false,
+        ),
+      ],
     );
 
     final darwinDetails = DarwinNotificationDetails(
@@ -449,6 +471,20 @@ class LocalMedicationAlarmScheduler implements MedicationAlarmScheduler {
       for (int slot = 1; slot <= 9; slot++) {
         await _plugin.cancel(id: notificationIdFor(reminderId, slot));
       }
+    } catch (_) {
+      // Ignore on unsupported runtimes.
+    }
+  }
+
+  @override
+  Future<void> silenceActiveAlarm(String reminderId) async {
+    try {
+      await PlatformMedicationAlarmAudioPlayer.instance.stop();
+      await initialize();
+      // Cancel immediate preview (slot 8) and snooze (slot 9) notifications
+      // so any Android FLAG_INSISTENT ringing notification stops immediately.
+      await _plugin.cancel(id: notificationIdFor(reminderId, 8));
+      await _plugin.cancel(id: notificationIdFor(reminderId, 9));
     } catch (_) {
       // Ignore on unsupported runtimes.
     }

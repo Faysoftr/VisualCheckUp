@@ -19,6 +19,7 @@ class _SpyAlarmScheduler extends NoopMedicationAlarmScheduler {
   final List<String> scheduledIds = [];
   final List<String> cancelledIds = [];
   final List<String> snoozedIds = [];
+  final List<String> silencedIds = [];
 
   @override
   Future<void> scheduleReminder(
@@ -32,6 +33,11 @@ class _SpyAlarmScheduler extends NoopMedicationAlarmScheduler {
   @override
   Future<void> cancelReminder(String reminderId) async {
     cancelledIds.add(reminderId);
+  }
+
+  @override
+  Future<void> silenceActiveAlarm(String reminderId) async {
+    silencedIds.add(reminderId);
   }
 
   @override
@@ -720,6 +726,178 @@ void main() {
 
         final saved = (await repo.loadReminders()).single;
         expect(saved.alarmSound, MedicationAlarmSound.vitalBell);
+      },
+    );
+
+    testWidgets(
+      'silences ringing alarm immediately while keeping medicine instructions open',
+      (tester) async {
+        final repo = MedicationReminderRepository(profileId: 'silence_ring');
+        final spyScheduler = _SpyAlarmScheduler();
+        final spyAudio = _SpyAudioPlayer();
+
+        final reminder = MedicationReminder(
+          id: 'rem_ring_1',
+          title: 'Coraspin',
+          dosage: '100 mg',
+          category: MedicationCategory.bloodPressure,
+          hour: 9,
+          minute: 0,
+          weekdays: MedicationReminder.allWeekdays,
+          mealTiming: MealTiming.afterMeal,
+          alarmSound: MedicationAlarmSound.urgentAlarm,
+          createdAt: DateTime(2026, 4, 1),
+        );
+        await repo.saveReminder(reminder);
+
+        await tester.pumpWidget(
+          _wrapWithApp(
+            MedicationAlarmRingScreen(
+              reminder: reminder,
+              repository: repo,
+              scheduler: spyScheduler,
+              audioPlayer: spyAudio,
+            ),
+          ),
+        );
+        await tester.pump();
+
+        expect(spyAudio.played.last, (
+          sound: MedicationAlarmSound.urgentAlarm,
+          loop: true,
+        ));
+
+        final silenceBtn = find.byKey(const Key('alarm_ring_silence_button'));
+        expect(silenceBtn, findsOneWidget);
+        expect(find.text('Alarmı Sustur'), findsOneWidget);
+
+        await tester.ensureVisible(silenceBtn);
+        await tester.tap(silenceBtn);
+        await tester.pump();
+
+        expect(spyAudio.stopCount, greaterThanOrEqualTo(1));
+        expect(spyScheduler.silencedIds, contains('rem_ring_1'));
+        expect(find.text('Susturuldu'), findsOneWidget);
+        // Screen remains open so user can still read details & confirm dose
+        expect(find.byType(MedicationAlarmRingScreen), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'supports 1-tap mute and delete on Today tab and clears linked usage alarm',
+      (tester) async {
+        final repo = MedicationReminderRepository(profileId: 'today_actions');
+        final spyScheduler = _SpyAlarmScheduler();
+
+        final reminder = MedicationReminder(
+          id: 'rem_today_1',
+          title: 'D Vitamini',
+          dosage: '1000 IU',
+          category: MedicationCategory.vitamin,
+          hour: 8,
+          minute: 30,
+          weekdays: MedicationReminder.allWeekdays,
+          soundEnabled: true,
+          createdAt: DateTime(2026, 4, 1),
+        );
+        await repo.saveReminder(reminder);
+        await repo.saveMedicationUsage(
+          MedicationUsage(
+            id: 'usage_today_1',
+            name: 'D Vitamini',
+            condition: 'Takviye',
+            amountPerDose: 1,
+            unit: 'damla',
+            dosesPerDay: 1,
+            linkedAlarmId: 'rem_today_1',
+            createdAt: DateTime(2026, 4, 1),
+          ),
+        );
+
+        await tester.pumpWidget(
+          _wrapWithApp(
+            MedicationRemindersScreen(
+              repository: repo,
+              scheduler: spyScheduler,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // 1-tap mute on Today tab
+        final muteBtn = find.byKey(const Key('med_today_mute_rem_today_1'));
+        expect(muteBtn, findsOneWidget);
+        await tester.tap(muteBtn);
+        await tester.pumpAndSettle();
+
+        final afterMute = (await repo.loadReminders()).single;
+        expect(afterMute.soundEnabled, isFalse);
+        expect(spyScheduler.silencedIds, contains('rem_today_1'));
+
+        // 1-tap delete on Today tab
+        final deleteBtn = find.byKey(const Key('med_today_delete_rem_today_1'));
+        expect(deleteBtn, findsOneWidget);
+        await tester.tap(deleteBtn);
+        await tester.pumpAndSettle();
+
+        // Confirm deletion in AlertDialog
+        await tester.tap(find.widgetWithText(FilledButton, 'Alarmı Sil'));
+        await tester.pumpAndSettle();
+
+        expect(await repo.loadReminders(), isEmpty);
+        expect(spyScheduler.cancelledIds, contains('rem_today_1'));
+        final usage = (await repo.loadMedicationUsage()).single;
+        expect(usage.linkedAlarmId, isNull);
+      },
+    );
+
+    testWidgets(
+      'deletes existing alarm from Edit Alarm sheet header button',
+      (tester) async {
+        final repo = MedicationReminderRepository(profileId: 'sheet_delete');
+        final spyScheduler = _SpyAlarmScheduler();
+
+        final reminder = MedicationReminder(
+          id: 'rem_edit_del_1',
+          title: 'Magnezyum',
+          dosage: '200 mg',
+          category: MedicationCategory.vitamin,
+          hour: 21,
+          minute: 0,
+          weekdays: MedicationReminder.allWeekdays,
+          createdAt: DateTime(2026, 4, 1),
+        );
+        await repo.saveReminder(reminder);
+
+        await tester.pumpWidget(
+          _wrapWithApp(
+            MedicationRemindersScreen(
+              repository: repo,
+              scheduler: spyScheduler,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // Tap the Today card to open Edit Alarm sheet
+        await tester.tap(find.text('Magnezyum'));
+        await tester.pumpAndSettle();
+
+        final sheetDeleteBtn = find.byKey(
+          const Key('med_sheet_delete_alarm_btn'),
+        );
+        expect(sheetDeleteBtn, findsOneWidget);
+
+        await tester.tap(sheetDeleteBtn);
+        await tester.pumpAndSettle();
+
+        // Confirm deletion in AlertDialog
+        await tester.tap(find.widgetWithText(FilledButton, 'Alarmı Sil'));
+        await tester.pumpAndSettle();
+
+        expect(await repo.loadReminders(), isEmpty);
+        expect(spyScheduler.silencedIds, contains('rem_edit_del_1'));
+        expect(spyScheduler.cancelledIds, contains('rem_edit_del_1'));
       },
     );
   });

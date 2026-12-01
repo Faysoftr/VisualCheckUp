@@ -87,6 +87,7 @@ class _MedicationAlarmRingScreenState extends State<MedicationAlarmRingScreen>
   late final MedicationAlarmAudioPlayer _audioPlayer;
   Timer? _vibrateTimer;
   bool _busy = false;
+  bool _silenced = false;
 
   @override
   void initState() {
@@ -128,6 +129,15 @@ class _MedicationAlarmRingScreenState extends State<MedicationAlarmRingScreen>
     _vibrateTimer?.cancel();
     _vibrateTimer = null;
     unawaited(_audioPlayer.stop());
+    final scheduler = widget.scheduler ?? LocalMedicationAlarmScheduler.instance;
+    unawaited(scheduler.silenceActiveAlarm(widget.reminder.id));
+  }
+
+  void _handleSilence() {
+    if (_silenced) return;
+    _stopAlertLoop();
+    _pulseController.stop();
+    setState(() => _silenced = true);
   }
 
   @override
@@ -660,7 +670,58 @@ class _MedicationAlarmRingScreenState extends State<MedicationAlarmRingScreen>
                         children: [
                           Expanded(
                             child: SizedBox(
-                              height: 52,
+                              height: 50,
+                              child: OutlinedButton.icon(
+                                key: const Key('alarm_ring_silence_button'),
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: _silenced
+                                      ? Colors.white54
+                                      : Colors.cyanAccent.shade100,
+                                  backgroundColor: _silenced
+                                      ? Colors.white.withValues(alpha: 0.08)
+                                      : Colors.cyanAccent.withValues(
+                                          alpha: 0.14,
+                                        ),
+                                  side: BorderSide(
+                                    color: (_silenced
+                                            ? Colors.white38
+                                            : Colors.cyanAccent.shade100)
+                                        .withValues(alpha: 0.7),
+                                    width: 1.4,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(16),
+                                  ),
+                                  textStyle: const TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                                onPressed:
+                                    (_busy || _silenced) ? null : _handleSilence,
+                                icon: Icon(
+                                  _silenced
+                                      ? Icons.volume_off_rounded
+                                      : Icons.notifications_off_rounded,
+                                  size: 20,
+                                ),
+                                label: Text(
+                                  Localizations.localeOf(context).languageCode ==
+                                          'tr'
+                                      ? (_silenced
+                                          ? 'Susturuldu'
+                                          : 'Alarmı Sustur')
+                                      : (_silenced ? 'Silenced' : 'Silence'),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: SizedBox(
+                              height: 50,
                               child: OutlinedButton.icon(
                                 key: const Key('alarm_ring_snooze_button'),
                                 style: OutlinedButton.styleFrom(
@@ -668,46 +729,49 @@ class _MedicationAlarmRingScreenState extends State<MedicationAlarmRingScreen>
                                   side: BorderSide(
                                     color: Colors.amber.shade200
                                         .withValues(alpha: 0.7),
-                                    width: 1.5,
+                                    width: 1.4,
                                   ),
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(16),
                                   ),
                                   textStyle: const TextStyle(
-                                    fontSize: 15,
+                                    fontSize: 14,
                                     fontWeight: FontWeight.w700,
                                   ),
                                 ),
                                 onPressed: _busy ? null : _handleSnooze,
-                                icon: const Icon(Icons.snooze_rounded),
-                                label: Text(l10n.medActionSnooze),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          SizedBox(
-                            height: 52,
-                            child: TextButton(
-                              key: const Key('alarm_ring_skip_button'),
-                              style: TextButton.styleFrom(
-                                foregroundColor: Colors.white70,
-                                padding:
-                                    const EdgeInsets.symmetric(horizontal: 16),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(16),
-                                ),
-                              ),
-                              onPressed: _busy ? null : _handleSkip,
-                              child: Text(
-                                l10n.medActionSkip,
-                                style: const TextStyle(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w600,
+                                icon: const Icon(Icons.snooze_rounded, size: 20),
+                                label: Text(
+                                  l10n.medActionSnooze,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                 ),
                               ),
                             ),
                           ),
                         ],
+                      ),
+                      const SizedBox(height: 6),
+                      SizedBox(
+                        width: double.infinity,
+                        height: 40,
+                        child: TextButton(
+                          key: const Key('alarm_ring_skip_button'),
+                          style: TextButton.styleFrom(
+                            foregroundColor: Colors.white70,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                          onPressed: _busy ? null : _handleSkip,
+                          child: Text(
+                            l10n.medActionSkip,
+                            style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
                       ),
                     ],
                   ),
