@@ -14,12 +14,12 @@ import android.media.RingtoneManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodChannel
 
-class MainActivity : FlutterActivity() {
+class MainActivity : FlutterFragmentActivity() {
     companion object {
         private const val ALARM_AUDIO_CHANNEL = "com.faysoft.visualcheckup/alarm_audio"
         private const val HOME_WIDGET_CHANNEL = "com.faysoft.visualcheckup/home_widget"

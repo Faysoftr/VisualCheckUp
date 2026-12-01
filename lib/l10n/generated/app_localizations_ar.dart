@@ -3079,127 +3079,126 @@ class AppLocalizationsAr extends AppLocalizations {
   String get splashTagline => 'متابعة صحية مدعومة\nبالذكاء الاصطناعي';
 
   @override
-  String get medUsageTab => 'My Medicines';
+  String get medUsageTab => 'أدويتي';
 
   @override
-  String get medUsageAdd => 'Add Medicine';
+  String get medUsageAdd => 'إضافة دواء';
 
   @override
   String get medUsageEmpty =>
-      'Record medicines you use to track their purpose and daily/monthly amount.';
+      'سجّل الأدوية التي تستخدمها لمتابعة سبب الاستخدام والكمية اليومية والشهرية.';
 
   @override
-  String get medUsageName => 'Medicine name';
+  String get medUsageName => 'اسم الدواء';
 
   @override
-  String get medUsageCondition => 'Condition / reason for use';
+  String get medUsageCondition => 'الحالة / سبب الاستخدام';
 
   @override
-  String get medUsageDose => 'Amount per dose';
+  String get medUsageDose => 'الكمية لكل جرعة';
 
   @override
-  String get medUsageUnit => 'Unit (tablet, ml, etc.)';
+  String get medUsageUnit => 'الوحدة (قرص، مل، إلخ)';
 
   @override
-  String get medUsageDosesPerDay => 'Times per day';
+  String get medUsageDosesPerDay => 'عدد المرات يومياً';
 
   @override
-  String get medUsageEdit => 'Edit medicine';
+  String get medUsageEdit => 'تعديل الدواء';
 
   @override
-  String get medUsageDelete => 'Delete medicine';
+  String get medUsageDelete => 'حذف الدواء';
 
   @override
   String get medUsageDeleteConfirm =>
-      'Delete this medicine record? Any linked alarm will remain active.';
+      'هل تريد حذف سجل هذا الدواء؟ سيبقى أي منبه مرتبط نشطاً.';
 
   @override
-  String get medUsageDaily => 'Daily use';
+  String get medUsageDaily => 'الاستخدام اليومي';
 
   @override
-  String get medUsageMonthly => 'Estimated monthly use (30 days)';
+  String get medUsageMonthly => 'الاستخدام الشهري التقديري (30 يوماً)';
 
   @override
-  String get medUsageShareProfile => 'Show on my public community profile';
+  String get medUsageShareProfile => 'إظهار في ملفي العام بالمجتمع';
 
   @override
   String get medUsageShareWarning =>
-      'Anyone viewing your community profile can see the medicine name, condition and usage amounts.';
+      'يمكن لأي شخص يشاهد ملفك العام رؤية اسم الدواء وسبب الاستخدام والكميات.';
 
   @override
-  String get medUsageSave => 'Save medicine';
+  String get medUsageSave => 'حفظ الدواء';
 
   @override
-  String get medUsageAlarmLink => 'Link alarm';
+  String get medUsageAlarmLink => 'ربط منبه';
 
   @override
-  String get medUsageChooseAlarm => 'Choose an existing alarm';
+  String get medUsageChooseAlarm => 'اختيار منبه موجود';
 
   @override
-  String get medUsageNewAlarm => 'Set up an alarm';
+  String get medUsageNewAlarm => 'إعداد منبه لهذا الدواء';
 
   @override
-  String get medUsageNoAlarm => 'No linked alarm';
+  String get medUsageNoAlarm => 'لا يوجد منبه مرتبط';
 
   @override
   String get medUsageProfileDisclaimer =>
-      'Medicine details are shared only when this option is enabled.';
+      'تُشارك تفاصيل الأدوية فقط عند تفعيل هذا الخيار.';
 
   @override
   String get medUsageCalculationDisclaimer =>
-      'Monthly use is an estimate based on 30 days and your entered schedule; it is not medical or dosage advice.';
+      'الكمية الشهرية تقدير لـ 30 يوماً بناءً على جدولك المُدخل، وليست نصيحة طبية أو جرعة موصى بها.';
 
   @override
   String get medUsageProfileMissing =>
-      'Create your community profile before sharing medicine details.';
+      'أنشئ ملفك في المجتمع أولاً قبل مشاركة تفاصيل الأدوية.';
 
   @override
-  String get medUsageSaved => 'Medicine record saved';
+  String get medUsageSaved => 'تم حفظ سجل الدواء';
 
   @override
-  String get medUsageAlarmSaved => 'Daily alarm created and linked';
+  String get medUsageAlarmSaved => 'تم إنشاء المنبه اليومي وربطه';
 
   @override
-  String get medUsageInvalidInput => 'Enter a medicine name and valid amount.';
+  String get medUsageInvalidInput => 'أدخل اسم الدواء وكمية صالحة.';
 
   @override
-  String get medUsageActive => 'In use';
+  String get medUsageActive => 'قيد الاستخدام';
 
   @override
-  String get medLeafletFind => 'Find and explain leaflet (Pro)';
+  String get medLeafletFind => 'البحث عن النشرة وشرحها (Pro)';
 
   @override
-  String get medLeafletReviewTitle => 'Medication leaflet summary';
+  String get medLeafletReviewTitle => 'ملخص نشرة الدواء';
 
   @override
-  String get medLeafletProRequired =>
-      'This feature requires an active Pro subscription.';
+  String get medLeafletProRequired => 'تتطلب هذه الميزة اشتراك Pro نشطاً.';
 
   @override
   String get medLeafletNoResults =>
-      'No matching DailyMed leaflet was found for this name.';
+      'لم يتم العثور على نشرة DailyMed مطابقة لهذا الاسم.';
 
   @override
-  String get medLeafletSelect => 'Choose the matching medicine and formulation';
+  String get medLeafletSelect => 'اختر الدواء والشكل الصيدلاني المطابق';
 
   @override
-  String get medLeafletPublished => 'Label date';
+  String get medLeafletPublished => 'تاريخ النشرة';
 
   @override
-  String get medLeafletSource => 'View official DailyMed label';
+  String get medLeafletSource => 'عرض نشرة DailyMed الرسمية';
 
   @override
   String get medLeafletDisclaimer =>
-      'This AI summary is informational, not medical advice. DailyMed is a US label source and may differ from the leaflet supplied with your medicine. The medicine name is sent to DailyMed for search and label text is processed by an AI service for the summary. Ask a pharmacist or clinician before changing treatment.';
+      'هذا الملخص بالذكاء الاصطناعي لأغراض إعلامية فقط وليس استشارة طبية. DailyMed مصدر أمريكي وقد يختلف عن النشرة المرفقة مع دوائك. يُرسل اسم الدواء إلى DailyMed للبحث وتُعالج النشرة بالذكاء الاصطناعي للتلخيص. استشر الصيدلي أو الطبيب قبل تغيير العلاج.';
 
   @override
   String get medLeafletFailed =>
-      'Could not retrieve or explain the leaflet. Check your connection and try again.';
+      'تعذر جلب النشرة أو شرحها. تحقق من اتصالك وحاول مجدداً.';
 
   @override
-  String get medLeafletOpenFailed => 'Could not open the official source.';
+  String get medLeafletOpenFailed => 'تعذر فتح المصدر الرسمي.';
 
   @override
   String get offlineInternetWarning =>
-      'No internet connection. Sign-in, AI, and online features need internet; this notice will clear when you reconnect.';
+      'لا يوجد اتصال بالإنترنت. تسجيل الدخول والذكاء الاصطناعي والميزات عبر الإنترنت تتطلب اتصالاً؛ سيزول هذا التنبيه عند عودة الاتصال.';
 }

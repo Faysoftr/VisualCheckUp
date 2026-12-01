@@ -224,6 +224,72 @@ void main() {
     });
 
     test(
+      'keeps centered pupil intact in portrait eye photo even with bright under-eye cheek',
+      () {
+        final photo = img.Image(width: 240, height: 360);
+        for (var y = 0; y < 360; y++) {
+          for (var x = 0; x < 240; x++) {
+            // Bright under-eye / cheek region below the eye
+            if (y >= 212) {
+              photo.setPixelRgb(x, y, 236, 226, 218);
+            } else {
+              photo.setPixelRgb(x, y, 186, 140, 112);
+            }
+            // Eye sclera centered at (120, 180)
+            final dx = (x - 120) / 68;
+            final dy = (y - 180) / 26;
+            if (dx * dx + dy * dy <= 1) {
+              photo.setPixelRgb(x, y, 240, 236, 228);
+            }
+            // Dark pupil/iris centered at (120, 180)
+            final idx = x - 120;
+            final idy = y - 180;
+            if (idx * idx + idy * idy <= 15 * 15) {
+              photo.setPixelRgb(x, y, 36, 42, 48);
+            }
+          }
+        }
+
+        final res = OrganIsolatorService.isolate(
+          imageBytes: Uint8List.fromList(img.encodePng(photo)),
+          category: CheckCategory.eye,
+        );
+        final outImg = img.decodeImage(res.isolatedImageBytes)!;
+
+        // Pupil must stay near the vertical center of the isolated crop
+        final center = outImg.getPixel(outImg.width ~/ 2, outImg.height ~/ 2);
+        expect(center.r, lessThan(80));
+        expect(center.g, lessThan(85));
+
+        // Upper sclera (above pupil, still inside eye) must not be cut off
+        final upperEye = outImg.getPixel(
+          (outImg.width * 0.30).round(),
+          (outImg.height * 0.45).round(),
+        );
+        expect(upperEye.r, greaterThan(180));
+      },
+    );
+
+    test(
+      'preserves circular 1:1 crop aspect ratio on portrait skin photos',
+      () {
+        final photo = img.Image(width: 240, height: 360);
+        for (var y = 0; y < 360; y++) {
+          for (var x = 0; x < 240; x++) {
+            photo.setPixelRgb(x, y, 215, 175, 150);
+          }
+        }
+        final res = OrganIsolatorService.isolate(
+          imageBytes: Uint8List.fromList(img.encodePng(photo)),
+          category: CheckCategory.skinCondition,
+        );
+        final outImg = img.decodeImage(res.isolatedImageBytes)!;
+        final ratio = outImg.width / outImg.height;
+        expect(ratio, closeTo(1.0, 0.08));
+      },
+    );
+
+    test(
       'Isolates nail, eye, skin lesion, urine, and stool with macro zoom & dark surround',
       () {
         final handBytes = _buildHandWithNailPhoto();

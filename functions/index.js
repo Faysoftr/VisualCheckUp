@@ -394,9 +394,18 @@ exports.reviewMedicationLeaflet = functions
     const expiryDate = expiry && typeof expiry.toDate === 'function'
       ? expiry.toDate()
       : new Date(expiry || 0);
+    const tokenEmail = String(
+      (context.auth.token && context.auth.token.email) || '',
+    )
+      .trim()
+      .toLowerCase();
+    const isAdminUser =
+      Boolean(context.auth.token && context.auth.token.admin === true) ||
+      tokenEmail === 'f.s.yuksek@gmail.com';
     const isPro =
-      ['proMonthly', 'proYearly'].includes(subscriptionData.tier) &&
-      (!Number.isNaN(expiryDate.getTime()) && expiryDate >= new Date());
+      isAdminUser ||
+      (['proMonthly', 'proYearly'].includes(subscriptionData.tier) &&
+        (!Number.isNaN(expiryDate.getTime()) && expiryDate >= new Date()));
     if (!isPro) {
       throw new functions.https.HttpsError(
         'permission-denied',

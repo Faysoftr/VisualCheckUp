@@ -651,14 +651,26 @@ class _SettingsScreenState extends State<SettingsScreen>
                           segments: [
                             ButtonSegment<ThemeMode>(
                               value: ThemeMode.system,
+                              icon: const Icon(
+                                Icons.brightness_auto_rounded,
+                                size: 17,
+                              ),
                               label: Text(l10n.themeSystem),
                             ),
                             ButtonSegment<ThemeMode>(
                               value: ThemeMode.light,
+                              icon: const Icon(
+                                Icons.light_mode_rounded,
+                                size: 17,
+                              ),
                               label: Text(l10n.themeLight),
                             ),
                             ButtonSegment<ThemeMode>(
                               value: ThemeMode.dark,
+                              icon: const Icon(
+                                Icons.dark_mode_rounded,
+                                size: 17,
+                              ),
                               label: Text(l10n.themeDark),
                             ),
                           ],

@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart' as fb;
 import 'package:firebase_core/firebase_core.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:visualcheckup/features/admin/domain/admin_models.dart';
 import 'package:visualcheckup/features/diet/domain/diet_models.dart';
 import 'package:visualcheckup/features/labs_vitals/domain/lab_models.dart';
 import 'package:visualcheckup/features/subscription/domain/subscription_models.dart';
@@ -44,7 +45,45 @@ class SubscriptionRepository {
     return '${_subKeyPrefix}local_default';
   }
 
-  Future<UserSubscriptionState> loadSubscription({String? uid}) async {
+  UserSubscriptionState _adminProState() {
+    return UserSubscriptionState(
+      tier: SubscriptionTier.proYearly,
+      activatedAt: _clock(),
+      storeSource: 'admin',
+    );
+  }
+
+  Future<bool> _isAdminAccount({String? uid, String? email}) async {
+    if (AdminUtils.isAdmin(email: email, uid: uid)) {
+      return true;
+    }
+    if (!useFirebase) return false;
+    try {
+      if (Firebase.apps.isEmpty) return false;
+      final currentUser = fb.FirebaseAuth.instance.currentUser;
+      if (currentUser == null) return false;
+      final isSameUser =
+          uid == null || uid.trim().isEmpty || uid == currentUser.uid;
+      if (!isSameUser) return false;
+      if (AdminUtils.isAdmin(email: currentUser.email, uid: currentUser.uid)) {
+        return true;
+      }
+      final tokenResult = await currentUser.getIdTokenResult();
+      if (tokenResult.claims?['admin'] == true) {
+        return true;
+      }
+    } catch (_) {}
+    return false;
+  }
+
+  Future<UserSubscriptionState> loadSubscription({
+    String? uid,
+    String? email,
+  }) async {
+    if (await _isAdminAccount(uid: uid, email: email)) {
+      return _adminProState();
+    }
+
     final prefs = await SharedPreferences.getInstance();
     final key = _resolveKey(uid);
     UserSubscriptionState state = const UserSubscriptionState();
@@ -123,8 +162,9 @@ class SubscriptionRepository {
   int remainingFreeLabReports({
     required List<LabReportRecord> existingReports,
     required UserSubscriptionState subscription,
+    bool isAdmin = false,
   }) {
-    if (subscription.isProAt(_clock())) return -1;
+    if (isAdmin || subscription.isProAt(_clock())) return -1;
     final used = countReportsInCurrentMonth(existingReports);
     final rem = UserSubscriptionState.freeMonthlyLabReportLimit - used;
     return rem < 0 ? 0 : rem;
@@ -133,8 +173,9 @@ class SubscriptionRepository {
   bool canAddLabReport({
     required List<LabReportRecord> existingReports,
     required UserSubscriptionState subscription,
+    bool isAdmin = false,
   }) {
-    if (subscription.isProAt(_clock())) return true;
+    if (isAdmin || subscription.isProAt(_clock())) return true;
     return countReportsInCurrentMonth(existingReports) <
         UserSubscriptionState.freeMonthlyLabReportLimit;
   }

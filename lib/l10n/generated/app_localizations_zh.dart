@@ -3015,127 +3015,118 @@ class AppLocalizationsZh extends AppLocalizations {
   String get splashTagline => 'AI 智能驱动\n全方位健康追踪';
 
   @override
-  String get medUsageTab => 'My Medicines';
+  String get medUsageTab => '我的用药';
 
   @override
-  String get medUsageAdd => 'Add Medicine';
+  String get medUsageAdd => '添加药物';
 
   @override
-  String get medUsageEmpty =>
-      'Record medicines you use to track their purpose and daily/monthly amount.';
+  String get medUsageEmpty => '记录您正在服用的药物，以跟踪用途以及每日/每月用量。';
 
   @override
-  String get medUsageName => 'Medicine name';
+  String get medUsageName => '药物名称';
 
   @override
-  String get medUsageCondition => 'Condition / reason for use';
+  String get medUsageCondition => '病症 / 用药原因';
 
   @override
-  String get medUsageDose => 'Amount per dose';
+  String get medUsageDose => '单次剂量';
 
   @override
-  String get medUsageUnit => 'Unit (tablet, ml, etc.)';
+  String get medUsageUnit => '单位（片、ml 等）';
 
   @override
-  String get medUsageDosesPerDay => 'Times per day';
+  String get medUsageDosesPerDay => '每日次数';
 
   @override
-  String get medUsageEdit => 'Edit medicine';
+  String get medUsageEdit => '编辑药物';
 
   @override
-  String get medUsageDelete => 'Delete medicine';
+  String get medUsageDelete => '删除药物';
 
   @override
-  String get medUsageDeleteConfirm =>
-      'Delete this medicine record? Any linked alarm will remain active.';
+  String get medUsageDeleteConfirm => '确定删除此用药记录吗？关联的提醒闹钟将保持开启。';
 
   @override
-  String get medUsageDaily => 'Daily use';
+  String get medUsageDaily => '每日用量';
 
   @override
-  String get medUsageMonthly => 'Estimated monthly use (30 days)';
+  String get medUsageMonthly => '预计每月用量（30 天）';
 
   @override
-  String get medUsageShareProfile => 'Show on my public community profile';
+  String get medUsageShareProfile => '在我的公开社区资料中显示';
 
   @override
-  String get medUsageShareWarning =>
-      'Anyone viewing your community profile can see the medicine name, condition and usage amounts.';
+  String get medUsageShareWarning => '任何查看您社区资料的人都可以看到药物名称、用途和用量。';
 
   @override
-  String get medUsageSave => 'Save medicine';
+  String get medUsageSave => '保存药物';
 
   @override
-  String get medUsageAlarmLink => 'Link alarm';
+  String get medUsageAlarmLink => '关联提醒';
 
   @override
-  String get medUsageChooseAlarm => 'Choose an existing alarm';
+  String get medUsageChooseAlarm => '选择已有提醒';
 
   @override
-  String get medUsageNewAlarm => 'Set up an alarm';
+  String get medUsageNewAlarm => '为此药物设置提醒';
 
   @override
-  String get medUsageNoAlarm => 'No linked alarm';
+  String get medUsageNoAlarm => '未关联提醒';
 
   @override
-  String get medUsageProfileDisclaimer =>
-      'Medicine details are shared only when this option is enabled.';
+  String get medUsageProfileDisclaimer => '仅在开启此选项时才会公开分享药物信息。';
 
   @override
   String get medUsageCalculationDisclaimer =>
-      'Monthly use is an estimate based on 30 days and your entered schedule; it is not medical or dosage advice.';
+      '每月用量是根据您输入的计划按 30 天估算的结果，不构成医疗或剂量建议。';
 
   @override
-  String get medUsageProfileMissing =>
-      'Create your community profile before sharing medicine details.';
+  String get medUsageProfileMissing => '分享药物信息前，请先创建您的社区资料。';
 
   @override
-  String get medUsageSaved => 'Medicine record saved';
+  String get medUsageSaved => '用药记录已保存';
 
   @override
-  String get medUsageAlarmSaved => 'Daily alarm created and linked';
+  String get medUsageAlarmSaved => '每日提醒已创建并关联';
 
   @override
-  String get medUsageInvalidInput => 'Enter a medicine name and valid amount.';
+  String get medUsageInvalidInput => '请输入药物名称和有效剂量。';
 
   @override
-  String get medUsageActive => 'In use';
+  String get medUsageActive => '服用中';
 
   @override
-  String get medLeafletFind => 'Find and explain leaflet (Pro)';
+  String get medLeafletFind => '查找并解读说明书（Pro）';
 
   @override
-  String get medLeafletReviewTitle => 'Medication leaflet summary';
+  String get medLeafletReviewTitle => '药品说明书摘要';
 
   @override
-  String get medLeafletProRequired =>
-      'This feature requires an active Pro subscription.';
+  String get medLeafletProRequired => '此功能需要有效的 Pro 订阅。';
 
   @override
-  String get medLeafletNoResults =>
-      'No matching DailyMed leaflet was found for this name.';
+  String get medLeafletNoResults => '未找到与此名称匹配的 DailyMed 说明书。';
 
   @override
-  String get medLeafletSelect => 'Choose the matching medicine and formulation';
+  String get medLeafletSelect => '选择匹配的药品及剂型';
 
   @override
-  String get medLeafletPublished => 'Label date';
+  String get medLeafletPublished => '标签日期';
 
   @override
-  String get medLeafletSource => 'View official DailyMed label';
+  String get medLeafletSource => '查看官方 DailyMed 标签';
 
   @override
   String get medLeafletDisclaimer =>
-      'This AI summary is informational, not medical advice. DailyMed is a US label source and may differ from the leaflet supplied with your medicine. The medicine name is sent to DailyMed for search and label text is processed by an AI service for the summary. Ask a pharmacist or clinician before changing treatment.';
+      '此 AI 摘要仅供参考，不构成医疗建议。DailyMed 为美国药品标签来源，可能与您所用药品的随盒说明书有所不同。药品名称将发送至 DailyMed 进行搜索，标签文本将由 AI 服务生成摘要。更改治疗方案前请咨询药师或医生。';
 
   @override
-  String get medLeafletFailed =>
-      'Could not retrieve or explain the leaflet. Check your connection and try again.';
+  String get medLeafletFailed => '无法获取或解读说明书。请检查网络连接后重试。';
 
   @override
-  String get medLeafletOpenFailed => 'Could not open the official source.';
+  String get medLeafletOpenFailed => '无法打开官方来源。';
 
   @override
-  String get offlineInternetWarning =>
-      'No internet connection. Sign-in, AI, and online features need internet; this notice will clear when you reconnect.';
+  String get offlineInternetWarning => '无网络连接。登录、AI 和在线功能需要联网；重新连接后此提示将自动消失。';
 }

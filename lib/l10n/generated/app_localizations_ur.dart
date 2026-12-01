@@ -3086,127 +3086,127 @@ class AppLocalizationsUr extends AppLocalizations {
   String get splashTagline => 'مصنوعی ذہانت سے چلنے والی\nصحت کی نگرانی';
 
   @override
-  String get medUsageTab => 'My Medicines';
+  String get medUsageTab => 'میری ادویات';
 
   @override
-  String get medUsageAdd => 'Add Medicine';
+  String get medUsageAdd => 'دوا شامل کریں';
 
   @override
   String get medUsageEmpty =>
-      'Record medicines you use to track their purpose and daily/monthly amount.';
+      'اپنی ادویات کا مقصد اور روزانہ/ماہانہ مقدار ٹریک کرنے کے لیے انہیں درج کریں۔';
 
   @override
-  String get medUsageName => 'Medicine name';
+  String get medUsageName => 'دوا کا نام';
 
   @override
-  String get medUsageCondition => 'Condition / reason for use';
+  String get medUsageCondition => 'بیماری / استعمال کی وجہ';
 
   @override
-  String get medUsageDose => 'Amount per dose';
+  String get medUsageDose => 'فی خوراک مقدار';
 
   @override
-  String get medUsageUnit => 'Unit (tablet, ml, etc.)';
+  String get medUsageUnit => 'یونٹ (گولی، ml وغیرہ)';
 
   @override
-  String get medUsageDosesPerDay => 'Times per day';
+  String get medUsageDosesPerDay => 'دن میں کتنی بار';
 
   @override
-  String get medUsageEdit => 'Edit medicine';
+  String get medUsageEdit => 'دوا میں ترمیم کریں';
 
   @override
-  String get medUsageDelete => 'Delete medicine';
+  String get medUsageDelete => 'دوا حذف کریں';
 
   @override
   String get medUsageDeleteConfirm =>
-      'Delete this medicine record? Any linked alarm will remain active.';
+      'کیا یہ دوا کا ریکارڈ حذف کریں؟ منسلک الارم فعال رہے گا۔';
 
   @override
-  String get medUsageDaily => 'Daily use';
+  String get medUsageDaily => 'روزانہ استعمال';
 
   @override
-  String get medUsageMonthly => 'Estimated monthly use (30 days)';
+  String get medUsageMonthly => 'تخمینی ماہانہ استعمال (30 دن)';
 
   @override
-  String get medUsageShareProfile => 'Show on my public community profile';
+  String get medUsageShareProfile => 'میری عوامی کمیونٹی پروفائل پر دکھائیں';
 
   @override
   String get medUsageShareWarning =>
-      'Anyone viewing your community profile can see the medicine name, condition and usage amounts.';
+      'آپ کی پروفائل دیکھنے والا کوئی بھی شخص دوا کا نام، وجہ اور مقدار دیکھ سکتا ہے۔';
 
   @override
-  String get medUsageSave => 'Save medicine';
+  String get medUsageSave => 'دوا محفوظ کریں';
 
   @override
-  String get medUsageAlarmLink => 'Link alarm';
+  String get medUsageAlarmLink => 'الارم منسلک کریں';
 
   @override
-  String get medUsageChooseAlarm => 'Choose an existing alarm';
+  String get medUsageChooseAlarm => 'موجودہ الارم منتخب کریں';
 
   @override
-  String get medUsageNewAlarm => 'Set up an alarm';
+  String get medUsageNewAlarm => 'نیا الارم سیٹ کریں';
 
   @override
-  String get medUsageNoAlarm => 'No linked alarm';
+  String get medUsageNoAlarm => 'کوئی الارم منسلک نہیں';
 
   @override
   String get medUsageProfileDisclaimer =>
-      'Medicine details are shared only when this option is enabled.';
+      'دوا کی تفصیلات صرف اس آپشن کے آن ہونے پر شیئر کی جاتی ہیں۔';
 
   @override
   String get medUsageCalculationDisclaimer =>
-      'Monthly use is an estimate based on 30 days and your entered schedule; it is not medical or dosage advice.';
+      'ماہانہ مقدار آپ کے درج کردہ شیڈول کے مطابق 30 دنوں کا تخمینہ ہے؛ یہ طبی یا خوراک کا مشورہ نہیں ہے۔';
 
   @override
   String get medUsageProfileMissing =>
-      'Create your community profile before sharing medicine details.';
+      'دوا کی تفصیلات شیئر کرنے سے پہلے اپنی کمیونٹی پروفائل بنائیں۔';
 
   @override
-  String get medUsageSaved => 'Medicine record saved';
+  String get medUsageSaved => 'دوا کا ریکارڈ محفوظ ہو گیا';
 
   @override
-  String get medUsageAlarmSaved => 'Daily alarm created and linked';
+  String get medUsageAlarmSaved => 'روزانہ الارم بنا کر منسلک کر دیا گیا';
 
   @override
-  String get medUsageInvalidInput => 'Enter a medicine name and valid amount.';
+  String get medUsageInvalidInput => 'دوا کا نام اور درست مقدار درج کریں۔';
 
   @override
-  String get medUsageActive => 'In use';
+  String get medUsageActive => 'زیرِ استعمال';
 
   @override
-  String get medLeafletFind => 'Find and explain leaflet (Pro)';
+  String get medLeafletFind => 'پرچہ تلاش کریں اور سمجھائیں (Pro)';
 
   @override
-  String get medLeafletReviewTitle => 'Medication leaflet summary';
+  String get medLeafletReviewTitle => 'دوا کے پرچے کا خلاصہ';
 
   @override
   String get medLeafletProRequired =>
-      'This feature requires an active Pro subscription.';
+      'اس فیچر کے لیے فعال Pro سبسکرپشن ضروری ہے۔';
 
   @override
   String get medLeafletNoResults =>
-      'No matching DailyMed leaflet was found for this name.';
+      'اس نام کے لیے کوئی DailyMed پرچہ نہیں ملا۔';
 
   @override
-  String get medLeafletSelect => 'Choose the matching medicine and formulation';
+  String get medLeafletSelect => 'متعلقہ دوا اور فارمولیشن منتخب کریں';
 
   @override
-  String get medLeafletPublished => 'Label date';
+  String get medLeafletPublished => 'لیبل کی تاریخ';
 
   @override
-  String get medLeafletSource => 'View official DailyMed label';
+  String get medLeafletSource => 'آفیشل DailyMed لیبل دیکھیں';
 
   @override
   String get medLeafletDisclaimer =>
-      'This AI summary is informational, not medical advice. DailyMed is a US label source and may differ from the leaflet supplied with your medicine. The medicine name is sent to DailyMed for search and label text is processed by an AI service for the summary. Ask a pharmacist or clinician before changing treatment.';
+      'یہ AI خلاصہ صرف معلومات کے لیے ہے، طبی مشورہ نہیں۔ DailyMed ایک امریکی ذریعہ ہے اور آپ کی دوا کے پرچے سے مختلف ہو سکتا ہے۔ تلاش کے لیے دوا کا نام DailyMed کو اور خلاصے کے لیے متن AI سروس کو بھیجا جاتا ہے۔ علاج تبدیل کرنے سے پہلے ڈاکٹر یا فارماسسٹ سے مشورہ کریں۔';
 
   @override
   String get medLeafletFailed =>
-      'Could not retrieve or explain the leaflet. Check your connection and try again.';
+      'پرچہ حاصل یا بیان نہیں کیا جا سکا۔ اپنا کنکشن چیک کریں اور دوبارہ کوشش کریں۔';
 
   @override
-  String get medLeafletOpenFailed => 'Could not open the official source.';
+  String get medLeafletOpenFailed => 'آفیشل ذریعہ نہیں کھل سکا۔';
 
   @override
   String get offlineInternetWarning =>
-      'No internet connection. Sign-in, AI, and online features need internet; this notice will clear when you reconnect.';
+      'انٹرنیٹ کنکشن نہیں ہے۔ سائن ان، AI اور آن لائن فیچرز کے لیے انٹرنیٹ ضروری ہے؛ دوبارہ جڑنے پر یہ انتباہ ختم ہو جائے گا۔';
 }

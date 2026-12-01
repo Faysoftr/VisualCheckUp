@@ -3099,127 +3099,129 @@ class AppLocalizationsRu extends AppLocalizations {
   String get splashTagline => 'Мониторинг здоровья\nна базе ИИ';
 
   @override
-  String get medUsageTab => 'My Medicines';
+  String get medUsageTab => 'Мои лекарства';
 
   @override
-  String get medUsageAdd => 'Add Medicine';
+  String get medUsageAdd => 'Добавить лекарство';
 
   @override
   String get medUsageEmpty =>
-      'Record medicines you use to track their purpose and daily/monthly amount.';
+      'Записывайте принимаемые лекарства, чтобы отслеживать их назначение и суточный/месячный расход.';
 
   @override
-  String get medUsageName => 'Medicine name';
+  String get medUsageName => 'Название лекарства';
 
   @override
-  String get medUsageCondition => 'Condition / reason for use';
+  String get medUsageCondition => 'Заболевание / причина приёма';
 
   @override
-  String get medUsageDose => 'Amount per dose';
+  String get medUsageDose => 'Количество за один приём';
 
   @override
-  String get medUsageUnit => 'Unit (tablet, ml, etc.)';
+  String get medUsageUnit => 'Единица (таблетка, мл и т.д.)';
 
   @override
-  String get medUsageDosesPerDay => 'Times per day';
+  String get medUsageDosesPerDay => 'Раз в день';
 
   @override
-  String get medUsageEdit => 'Edit medicine';
+  String get medUsageEdit => 'Редактировать лекарство';
 
   @override
-  String get medUsageDelete => 'Delete medicine';
+  String get medUsageDelete => 'Удалить лекарство';
 
   @override
   String get medUsageDeleteConfirm =>
-      'Delete this medicine record? Any linked alarm will remain active.';
+      'Удалить эту запись о лекарстве? Связанный будильник останется активным.';
 
   @override
-  String get medUsageDaily => 'Daily use';
+  String get medUsageDaily => 'Суточный приём';
 
   @override
-  String get medUsageMonthly => 'Estimated monthly use (30 days)';
+  String get medUsageMonthly => 'Примерный месячный расход (30 дней)';
 
   @override
-  String get medUsageShareProfile => 'Show on my public community profile';
+  String get medUsageShareProfile =>
+      'Показывать в моём публичном профиле сообщества';
 
   @override
   String get medUsageShareWarning =>
-      'Anyone viewing your community profile can see the medicine name, condition and usage amounts.';
+      'Любой пользователь, просматривающий ваш профиль, сможет увидеть название лекарства, причину приёма и дозировки.';
 
   @override
-  String get medUsageSave => 'Save medicine';
+  String get medUsageSave => 'Сохранить лекарство';
 
   @override
-  String get medUsageAlarmLink => 'Link alarm';
+  String get medUsageAlarmLink => 'Привязать напоминание';
 
   @override
-  String get medUsageChooseAlarm => 'Choose an existing alarm';
+  String get medUsageChooseAlarm => 'Выбрать существующее напоминание';
 
   @override
-  String get medUsageNewAlarm => 'Set up an alarm';
+  String get medUsageNewAlarm => 'Создать напоминание';
 
   @override
-  String get medUsageNoAlarm => 'No linked alarm';
+  String get medUsageNoAlarm => 'Нет привязанного напоминания';
 
   @override
   String get medUsageProfileDisclaimer =>
-      'Medicine details are shared only when this option is enabled.';
+      'Сведения о лекарствах публикуются только при включённой этой опции.';
 
   @override
   String get medUsageCalculationDisclaimer =>
-      'Monthly use is an estimate based on 30 days and your entered schedule; it is not medical or dosage advice.';
+      'Месячный расход рассчитывается ориентировочно на 30 дней по вашему графику и не является медицинской рекомендацией.';
 
   @override
   String get medUsageProfileMissing =>
-      'Create your community profile before sharing medicine details.';
+      'Сначала создайте профиль сообщества, чтобы делиться списком лекарств.';
 
   @override
-  String get medUsageSaved => 'Medicine record saved';
+  String get medUsageSaved => 'Запись о лекарстве сохранена';
 
   @override
-  String get medUsageAlarmSaved => 'Daily alarm created and linked';
+  String get medUsageAlarmSaved => 'Ежедневное напоминание создано и привязано';
 
   @override
-  String get medUsageInvalidInput => 'Enter a medicine name and valid amount.';
+  String get medUsageInvalidInput =>
+      'Введите название лекарства и корректное количество.';
 
   @override
-  String get medUsageActive => 'In use';
+  String get medUsageActive => 'Принимается';
 
   @override
-  String get medLeafletFind => 'Find and explain leaflet (Pro)';
+  String get medLeafletFind => 'Найти и объяснить инструкцию (Pro)';
 
   @override
-  String get medLeafletReviewTitle => 'Medication leaflet summary';
+  String get medLeafletReviewTitle => 'Краткий обзор инструкции';
 
   @override
   String get medLeafletProRequired =>
-      'This feature requires an active Pro subscription.';
+      'Для этой функции требуется активная подписка Pro.';
 
   @override
   String get medLeafletNoResults =>
-      'No matching DailyMed leaflet was found for this name.';
+      'Подходящая инструкция DailyMed для этого названия не найдена.';
 
   @override
-  String get medLeafletSelect => 'Choose the matching medicine and formulation';
+  String get medLeafletSelect => 'Выберите подходящий препарат и форму выпуска';
 
   @override
-  String get medLeafletPublished => 'Label date';
+  String get medLeafletPublished => 'Дата инструкции';
 
   @override
-  String get medLeafletSource => 'View official DailyMed label';
+  String get medLeafletSource => 'Открыть официальную страницу DailyMed';
 
   @override
   String get medLeafletDisclaimer =>
-      'This AI summary is informational, not medical advice. DailyMed is a US label source and may differ from the leaflet supplied with your medicine. The medicine name is sent to DailyMed for search and label text is processed by an AI service for the summary. Ask a pharmacist or clinician before changing treatment.';
+      'Это ИИ-резюме носит справочный характер и не является медицинской консультацией. DailyMed — источник из США и может отличаться от инструкции вашего препарата. Название отправляется в DailyMed для поиска, а текст обрабатывается ИИ для краткого обзора. Проконсультируйтесь с врачом или фармацевтом перед изменением лечения.';
 
   @override
   String get medLeafletFailed =>
-      'Could not retrieve or explain the leaflet. Check your connection and try again.';
+      'Не удалось получить или объяснить инструкцию. Проверьте соединение и повторите попытку.';
 
   @override
-  String get medLeafletOpenFailed => 'Could not open the official source.';
+  String get medLeafletOpenFailed => 'Не удалось открыть официальный источник.';
 
   @override
   String get offlineInternetWarning =>
-      'No internet connection. Sign-in, AI, and online features need internet; this notice will clear when you reconnect.';
+      'Нет подключения к интернету. Вход, ИИ и онлайн-функции требуют интернет; уведомление исчезнет после восстановления связи.';
 }

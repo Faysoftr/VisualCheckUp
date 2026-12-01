@@ -3117,127 +3117,128 @@ class AppLocalizationsSv extends AppLocalizations {
   String get splashTagline => 'AI-Driven\nHälsoövervakning';
 
   @override
-  String get medUsageTab => 'My Medicines';
+  String get medUsageTab => 'Mina läkemedel';
 
   @override
-  String get medUsageAdd => 'Add Medicine';
+  String get medUsageAdd => 'Lägg till läkemedel';
 
   @override
   String get medUsageEmpty =>
-      'Record medicines you use to track their purpose and daily/monthly amount.';
+      'Registrera läkemedel du använder för att följa syfte samt daglig och månatlig mängd.';
 
   @override
-  String get medUsageName => 'Medicine name';
+  String get medUsageName => 'Läkemedelsnamn';
 
   @override
-  String get medUsageCondition => 'Condition / reason for use';
+  String get medUsageCondition => 'Tillstånd / orsak till användning';
 
   @override
-  String get medUsageDose => 'Amount per dose';
+  String get medUsageDose => 'Mängd per dos';
 
   @override
-  String get medUsageUnit => 'Unit (tablet, ml, etc.)';
+  String get medUsageUnit => 'Enhet (tablett, ml osv.)';
 
   @override
-  String get medUsageDosesPerDay => 'Times per day';
+  String get medUsageDosesPerDay => 'Gånger per dag';
 
   @override
-  String get medUsageEdit => 'Edit medicine';
+  String get medUsageEdit => 'Redigera läkemedel';
 
   @override
-  String get medUsageDelete => 'Delete medicine';
+  String get medUsageDelete => 'Ta bort läkemedel';
 
   @override
   String get medUsageDeleteConfirm =>
-      'Delete this medicine record? Any linked alarm will remain active.';
+      'Ta bort denna läkemedelspost? Eventuellt kopplat alarm förblir aktivt.';
 
   @override
-  String get medUsageDaily => 'Daily use';
+  String get medUsageDaily => 'Daglig användning';
 
   @override
-  String get medUsageMonthly => 'Estimated monthly use (30 days)';
+  String get medUsageMonthly => 'Uppskattad månadsanvändning (30 dagar)';
 
   @override
-  String get medUsageShareProfile => 'Show on my public community profile';
+  String get medUsageShareProfile => 'Visa på min offentliga communityprofil';
 
   @override
   String get medUsageShareWarning =>
-      'Anyone viewing your community profile can see the medicine name, condition and usage amounts.';
+      'Alla som visar din profil kan se läkemedelsnamn, orsak och mängder.';
 
   @override
-  String get medUsageSave => 'Save medicine';
+  String get medUsageSave => 'Spara läkemedel';
 
   @override
-  String get medUsageAlarmLink => 'Link alarm';
+  String get medUsageAlarmLink => 'Koppla alarm';
 
   @override
-  String get medUsageChooseAlarm => 'Choose an existing alarm';
+  String get medUsageChooseAlarm => 'Välj ett befintligt alarm';
 
   @override
-  String get medUsageNewAlarm => 'Set up an alarm';
+  String get medUsageNewAlarm => 'Skapa ett alarm';
 
   @override
-  String get medUsageNoAlarm => 'No linked alarm';
+  String get medUsageNoAlarm => 'Inget kopplat alarm';
 
   @override
   String get medUsageProfileDisclaimer =>
-      'Medicine details are shared only when this option is enabled.';
+      'Läkemedelsuppgifter delas endast när detta alternativ är aktiverat.';
 
   @override
   String get medUsageCalculationDisclaimer =>
-      'Monthly use is an estimate based on 30 days and your entered schedule; it is not medical or dosage advice.';
+      'Månadsmängden är en uppskattning baserad på 30 dagar och ditt schema; det är inte medicinsk rådgivning eller doseringsråd.';
 
   @override
   String get medUsageProfileMissing =>
-      'Create your community profile before sharing medicine details.';
+      'Skapa din communityprofil innan du delar läkemedelsuppgifter.';
 
   @override
-  String get medUsageSaved => 'Medicine record saved';
+  String get medUsageSaved => 'Läkemedelspost sparad';
 
   @override
-  String get medUsageAlarmSaved => 'Daily alarm created and linked';
+  String get medUsageAlarmSaved => 'Dagligt alarm skapat och kopplat';
 
   @override
-  String get medUsageInvalidInput => 'Enter a medicine name and valid amount.';
+  String get medUsageInvalidInput =>
+      'Ange ett läkemedelsnamn och en giltig mängd.';
 
   @override
-  String get medUsageActive => 'In use';
+  String get medUsageActive => 'Används';
 
   @override
-  String get medLeafletFind => 'Find and explain leaflet (Pro)';
+  String get medLeafletFind => 'Hitta och förklara bipacksedel (Pro)';
 
   @override
-  String get medLeafletReviewTitle => 'Medication leaflet summary';
+  String get medLeafletReviewTitle => 'Sammanfattning av bipacksedel';
 
   @override
   String get medLeafletProRequired =>
-      'This feature requires an active Pro subscription.';
+      'Denna funktion kräver en aktiv Pro-prenumeration.';
 
   @override
   String get medLeafletNoResults =>
-      'No matching DailyMed leaflet was found for this name.';
+      'Ingen matchande DailyMed-bipacksedel hittades för detta namn.';
 
   @override
-  String get medLeafletSelect => 'Choose the matching medicine and formulation';
+  String get medLeafletSelect => 'Välj matchande läkemedel och beredningsform';
 
   @override
-  String get medLeafletPublished => 'Label date';
+  String get medLeafletPublished => 'Etikettdatum';
 
   @override
-  String get medLeafletSource => 'View official DailyMed label';
+  String get medLeafletSource => 'Öppna officiell DailyMed-etikett';
 
   @override
   String get medLeafletDisclaimer =>
-      'This AI summary is informational, not medical advice. DailyMed is a US label source and may differ from the leaflet supplied with your medicine. The medicine name is sent to DailyMed for search and label text is processed by an AI service for the summary. Ask a pharmacist or clinician before changing treatment.';
+      'Denna AI-sammanfattning är informativ och inte medicinsk rådgivning. DailyMed är en amerikansk källa och kan skilja sig från bipacksedeln för ditt läkemedel. Läkemedelsnamnet skickas till DailyMed för sökning och texten sammanfattas av en AI-tjänst. Rådfråga apotekspersonal eller läkare innan du ändrar behandling.';
 
   @override
   String get medLeafletFailed =>
-      'Could not retrieve or explain the leaflet. Check your connection and try again.';
+      'Kunde inte hämta eller förklara bipacksedeln. Kontrollera din anslutning och försök igen.';
 
   @override
-  String get medLeafletOpenFailed => 'Could not open the official source.';
+  String get medLeafletOpenFailed => 'Kunde inte öppna den officiella källan.';
 
   @override
   String get offlineInternetWarning =>
-      'No internet connection. Sign-in, AI, and online features need internet; this notice will clear when you reconnect.';
+      'Ingen internetanslutning. Inloggning, AI och onlinefunktioner kräver internet; detta meddelande försvinner när du återansluter.';
 }

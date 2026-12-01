@@ -3112,127 +3112,130 @@ class AppLocalizationsEs extends AppLocalizations {
   String get splashTagline => 'Seguimiento de Salud\nImpulsado por IA';
 
   @override
-  String get medUsageTab => 'My Medicines';
+  String get medUsageTab => 'Mis medicamentos';
 
   @override
-  String get medUsageAdd => 'Add Medicine';
+  String get medUsageAdd => 'Añadir medicamento';
 
   @override
   String get medUsageEmpty =>
-      'Record medicines you use to track their purpose and daily/monthly amount.';
+      'Registra los medicamentos que usas para seguir su motivo y cantidad diaria/mensual.';
 
   @override
-  String get medUsageName => 'Medicine name';
+  String get medUsageName => 'Nombre del medicamento';
 
   @override
-  String get medUsageCondition => 'Condition / reason for use';
+  String get medUsageCondition => 'Afección / motivo de uso';
 
   @override
-  String get medUsageDose => 'Amount per dose';
+  String get medUsageDose => 'Cantidad por dosis';
 
   @override
-  String get medUsageUnit => 'Unit (tablet, ml, etc.)';
+  String get medUsageUnit => 'Unidad (comprimido, ml, etc.)';
 
   @override
-  String get medUsageDosesPerDay => 'Times per day';
+  String get medUsageDosesPerDay => 'Veces al día';
 
   @override
-  String get medUsageEdit => 'Edit medicine';
+  String get medUsageEdit => 'Editar medicamento';
 
   @override
-  String get medUsageDelete => 'Delete medicine';
+  String get medUsageDelete => 'Eliminar medicamento';
 
   @override
   String get medUsageDeleteConfirm =>
-      'Delete this medicine record? Any linked alarm will remain active.';
+      '¿Eliminar este registro de medicamento? Cualquier alarma vinculada seguirá activa.';
 
   @override
-  String get medUsageDaily => 'Daily use';
+  String get medUsageDaily => 'Uso diario';
 
   @override
-  String get medUsageMonthly => 'Estimated monthly use (30 days)';
+  String get medUsageMonthly => 'Uso mensual estimado (30 días)';
 
   @override
-  String get medUsageShareProfile => 'Show on my public community profile';
+  String get medUsageShareProfile =>
+      'Mostrar en mi perfil público de la comunidad';
 
   @override
   String get medUsageShareWarning =>
-      'Anyone viewing your community profile can see the medicine name, condition and usage amounts.';
+      'Cualquier persona que vea tu perfil podrá ver el nombre del medicamento, el motivo y las cantidades.';
 
   @override
-  String get medUsageSave => 'Save medicine';
+  String get medUsageSave => 'Guardar medicamento';
 
   @override
-  String get medUsageAlarmLink => 'Link alarm';
+  String get medUsageAlarmLink => 'Vincular alarma';
 
   @override
-  String get medUsageChooseAlarm => 'Choose an existing alarm';
+  String get medUsageChooseAlarm => 'Elegir una alarma existente';
 
   @override
-  String get medUsageNewAlarm => 'Set up an alarm';
+  String get medUsageNewAlarm => 'Configurar una alarma';
 
   @override
-  String get medUsageNoAlarm => 'No linked alarm';
+  String get medUsageNoAlarm => 'Sin alarma vinculada';
 
   @override
   String get medUsageProfileDisclaimer =>
-      'Medicine details are shared only when this option is enabled.';
+      'Los detalles del medicamento solo se comparten cuando esta opción está activada.';
 
   @override
   String get medUsageCalculationDisclaimer =>
-      'Monthly use is an estimate based on 30 days and your entered schedule; it is not medical or dosage advice.';
+      'El uso mensual es una estimación basada en 30 días y tu pauta ingresada; no es consejo médico ni de dosificación.';
 
   @override
   String get medUsageProfileMissing =>
-      'Create your community profile before sharing medicine details.';
+      'Crea tu perfil de comunidad antes de compartir datos de medicamentos.';
 
   @override
-  String get medUsageSaved => 'Medicine record saved';
+  String get medUsageSaved => 'Registro de medicamento guardado';
 
   @override
-  String get medUsageAlarmSaved => 'Daily alarm created and linked';
+  String get medUsageAlarmSaved => 'Alarma diaria creada y vinculada';
 
   @override
-  String get medUsageInvalidInput => 'Enter a medicine name and valid amount.';
+  String get medUsageInvalidInput =>
+      'Introduce un nombre de medicamento y una cantidad válida.';
 
   @override
-  String get medUsageActive => 'In use';
+  String get medUsageActive => 'En uso';
 
   @override
-  String get medLeafletFind => 'Find and explain leaflet (Pro)';
+  String get medLeafletFind => 'Buscar y explicar prospecto (Pro)';
 
   @override
-  String get medLeafletReviewTitle => 'Medication leaflet summary';
+  String get medLeafletReviewTitle => 'Resumen del prospecto';
 
   @override
   String get medLeafletProRequired =>
-      'This feature requires an active Pro subscription.';
+      'Esta función requiere una suscripción Pro activa.';
 
   @override
   String get medLeafletNoResults =>
-      'No matching DailyMed leaflet was found for this name.';
+      'No se encontró un prospecto de DailyMed para este nombre.';
 
   @override
-  String get medLeafletSelect => 'Choose the matching medicine and formulation';
+  String get medLeafletSelect =>
+      'Elige el medicamento y la formulación correspondientes';
 
   @override
-  String get medLeafletPublished => 'Label date';
+  String get medLeafletPublished => 'Fecha de etiqueta';
 
   @override
-  String get medLeafletSource => 'View official DailyMed label';
+  String get medLeafletSource => 'Ver etiqueta oficial de DailyMed';
 
   @override
   String get medLeafletDisclaimer =>
-      'This AI summary is informational, not medical advice. DailyMed is a US label source and may differ from the leaflet supplied with your medicine. The medicine name is sent to DailyMed for search and label text is processed by an AI service for the summary. Ask a pharmacist or clinician before changing treatment.';
+      'Este resumen de IA es informativo y no constituye consejo médico. DailyMed es una fuente estadounidense y puede diferir del prospecto de tu medicamento. El nombre se envía a DailyMed para buscar y el texto de la etiqueta se procesa con IA para resumirlo. Consulta a un farmacéutico o médico antes de cambiar el tratamiento.';
 
   @override
   String get medLeafletFailed =>
-      'Could not retrieve or explain the leaflet. Check your connection and try again.';
+      'No se pudo obtener o explicar el prospecto. Comprueba tu conexión e inténtalo de nuevo.';
 
   @override
-  String get medLeafletOpenFailed => 'Could not open the official source.';
+  String get medLeafletOpenFailed => 'No se pudo abrir la fuente oficial.';
 
   @override
   String get offlineInternetWarning =>
-      'No internet connection. Sign-in, AI, and online features need internet; this notice will clear when you reconnect.';
+      'Sin conexión a internet. El inicio de sesión, la IA y las funciones en línea requieren internet; este aviso desaparecerá al reconectar.';
 }

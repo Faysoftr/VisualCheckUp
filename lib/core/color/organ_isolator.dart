@@ -64,7 +64,7 @@ class OrganIsolatorService {
       case CheckCategory.skinCondition:
         return _isolateCircularLens(
           baked,
-          cropFraction: 0.46,
+          cropFraction: 0.54,
           labelTr: _labelTr(category, eyeScanMode),
           labelEn: _labelEn(category, eyeScanMode),
         );
@@ -74,7 +74,7 @@ class OrganIsolatorService {
       case CheckCategory.stool:
         return _isolateCircularLens(
           baked,
-          cropFraction: 0.46,
+          cropFraction: 0.54,
           labelTr: _labelTr(category, eyeScanMode),
           labelEn: _labelEn(category, eyeScanMode),
         );
@@ -233,7 +233,7 @@ class OrganIsolatorService {
       final midX = coreCols.isNotEmpty
           ? coreCols[coreCols.length ~/ 2].toDouble()
           : grid * 0.5;
-      const maxHalfW = 31.5;
+      const maxHalfW = 38.0;
       for (var y = 0; y < grid; y++) {
         if (y < topY || y > botY) {
           for (var x = 0; x < grid; x++) {
@@ -324,14 +324,14 @@ class OrganIsolatorService {
     if (comp.pixelCount >= 90 && comp.pixelCount <= (grid * grid * 0.36)) {
       final b = _computeMaskBounds(comp.mask, grid, grid);
       if (b != null) {
-        cx = (b.$1 + b.$3) * 0.5;
-        cy = (b.$2 + b.$4) * 0.5;
+        cx = ((b.$1 + b.$3) * 0.5).clamp(grid * 0.40, grid * 0.60);
+        cy = ((b.$2 + b.$4) * 0.5).clamp(grid * 0.40, grid * 0.60);
       }
     }
 
-    // Build clean anatomical nail-plate arch mask (~38% width x 48% height -> ~2.4x macro zoom)
-    final nailW = grid * 0.40;
-    final nailH = grid * 0.50;
+    // Build clean anatomical nail-plate arch mask (~46% width x 56% height)
+    final nailW = grid * 0.46;
+    final nailH = grid * 0.56;
     final left = (cx - nailW * 0.5).round().clamp(8, grid - 40);
     final right = (cx + nailW * 0.5).round().clamp(left + 28, grid - 8);
     final top = (cy - nailH * 0.5).round().clamp(8, grid - 44);
@@ -378,79 +378,86 @@ class OrganIsolatorService {
     EyeScanMode eyeScanMode,
   ) {
     const grid = 160;
-    final small = img.copyResize(
-      src,
-      width: grid,
-      height: grid,
-      interpolation: img.Interpolation.average,
-    );
+    // Operate in the 1:1 centered square so portrait/landscape aspect ratios
+    // never distort or vertically shift the eye alignment relative to the reticle.
+    final small = _centeredSquareGrid(src, grid);
 
-    // Find the central iris/pupil and bright sclera separately. This avoids
-    // treating an unrelated white/tan region as an eye and keeps skin, brow,
-    // cheek and background outside the macro crop.
-    var sumX = 0.0;
-    var sumY = 0.0;
-    var hits = 0;
-    var scleraHits = 0;
-    var scleraSumX = 0.0;
-    var scleraSumY = 0.0;
-    for (var y = 32; y < grid - 32; y++) {
-      for (var x = 24; x < grid - 24; x++) {
-        final p = small.getPixel(x, y);
-        final r = p.r.toDouble();
-        final g = p.g.toDouble();
-        final b = p.b.toDouble();
-        final l = 0.299 * r + 0.587 * g + 0.114 * b;
-        final maxC = math.max(r, math.max(g, b));
-        final minC = math.min(r, math.min(g, b));
-        final sat = maxC > 0 ? (maxC - minC) / maxC : 0.0;
-        if (eyeScanMode == EyeScanMode.palpebralConjunctiva) {
-          if (l >= 75 && l <= 220 && (r - g) >= 24) {
+    var cx = grid * 0.50;
+    var cy = grid * 0.50;
+
+    if (eyeScanMode == EyeScanMode.palpebralConjunctiva) {
+      var sumX = 0.0;
+      var sumY = 0.0;
+      var hits = 0;
+      for (var y = 52; y < 116; y++) {
+        for (var x = 40; x < 120; x++) {
+          final p = small.getPixel(x, y);
+          final r = p.r.toDouble();
+          final g = p.g.toDouble();
+          final b = p.b.toDouble();
+          final l = 0.299 * r + 0.587 * g + 0.114 * b;
+          if (l >= 70 && l <= 220 && (r - g) >= 20) {
             sumX += x;
             sumY += y;
             hits++;
           }
-        } else {
-          if (l < 105) {
-            sumX += x;
-            sumY += y;
-            hits++;
+        }
+      }
+      if (hits >= 30 && hits <= (grid * grid * 0.28)) {
+        cx = (sumX / hits).clamp(grid * 0.40, grid * 0.60);
+        cy = (sumY / hits).clamp(grid * 0.44, grid * 0.58);
+      }
+    } else {
+      // Anchor on the compact dark pupil/iris cluster near the reticle center
+      // instead of global bright pixels (which get pulled downward by bright
+      // under-eye/cheek skin and cut off the upper eyelid/sclera).
+      final irisMask = List<bool>.filled(grid * grid, false);
+      for (var y = 48; y < 112; y++) {
+        for (var x = 44; x < 116; x++) {
+          final p = small.getPixel(x, y);
+          final r = p.r.toDouble();
+          final g = p.g.toDouble();
+          final b = p.b.toDouble();
+          final l = 0.299 * r + 0.587 * g + 0.114 * b;
+          final maxC = math.max(r, math.max(g, b));
+          final minC = math.min(r, math.min(g, b));
+          final sat = maxC > 0 ? (maxC - minC) / maxC : 0.0;
+          if (l < 92 && sat <= 0.48) {
+            irisMask[idxOf(x, y, grid)] = true;
           }
-          if (l >= 165 && sat <= 0.20) {
-            scleraHits++;
-            scleraSumX += x;
-            scleraSumY += y;
-          }
+        }
+      }
+
+      final irisComp = _selectCentralComponent(
+        irisMask,
+        grid,
+        grid,
+        anchorX: grid ~/ 2,
+        anchorY: grid ~/ 2,
+      );
+      if (irisComp.pixelCount >= 18 && irisComp.pixelCount <= 1100) {
+        final b = _computeMaskBounds(irisComp.mask, grid, grid);
+        if (b != null) {
+          cx = ((b.$1 + b.$3) * 0.5).clamp(grid * 0.42, grid * 0.58);
+          cy = ((b.$2 + b.$4) * 0.5).clamp(grid * 0.42, grid * 0.56);
         }
       }
     }
 
-    var cx = grid * 0.50;
-    var cy = grid * 0.50;
-    if (eyeScanMode == EyeScanMode.sclera &&
-        scleraHits >= 100 &&
-        scleraHits <= grid * grid * 0.45) {
-      cx = (scleraSumX / scleraHits).clamp(grid * 0.34, grid * 0.66);
-      cy = (scleraSumY / scleraHits).clamp(grid * 0.38, grid * 0.62);
-    } else if (hits >= 30 && hits <= grid * grid * 0.30) {
-      cx = (sumX / hits).clamp(grid * 0.36, grid * 0.64);
-      cy = (sumY / hits).clamp(grid * 0.36, grid * 0.64);
-    }
-
-    final halfW = grid * 0.28; // 56% width
-    final halfH = grid * 0.18; // 36% height -> almond eye aperture
+    final halfW = grid * 0.34; // 68% width of centered square
+    final halfH = grid * 0.24; // 48% height -> full upper & lower eye aperture
     final left = (cx - halfW).round().clamp(6, grid - 6);
     final right = (cx + halfW).round().clamp(left + 24, grid - 6);
     final top = (cy - halfH).round().clamp(6, grid - 6);
-    final bottom = (cy + halfH).round().clamp(top + 18, grid - 6);
+    final bottom = (cy + halfH).round().clamp(top + 20, grid - 6);
 
     final mask = List<bool>.filled(grid * grid, false);
     for (var y = top; y <= bottom; y++) {
       for (var x = left; x <= right; x++) {
         final nx = (x - cx) / math.max(1.0, halfW); // -1..1
         if (nx.abs() > 1.0) continue;
-        // Parabolic almond eyelid envelope: max height at center (nx=0), tapering at canthi (nx=±1)
-        final lidHalfH = halfH * (1.0 - 0.72 * nx * nx);
+        // Balanced almond eyelid envelope preserving both upper & lower sclera
+        final lidHalfH = halfH * (1.0 - 0.52 * nx * nx);
         if ((y - cy).abs() <= lidHalfH) {
           mask[idxOf(x, y, grid)] = true;
         }
@@ -598,17 +605,24 @@ class OrganIsolatorService {
       }
     }
 
-    // Map crop bounds to full-resolution source image
-    final srcX0 = ((gLeft / maskW) * src.width).round().clamp(0, src.width - 2);
-    final srcY0 = ((gTop / maskH) * src.height).round().clamp(
+    // Map crop bounds from the 1:1 centered square back to the full-resolution
+    // source image so portrait/landscape photos never shift or stretch.
+    final side = math.min(src.width, src.height);
+    final originX = (src.width - side) ~/ 2;
+    final originY = (src.height - side) ~/ 2;
+    final srcX0 = (originX + (gLeft / maskW) * side).round().clamp(
+      0,
+      src.width - 2,
+    );
+    final srcY0 = (originY + (gTop / maskH) * side).round().clamp(
       0,
       src.height - 2,
     );
-    final srcX1 = (((gRight + 1) / maskW) * src.width).round().clamp(
+    final srcX1 = (originX + ((gRight + 1) / maskW) * side).round().clamp(
       srcX0 + 2,
       src.width,
     );
-    final srcY1 = (((gBottom + 1) / maskH) * src.height).round().clamp(
+    final srcY1 = (originY + ((gBottom + 1) / maskH) * side).round().clamp(
       srcY0 + 2,
       src.height,
     );

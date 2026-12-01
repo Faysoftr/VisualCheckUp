@@ -37,9 +37,14 @@ class BiometricGuard {
       } on MissingPluginException {
         return true;
       } on PlatformException catch (error) {
-        if (error.code == 'channel-error' ||
-            error.code == 'NotAvailable' ||
-            error.code == 'NotSupported') {
+        final code = error.code.toLowerCase();
+        if (code == 'channel-error' ||
+            code == 'notavailable' ||
+            code == 'notsupported' ||
+            code == 'notenrolled' ||
+            code == 'passcodenotset' ||
+            code == 'otheroperatingsystem' ||
+            code == 'no_fragment_activity') {
           return true;
         }
         return false;
