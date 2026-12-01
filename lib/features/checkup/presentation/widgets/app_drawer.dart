@@ -404,9 +404,7 @@ class _AppDrawerState extends State<AppDrawer> {
               Expanded(
                 child: ValueListenableBuilder<Set<PersonalHealthFeature>>(
                   valueListenable: widget.featurePreferencesController ??
-                      ValueNotifier<Set<PersonalHealthFeature>>(
-                        PersonalHealthFeatureX.allFeatures,
-                      ),
+                      FeaturePreferencesController.instance,
                   builder: (context, enabledFeatures, _) {
                     final langCode = Localizations.localeOf(context).languageCode;
                     final isTr = langCode == 'tr';
@@ -623,7 +621,9 @@ class _AppDrawerState extends State<AppDrawer> {
                           isFeatureOn(PersonalHealthFeature.childrenGrowth))
                         1,
                       if (onOpenWidgetsManager != null) 1,
+                      if (onOpenDoctorApplication != null) 1,
                       if (onOpenProSubscription != null) 1,
+                      if (widget.onOpenFeatureWizard != null) 1,
                     ].length;
 
                     final hiddenCount =

@@ -130,7 +130,7 @@ class PedometerService extends ChangeNotifier {
     }
     final delta = bootSteps - _lastHardwareBootCount!;
     _lastHardwareBootCount = bootSteps;
-    if (delta > 0 && delta < 5000) {
+    if (delta > 0 && delta < 50000) {
       recordSteps(delta);
     }
   }
@@ -240,7 +240,14 @@ class PedometerService extends ChangeNotifier {
       ..._state.sessions,
     ].take(200).toList();
 
+    final updatedDaily = Map<String, int>.from(_state.dailyStepsByDate);
+    if (!_state.isContinuousMode && active.steps > 0) {
+      final key = PedometerState.dateKey(ref);
+      updatedDaily[key] = (updatedDaily[key] ?? 0) + active.steps;
+    }
+
     _state = _state.copyWith(
+      dailyStepsByDate: updatedDaily,
       sessions: updatedSessions,
       clearActiveSession: true,
     );

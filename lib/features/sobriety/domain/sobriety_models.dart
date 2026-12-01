@@ -118,20 +118,20 @@ class SobrietyState {
     final startOfToday = DateTime(now.year, now.month, now.day);
     double total = 0.0;
     if (smokeQuitAt != null && !smokeQuitAt!.isAfter(now)) {
-      if (smokeQuitAt!.isBefore(startOfToday)) {
-        total += dailySmokeSpendTry;
-      } else {
-        final mins = now.difference(smokeQuitAt!).inMinutes.clamp(1, 1440);
-        total += (mins / 1440.0) * dailySmokeSpendTry;
-      }
+      final todaySaved = smokeQuitAt!.isBefore(startOfToday)
+          ? dailySmokeSpendTry
+          : (now.difference(smokeQuitAt!).inMinutes.clamp(1, 1440) / 1440.0) *
+              dailySmokeSpendTry;
+      final totalSaved = smokeMoneySavedAt(now);
+      total += todaySaved > totalSaved ? totalSaved : todaySaved;
     }
     if (alcoholQuitAt != null && !alcoholQuitAt!.isAfter(now)) {
-      if (alcoholQuitAt!.isBefore(startOfToday)) {
-        total += dailyAlcoholCostTry;
-      } else {
-        final mins = now.difference(alcoholQuitAt!).inMinutes.clamp(1, 1440);
-        total += (mins / 1440.0) * dailyAlcoholCostTry;
-      }
+      final todaySaved = alcoholQuitAt!.isBefore(startOfToday)
+          ? dailyAlcoholCostTry
+          : (now.difference(alcoholQuitAt!).inMinutes.clamp(1, 1440) / 1440.0) *
+              dailyAlcoholCostTry;
+      final totalSaved = alcoholMoneySavedAt(now);
+      total += todaySaved > totalSaved ? totalSaved : todaySaved;
     }
     return total;
   }

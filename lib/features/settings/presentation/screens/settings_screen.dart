@@ -111,13 +111,30 @@ class _SettingsScreenState extends State<SettingsScreen>
     setState(() => _reminderConfig = updated);
   }
 
+  HistoryRepository get _effectiveHistoryRepository {
+    final activeId = _profileController.value.id;
+    if (widget.historyRepository.profileId == activeId) {
+      return widget.historyRepository;
+    }
+    return HistoryRepository(profileId: activeId);
+  }
+
+  LabsVitalsRepository get _effectiveLabsVitalsRepository {
+    final activeId = _profileController.value.id;
+    final injected = widget.labsVitalsRepository;
+    if (injected != null && injected.profileId == activeId) {
+      return injected;
+    }
+    return LabsVitalsRepository(profileId: activeId);
+  }
+
   Future<void> _exportHolisticDoctorFile() async {
     try {
-      final labsRepo = widget.labsVitalsRepository ?? LabsVitalsRepository();
+      final labsRepo = _effectiveLabsVitalsRepository;
       final labs = await labsRepo.loadLabReports();
       final bp = await labsRepo.loadBloodPressureReadings();
       final sugar = await labsRepo.loadBloodSugarReadings();
-      final visuals = await widget.historyRepository.loadHistory();
+      final visuals = await _effectiveHistoryRepository.loadHistory();
       final adultBody = await GrowthRepository().loadAdultMeasurements();
       await LabReportPdfGenerator.saveAndShareHolisticDoctorPdf(
         profileName: _profileController.value.name,
@@ -193,9 +210,8 @@ class _SettingsScreenState extends State<SettingsScreen>
     setState(() => _syncingCloud = true);
     try {
       final summary = await widget.cloudBackupService.backupAll(
-        labsVitalsRepository:
-            widget.labsVitalsRepository ?? LabsVitalsRepository(),
-        historyRepository: widget.historyRepository,
+        labsVitalsRepository: _effectiveLabsVitalsRepository,
+        historyRepository: _effectiveHistoryRepository,
       );
       final last = await widget.cloudBackupService.getLastSyncTime();
       if (!mounted) return;
@@ -225,9 +241,8 @@ class _SettingsScreenState extends State<SettingsScreen>
     setState(() => _syncingCloud = true);
     try {
       final summary = await widget.cloudBackupService.restoreAll(
-        labsVitalsRepository:
-            widget.labsVitalsRepository ?? LabsVitalsRepository(),
-        historyRepository: widget.historyRepository,
+        labsVitalsRepository: _effectiveLabsVitalsRepository,
+        historyRepository: _effectiveHistoryRepository,
       );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(

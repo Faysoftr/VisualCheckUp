@@ -200,7 +200,18 @@ class SupportGroupRepository {
     required String uid,
   }) async {
     final map = await _loadLocalGroups();
-    final existing = map[groupId];
+    var existing = map[groupId];
+    if (existing == null && _canUseFirestore) {
+      try {
+        final doc = await _db.collection('support_groups').doc(groupId).get();
+        if (doc.exists && doc.data() != null) {
+          existing = HealthSupportGroup.fromJson(
+            doc.data()!,
+            fallbackId: doc.id,
+          );
+        }
+      } catch (_) {}
+    }
     if (existing == null) return null;
 
     final alreadyIn = existing.isMember(uid);

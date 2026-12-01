@@ -433,9 +433,15 @@ class HealthCommunityRepository {
           local[uid] = profile;
           await _saveLocalProfileMap(local);
           return profile;
+        } else {
+          final local = await _loadLocalProfileMap();
+          if (local.remove(uid) != null) {
+            await _saveLocalProfileMap(local);
+          }
+          return null;
         }
       } catch (_) {
-        // Fall back to local cache.
+        // Fall back to local cache only on network/read errors.
       }
     }
     final local = await _loadLocalProfileMap();
@@ -1529,8 +1535,21 @@ class HealthCommunityRepository {
   }) async {
     final list = await _loadLocalFriendships();
     final idx = list.indexWhere((f) => f.pairId == pairId);
-    if (idx == -1) return;
-    final updated = list[idx].copyWith(
+    FriendshipRecord? existing = idx != -1 ? list[idx] : null;
+    if (existing == null && _canUseFirestore) {
+      try {
+        final doc =
+            await _db.collection('community_friendships').doc(pairId).get();
+        if (doc.exists && doc.data() != null) {
+          existing = FriendshipRecord.fromJson(
+            doc.data()!,
+            fallbackId: doc.id,
+          );
+        }
+      } catch (_) {}
+    }
+    if (existing == null) return;
+    final updated = existing.copyWith(
       status: accept ? FriendshipStatus.accepted : FriendshipStatus.declined,
       updatedAt: _clock(),
     );

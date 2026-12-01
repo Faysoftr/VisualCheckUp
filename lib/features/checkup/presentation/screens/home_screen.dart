@@ -122,7 +122,7 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
-  final SobrietyRepository _sobrietyRepository = SobrietyRepository();
+  late final SobrietyRepository _sobrietyRepository;
   SobrietyState _sobrietyState = const SobrietyState();
   Timer? _sobrietyTicker;
   int _sobrietyLoadRevision = 0;
@@ -174,14 +174,19 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
+    final activeProfileId = widget.profileController?.value.id ?? 'self';
+    _sobrietyRepository = SobrietyRepository(profileId: activeProfileId);
     WidgetsBinding.instance.addObserver(this);
     SobrietyRepository.revisionNotifier.addListener(_loadSobriety);
     _loadSobriety();
     _labsVitalsRepository =
-        widget.labsVitalsRepository ?? LabsVitalsRepository();
+        widget.labsVitalsRepository ??
+        LabsVitalsRepository(profileId: activeProfileId);
     _medicationRepository =
-        widget.medicationRepository ?? MedicationReminderRepository();
-    _dietRepository = widget.dietRepository ?? DietRepository();
+        widget.medicationRepository ??
+        MedicationReminderRepository(profileId: activeProfileId);
+    _dietRepository =
+        widget.dietRepository ?? DietRepository(profileId: activeProfileId);
     _featurePrefs =
         widget.featurePreferencesController ??
         FeaturePreferencesController.instance;
@@ -341,6 +346,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       MaterialPageRoute<void>(
         builder: (_) => DietHubScreen(
           repository: _dietRepository,
+          subscriptionRepository:
+              widget.subscriptionRepository ?? SubscriptionRepository(),
+          userId: widget.currentUser.id,
+          userEmail: widget.currentUser.email,
           initialTabIndex: initialTabIndex,
         ),
       ),
@@ -476,6 +485,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => SobrietyTrackerScreen(
+          repository: _sobrietyRepository,
           communityRepository: HealthCommunityRepository(),
           currentUserId: widget.currentUser.id,
           currentUserDisplayName: widget.currentUser.displayName,
@@ -996,40 +1006,49 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   ],
                 ),
                 actions: [
-                  _FrostedCircleAction(
-                    isDark: isDark,
-                    child: IconButton(
-                      key: const Key('home_med_alarm_appbar_button'),
-                      padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints.tightFor(
-                        width: 38,
-                        height: 38,
-                      ),
-                      onPressed: _openMedicationReminders,
-                      tooltip: l10n.medMenuTitle,
-                      icon: const Icon(
-                        Icons.alarm_on_rounded,
-                        size: 20,
-                        color: Color(0xFFC8553D),
+                  if (_featurePrefs.isEnabled(
+                    PersonalHealthFeature.medicationAlarms,
+                  )) ...[
+                    _FrostedCircleAction(
+                      isDark: isDark,
+                      child: IconButton(
+                        key: const Key('home_med_alarm_appbar_button'),
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints.tightFor(
+                          width: 38,
+                          height: 38,
+                        ),
+                        onPressed: _openMedicationReminders,
+                        tooltip: l10n.medMenuTitle,
+                        icon: const Icon(
+                          Icons.alarm_on_rounded,
+                          size: 20,
+                          color: Color(0xFFC8553D),
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 6),
-                  _FrostedCircleAction(
-                    isDark: isDark,
-                    child: IconButton(
-                      key: const Key('home_messages_appbar_button'),
-                      padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints.tightFor(
-                        width: 38,
-                        height: 38,
+                    const SizedBox(width: 6),
+                  ],
+                  if (_featurePrefs.isEnabled(
+                    PersonalHealthFeature.communitySocial,
+                  )) ...[
+                    _FrostedCircleAction(
+                      isDark: isDark,
+                      child: IconButton(
+                        key: const Key('home_messages_appbar_button'),
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints.tightFor(
+                          width: 38,
+                          height: 38,
                       ),
-                      onPressed: () => _openHealthCommunity(initialTabIndex: 3),
-                      tooltip: l10n.sfbMyMessages,
-                      icon: const Icon(Icons.mail_outline_rounded, size: 20),
+                        onPressed: () =>
+                            _openHealthCommunity(initialTabIndex: 3),
+                        tooltip: l10n.sfbMyMessages,
+                        icon: const Icon(Icons.mail_outline_rounded, size: 20),
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 6),
+                    const SizedBox(width: 6),
+                  ],
                   Padding(
                     padding: const EdgeInsetsDirectional.only(end: 14),
                     child: Tooltip(

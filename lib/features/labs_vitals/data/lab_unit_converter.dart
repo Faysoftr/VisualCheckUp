@@ -525,6 +525,7 @@ class LabUnitConverter {
       case 'P':
         if (u == 'mmol/l') return linear(3.097, oneDecimal: true);
       case 'TP':
+      case 'ALB':
         if (u == 'g/l') return linear(0.1, oneDecimal: true);
       case 'VITD':
         if (u == 'nmol/l') return linear(1 / 2.496, oneDecimal: true);

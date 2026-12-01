@@ -229,9 +229,8 @@ class PedometerState {
   /// Sum of steps for the last 7 days (inclusive of today).
   int thisWeekStepsAt(DateTime now) {
     int sum = 0;
-    final today = DateTime(now.year, now.month, now.day);
     for (int i = 0; i < 7; i++) {
-      final d = today.subtract(Duration(days: i));
+      final d = DateTime(now.year, now.month, now.day - i);
       sum += dailyStepsByDate[dateKey(d)] ?? 0;
     }
     return sum;

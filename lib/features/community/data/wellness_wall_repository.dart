@@ -165,7 +165,18 @@ class WellnessWallRepository {
     required String uid,
   }) async {
     final map = await _loadLocalPosts();
-    final existing = map[postId];
+    var existing = map[postId];
+    if (existing == null && _canUseFirestore) {
+      try {
+        final doc = await _db.collection('wellness_posts').doc(postId).get();
+        if (doc.exists && doc.data() != null) {
+          existing = WellnessWallPost.fromJson(
+            doc.data()!,
+            fallbackId: doc.id,
+          );
+        }
+      } catch (_) {}
+    }
     if (existing == null) return null;
 
     final liked = existing.isLikedBy(uid);

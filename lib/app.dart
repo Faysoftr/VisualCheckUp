@@ -264,9 +264,21 @@ class _VisualCheckUpAppState extends State<VisualCheckUpApp>
     setState(() {
       _currentUser = user;
     });
+    _alarmWatcher.start();
+    unawaited(_syncActiveMedicationAlarms());
   }
 
   Future<void> _handleSignOut() async {
+    _alarmWatcher.stop();
+    try {
+      await _alarmScheduler.syncAll(
+        const [],
+        categoryLabelBuilder: (category) =>
+            category == MedicationCategory.other ? 'Alarm' : category.name,
+        mealTimingLabelBuilder: (timing) => timing.name,
+      );
+    } catch (_) {}
+    await _profileController.selectProfile(FamilyProfile.self);
     await _authService.signOut();
     if (!mounted) return;
     setState(() {
@@ -283,25 +295,50 @@ class _VisualCheckUpAppState extends State<VisualCheckUpApp>
     } catch (error) {
       cloudError = error;
     }
+    _alarmWatcher.stop();
+    try {
+      await _alarmScheduler.syncAll(
+        const [],
+        categoryLabelBuilder: (category) =>
+            category == MedicationCategory.other ? 'Alarm' : category.name,
+        mealTimingLabelBuilder: (timing) => timing.name,
+      );
+    } catch (_) {}
+
+    final allProfiles = List<FamilyProfile>.from(_profileController.profiles);
+    for (final profile in allProfiles) {
+      await HistoryRepository(profileId: profile.id).clearAllUserData();
+      await LabsVitalsRepository(profileId: profile.id).clearAll();
+      await MedicationReminderRepository(profileId: profile.id).clearAll();
+      await DietRepository(profileId: profile.id).clearAll();
+      if (!profile.isSelf) {
+        await _profileController.removeProfile(profile.id);
+      }
+    }
     await _activeHistoryRepository.clearAllUserData();
     await _activeLabsVitalsRepository.clearAll();
     await _activeMedicationRepository.clearAll();
     await _activeDietRepository.clearAll();
+    await _profileController.selectProfile(FamilyProfile.self);
     await _authService.deleteAccount();
     if (!mounted) return;
-    if (cloudError != null) {
-      final messenger = mounted ? ScaffoldMessenger.maybeOf(context) : null;
-      messenger?.showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Yerel veriler silindi; bulut silme işlemi daha sonra tekrar denenmeli.',
-          ),
-        ),
-      );
-    }
     setState(() {
       _currentUser = null;
     });
+    if (cloudError != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final navContext = _navigatorKey.currentContext;
+        if (navContext != null && navContext.mounted) {
+          ScaffoldMessenger.maybeOf(navContext)?.showSnackBar(
+            const SnackBar(
+              content: Text(
+                'Yerel veriler silindi; bulut silme işlemi daha sonra tekrar denenmeli.',
+              ),
+            ),
+          );
+        }
+      });
+    }
   }
 
   void _handleSplashComplete() {

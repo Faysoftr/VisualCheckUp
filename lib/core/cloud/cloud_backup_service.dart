@@ -91,42 +91,65 @@ class CloudBackupService {
     final sugar = await labsVitalsRepository.loadBloodSugarReadings();
     final visuals = await historyRepository.loadHistory();
 
-    final batch = db.batch();
-    batch.set(
+    const maxOpsPerBatch = 400;
+    var batch = db.batch();
+    var opCount = 0;
+
+    Future<void> enqueueSet(
+      DocumentReference<Map<String, dynamic>> ref,
+      Map<String, dynamic> data, {
+      bool merge = false,
+    }) async {
+      if (merge) {
+        batch.set(ref, data, SetOptions(merge: true));
+      } else {
+        batch.set(ref, data);
+      }
+      opCount++;
+      if (opCount >= maxOpsPerBatch) {
+        await batch.commit();
+        batch = db.batch();
+        opCount = 0;
+      }
+    }
+
+    await enqueueSet(
       userDoc,
       {
         'cloudBackupEnabled': true,
         'updatedAt': DateTime.now().toIso8601String(),
       },
-      SetOptions(merge: true),
+      merge: true,
     );
 
     for (final report in labs) {
-      batch.set(
+      await enqueueSet(
         userDoc.collection('labReports').doc(report.id),
         report.toJson(),
       );
     }
     for (final reading in bp) {
-      batch.set(
+      await enqueueSet(
         userDoc.collection('bloodPressure').doc(reading.id),
         reading.toJson(),
       );
     }
     for (final reading in sugar) {
-      batch.set(
+      await enqueueSet(
         userDoc.collection('bloodSugar').doc(reading.id),
         reading.toJson(),
       );
     }
     for (final check in visuals) {
-      batch.set(
+      await enqueueSet(
         userDoc.collection('visualChecks').doc(check.id),
         check.toJson(),
       );
     }
 
-    await batch.commit();
+    if (opCount > 0) {
+      await batch.commit();
+    }
 
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_lastSyncKey, DateTime.now().toIso8601String());

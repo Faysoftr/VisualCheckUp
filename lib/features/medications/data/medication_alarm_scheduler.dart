@@ -476,15 +476,30 @@ class LocalMedicationAlarmScheduler implements MedicationAlarmScheduler {
         body: body,
         summaryText: categoryLabel,
       );
-      await _plugin.zonedSchedule(
-        id: notificationIdFor(reminder.id, 9),
-        title: title,
-        body: body,
-        scheduledDate: snoozeTime,
-        notificationDetails: details,
-        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-        payload: '$_payloadPrefix${reminder.id}',
-      );
+      final scheduleMode = await _androidScheduleMode();
+      try {
+        await _plugin.zonedSchedule(
+          id: notificationIdFor(reminder.id, 9),
+          title: title,
+          body: body,
+          scheduledDate: snoozeTime,
+          notificationDetails: details,
+          androidScheduleMode: scheduleMode,
+          payload: '$_payloadPrefix${reminder.id}',
+        );
+      } catch (_) {
+        if (scheduleMode != AndroidScheduleMode.inexactAllowWhileIdle) {
+          await _plugin.zonedSchedule(
+            id: notificationIdFor(reminder.id, 9),
+            title: title,
+            body: body,
+            scheduledDate: snoozeTime,
+            notificationDetails: details,
+            androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+            payload: '$_payloadPrefix${reminder.id}',
+          );
+        }
+      }
     } catch (_) {
       // Ignore on unsupported runtimes.
     }

@@ -77,6 +77,7 @@ class LabsVitalsRepository {
       _labReportsKey,
       updated.map((e) => jsonEncode(e.toJson())).toList(),
     );
+    revisionNotifier.value++;
   }
 
   Future<void> deleteLabReport(String id) async {
@@ -86,6 +87,7 @@ class LabsVitalsRepository {
       _labReportsKey,
       updated.map((e) => jsonEncode(e.toJson())).toList(),
     );
+    revisionNotifier.value++;
   }
 
   Future<List<BloodPressureReading>> loadBloodPressureReadings() async {

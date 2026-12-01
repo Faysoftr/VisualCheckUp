@@ -356,15 +356,29 @@ class LabReportPdfGenerator {
       y = res.bounds.bottom + 14;
     }
 
+    void ensureRoom(double minHeight) {
+      if (y > page.getClientSize().height - minHeight) {
+        page = document.pages.add();
+        y = 0;
+      }
+    }
+
     // 1. Blood Pressure & Blood Sugar Summary
     if (bpReadings.isNotEmpty || sugarReadings.isNotEmpty) {
+      ensureRoom(70);
       final h = sf.PdfTextElement(
         text: 'Tansiyon & Kan Şekeri Özeti',
         font: fonts.section,
         brush: sf.PdfSolidBrush(primaryTeal),
-      ).draw(page: page, bounds: Rect.fromLTWH(0, y, pageWidth, 0))!;
-      page = h.page;
-      y = h.bounds.bottom + 6;
+      ).draw(
+        page: page,
+        bounds: Rect.fromLTWH(0, y, pageWidth, 0),
+        format: sf.PdfLayoutFormat(layoutType: sf.PdfLayoutType.paginate),
+      );
+      if (h != null) {
+        page = h.page;
+        y = h.bounds.bottom + 6;
+      }
 
       final lines = <String>[];
       if (bpReadings.isNotEmpty) {
@@ -399,21 +413,30 @@ class LabReportPdfGenerator {
         page: page,
         bounds: Rect.fromLTWH(0, y, pageWidth, 0),
         format: sf.PdfLayoutFormat(layoutType: sf.PdfLayoutType.paginate),
-      )!;
-      page = body.page;
-      y = body.bounds.bottom + 14;
+      );
+      if (body != null) {
+        page = body.page;
+        y = body.bounds.bottom + 14;
+      }
     }
 
     // 2. Latest Lab Report Summary
     if (labReports.isNotEmpty) {
+      ensureRoom(70);
       final latest = labReports.first;
       final h = sf.PdfTextElement(
         text: 'Son Kan Tahlili (${df.format(latest.reportDate)} • ${latest.title})',
         font: fonts.section,
         brush: sf.PdfSolidBrush(primaryTeal),
-      ).draw(page: page, bounds: Rect.fromLTWH(0, y, pageWidth, 0))!;
-      page = h.page;
-      y = h.bounds.bottom + 6;
+      ).draw(
+        page: page,
+        bounds: Rect.fromLTWH(0, y, pageWidth, 0),
+        format: sf.PdfLayoutFormat(layoutType: sf.PdfLayoutType.paginate),
+      );
+      if (h != null) {
+        page = h.page;
+        y = h.bounds.bottom + 6;
+      }
 
       final labLines = <String>[
         latest.overallSummary,
@@ -430,20 +453,29 @@ class LabReportPdfGenerator {
         page: page,
         bounds: Rect.fromLTWH(0, y, pageWidth, 0),
         format: sf.PdfLayoutFormat(layoutType: sf.PdfLayoutType.paginate),
-      )!;
-      page = body.page;
-      y = body.bounds.bottom + 14;
+      );
+      if (body != null) {
+        page = body.page;
+        y = body.bounds.bottom + 14;
+      }
     }
 
     // 3. Recent Visual Checkups
     if (visualChecks.isNotEmpty) {
+      ensureRoom(70);
       final h = sf.PdfTextElement(
         text: 'Son Görsel Kontroller (${visualChecks.length} kayıt)',
         font: fonts.section,
         brush: sf.PdfSolidBrush(primaryTeal),
-      ).draw(page: page, bounds: Rect.fromLTWH(0, y, pageWidth, 0))!;
-      page = h.page;
-      y = h.bounds.bottom + 6;
+      ).draw(
+        page: page,
+        bounds: Rect.fromLTWH(0, y, pageWidth, 0),
+        format: sf.PdfLayoutFormat(layoutType: sf.PdfLayoutType.paginate),
+      );
+      if (h != null) {
+        page = h.page;
+        y = h.bounds.bottom + 6;
+      }
 
       final vLines = visualChecks.take(10).map((c) {
         final metricsSuffix = c.clinicalMetrics.isEmpty
@@ -460,9 +492,11 @@ class LabReportPdfGenerator {
         page: page,
         bounds: Rect.fromLTWH(0, y, pageWidth, 0),
         format: sf.PdfLayoutFormat(layoutType: sf.PdfLayoutType.paginate),
-      )!;
-      page = body.page;
-      y = body.bounds.bottom + 14;
+      );
+      if (body != null) {
+        page = body.page;
+        y = body.bounds.bottom + 14;
+      }
     }
 
     if (y > page.getClientSize().height - 45) {

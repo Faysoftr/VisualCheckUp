@@ -109,10 +109,30 @@ class MedicationReminderRepository {
     final encoded = jsonEncode(reminders.map((r) => r.toJson()).toList());
     await prefs.setString(_remindersKey, encoded);
 
-    final active = reminders.where((r) => r.enabled).toList()
-      ..sort((a, b) => a.minutesFromMidnight.compareTo(b.minutesFromMidnight));
-    final alarmText = active.isNotEmpty
-        ? '${active.first.formattedTime} • ${active.first.title}'
+    final now = DateTime.now();
+    final nowMinutes = now.hour * 60 + now.minute;
+    final active = reminders.where((r) => r.enabled).toList();
+    MedicationReminder? nextAlarm;
+    int bestOffsetMinutes = 1 << 30;
+    for (final r in active) {
+      for (var dayOffset = 0; dayOffset < 7; dayOffset++) {
+        final weekday = ((now.weekday - 1 + dayOffset) % 7) + 1;
+        if (!r.isScheduledForWeekday(weekday)) continue;
+        final offset = dayOffset * 1440 + r.minutesFromMidnight - nowMinutes;
+        if (offset < 0) continue;
+        if (offset < bestOffsetMinutes) {
+          bestOffsetMinutes = offset;
+          nextAlarm = r;
+        }
+        break;
+      }
+    }
+    if (nextAlarm == null && active.isNotEmpty) {
+      active.sort((a, b) => a.minutesFromMidnight.compareTo(b.minutesFromMidnight));
+      nextAlarm = active.first;
+    }
+    final alarmText = nextAlarm != null
+        ? '${nextAlarm.formattedTime} • ${nextAlarm.title}'
         : 'Aktif alarm yok';
     await prefs.setString(_widgetAlarmSummaryKey, alarmText);
     revisionNotifier.value++;
@@ -161,6 +181,20 @@ class MedicationReminderRepository {
     final logs = List<MedicationDoseLog>.from(await loadDoseLogs());
     logs.removeWhere((l) => l.reminderId == reminderId);
     await _persistDoseLogs(logs);
+
+    try {
+      final usages = List<MedicationUsage>.from(await loadMedicationUsage());
+      var changed = false;
+      for (var i = 0; i < usages.length; i++) {
+        if (usages[i].linkedAlarmId == reminderId) {
+          usages[i] = usages[i].copyWith(clearLinkedAlarm: true);
+          changed = true;
+        }
+      }
+      if (changed) {
+        await _persistMedicationUsage(usages);
+      }
+    } catch (_) {}
   }
 
   Future<MedicationReminder?> findById(String reminderId) async {

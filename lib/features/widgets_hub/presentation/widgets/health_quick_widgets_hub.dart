@@ -39,9 +39,9 @@ class HealthQuickWidgetsHub extends StatefulWidget {
 
 class _HealthQuickWidgetsHubState extends State<HealthQuickWidgetsHub> {
   late final PedometerService _pedometer;
-  late final SobrietyRepository _sobrietyRepo;
-  late final LabsVitalsRepository _vitalsRepo;
-  late final MedicationReminderRepository _medRepo;
+  late SobrietyRepository _sobrietyRepo;
+  late LabsVitalsRepository _vitalsRepo;
+  late MedicationReminderRepository _medRepo;
 
   bool _hubVisible = true;
   List<QuickWidgetType> _enabled = List<QuickWidgetType>.from(
@@ -68,6 +68,22 @@ class _HealthQuickWidgetsHubState extends State<HealthQuickWidgetsHub> {
     _pedometer.ensureLoaded();
     _refreshAll();
     QuickWidgetsPreferences.bindWidgetDeepLinkHandler(_handleWidgetDeepLink);
+  }
+
+  @override
+  void didUpdateWidget(covariant HealthQuickWidgetsHub oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final sobrietyChanged =
+        widget.sobrietyRepository != oldWidget.sobrietyRepository;
+    final vitalsChanged = widget.vitalsRepository != oldWidget.vitalsRepository;
+    final medChanged =
+        widget.medicationRepository != oldWidget.medicationRepository;
+    if (sobrietyChanged || vitalsChanged || medChanged) {
+      _sobrietyRepo = widget.sobrietyRepository ?? SobrietyRepository();
+      _vitalsRepo = widget.vitalsRepository ?? LabsVitalsRepository();
+      _medRepo = widget.medicationRepository ?? MedicationReminderRepository();
+      _refreshAll();
+    }
   }
 
   @override

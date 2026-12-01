@@ -782,13 +782,22 @@ class LabReportAnalyzer {
     final unit =
         (customUnit != null && customUnit.trim().isNotEmpty) ? customUnit.trim() : spec.unit;
 
+    final usesCanonicalUnit =
+        customUnit == null ||
+        customUnit.trim().isEmpty ||
+        customUnit.trim().toLowerCase() == spec.unit.trim().toLowerCase();
+
     final LabStatus status;
     final String note;
 
-    if (spec.criticalLow != null && value <= spec.criticalLow!) {
+    if (usesCanonicalUnit &&
+        spec.criticalLow != null &&
+        value <= spec.criticalLow!) {
       status = LabStatus.criticalLow;
       note = '${spec.lowNote} Belirgin düşük değer; gecikmeden doktora başvurun.';
-    } else if (spec.criticalHigh != null && value >= spec.criticalHigh!) {
+    } else if (usesCanonicalUnit &&
+        spec.criticalHigh != null &&
+        value >= spec.criticalHigh!) {
       status = LabStatus.criticalHigh;
       note = '${spec.highNote} Belirgin yüksek değer; gecikmeden doktora başvurun.';
     } else if (minRef != null && value < minRef) {

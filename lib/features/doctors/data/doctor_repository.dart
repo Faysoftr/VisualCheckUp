@@ -305,6 +305,20 @@ class DoctorRepository {
     return list;
   }
 
+  Future<List<DoctorProfile>> _loadLocalApplications() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_applicationsKey);
+    if (raw == null || raw.isEmpty) return <DoctorProfile>[];
+    try {
+      final decoded = jsonDecode(raw) as List<dynamic>;
+      return decoded
+          .map((e) => DoctorProfile.fromJson(e as Map<String, dynamic>))
+          .toList();
+    } catch (_) {
+      return <DoctorProfile>[];
+    }
+  }
+
   Future<void> _saveLocalApplications(List<DoctorProfile> list) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(
@@ -318,7 +332,7 @@ class DoctorRepository {
       status: DoctorApplicationStatus.pending,
       isVerified: false,
     );
-    final list = await loadApplicationsForAdmin();
+    final list = await _loadLocalApplications();
     list.removeWhere((d) => d.uid == normalized.uid);
     list.insert(0, normalized);
     await _saveLocalApplications(list);
@@ -335,7 +349,24 @@ class DoctorRepository {
   }
 
   Future<DoctorProfile?> loadMyApplication(String uid) async {
-    final apps = await loadApplicationsForAdmin();
+    if (uid.trim().isEmpty) return null;
+    if (_canUseFirestore) {
+      try {
+        final doc = await _db.collection('doctor_applications').doc(uid).get();
+        if (doc.exists && doc.data() != null) {
+          final remote = DoctorProfile.fromJson(
+            doc.data()!,
+            fallbackUid: doc.id,
+          );
+          final local = await _loadLocalApplications();
+          local.removeWhere((d) => d.uid == remote.uid);
+          local.insert(0, remote);
+          await _saveLocalApplications(local);
+          return remote;
+        }
+      } catch (_) {}
+    }
+    final apps = await _loadLocalApplications();
     for (final a in apps) {
       if (a.uid == uid) return a;
     }
@@ -346,22 +377,24 @@ class DoctorRepository {
     String uid, {
     String? purchasedPackage,
   }) async {
-    final apps = await loadApplicationsForAdmin();
+    final apps = await _loadLocalApplications();
     final index = apps.indexWhere((a) => a.uid == uid);
+    String? effectivePackage = purchasedPackage;
     if (index != -1) {
+      effectivePackage ??= apps[index].purchasedPackage;
       apps[index] = apps[index].copyWith(
         isPaid: true,
-        purchasedPackage: purchasedPackage ?? apps[index].purchasedPackage,
+        purchasedPackage: effectivePackage,
       );
       await _saveLocalApplications(apps);
-      if (_canUseFirestore) {
-        try {
-          await _db.collection('doctor_applications').doc(uid).set({
-            'isPaid': true,
-            'purchasedPackage': purchasedPackage ?? apps[index].purchasedPackage,
-          }, SetOptions(merge: true));
-        } catch (_) {}
-      }
+    }
+    if (_canUseFirestore) {
+      try {
+        await _db.collection('doctor_applications').doc(uid).set({
+          'isPaid': true,
+          'purchasedPackage': ?effectivePackage,
+        }, SetOptions(merge: true));
+      } catch (_) {}
     }
   }
 
@@ -388,9 +421,13 @@ class DoctorRepository {
     }
     await _saveLocalApplications(updatedApps);
 
-    if (target != null && approve) {
+    if (target != null) {
       final doctors = await _loadLocalDoctors();
-      doctors[doctorUid] = target;
+      if (approve) {
+        doctors[doctorUid] = target;
+      } else {
+        doctors.remove(doctorUid);
+      }
       await _saveLocalDoctors(doctors);
     }
 
@@ -483,9 +520,18 @@ class DoctorRepository {
       createdAt: now,
     );
 
-    final all = await loadFollowUpRequests();
-    all.insert(0, req);
     final prefs = await SharedPreferences.getInstance();
+    final all = <PatientFollowUpRequest>[];
+    final raw = prefs.getString(_followUpsKey);
+    if (raw != null && raw.isNotEmpty) {
+      try {
+        final decoded = jsonDecode(raw) as List<dynamic>;
+        for (final item in decoded) {
+          all.add(PatientFollowUpRequest.fromJson(item as Map<String, dynamic>));
+        }
+      } catch (_) {}
+    }
+    all.insert(0, req);
     await prefs.setString(
       _followUpsKey,
       jsonEncode(all.map((e) => e.toJson()).toList()),
@@ -507,12 +553,21 @@ class DoctorRepository {
     required String status,
     String doctorNote = '',
   }) async {
-    final all = await loadFollowUpRequests();
+    final prefs = await SharedPreferences.getInstance();
+    final all = <PatientFollowUpRequest>[];
+    final raw = prefs.getString(_followUpsKey);
+    if (raw != null && raw.isNotEmpty) {
+      try {
+        final decoded = jsonDecode(raw) as List<dynamic>;
+        for (final item in decoded) {
+          all.add(PatientFollowUpRequest.fromJson(item as Map<String, dynamic>));
+        }
+      } catch (_) {}
+    }
     final updated = all.map((r) {
       if (r.id != requestId) return r;
       return r.copyWith(status: status, doctorNote: doctorNote);
     }).toList();
-    final prefs = await SharedPreferences.getInstance();
     await prefs.setString(
       _followUpsKey,
       jsonEncode(updated.map((e) => e.toJson()).toList()),
