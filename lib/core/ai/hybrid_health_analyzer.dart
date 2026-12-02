@@ -117,6 +117,7 @@ class HybridHealthAnalyzer implements HealthAnalyzer {
       structuralFeatures: structural,
       baseline: options.baseline,
       skinContext: skinContext,
+      tongueContext: options.tongueContext,
       eyeScanMode: options.eyeScanMode,
     );
 
@@ -124,6 +125,15 @@ class HybridHealthAnalyzer implements HealthAnalyzer {
     final aiClinicalMetrics = <String, String>{
       'CIE L* / a* / b*':
           '${sample.lab.l.toStringAsFixed(0)} / ${sample.lab.a.toStringAsFixed(0)} / ${sample.lab.b.toStringAsFixed(0)}',
+      if (category == CheckCategory.tongue) ...{
+        isTr ? 'Üst/Arka Pas Oranı' : 'Posterior Coating':
+            '%${(structural.tonguePosteriorCoatingRatio * 100).toStringAsFixed(0)}',
+        isTr ? 'Toplam Pas / Kaplama' : 'Total Coating':
+            '%${(structural.coatingPatchRatio * 100).toStringAsFixed(0)}',
+        if (structural.tongueTipMarginErythemaIndex > 0)
+          isTr ? 'Uç & Kenar Kızarıklık (EI)' : 'Tip/Margin Erythema (EI)':
+              structural.tongueTipMarginErythemaIndex.toStringAsFixed(1),
+      },
       if (category == CheckCategory.face ||
           category == CheckCategory.skinCondition)
         isTr ? 'Fitzpatrick Fototip' : 'Fitzpatrick Phototype':
@@ -149,7 +159,14 @@ class HybridHealthAnalyzer implements HealthAnalyzer {
         baselineComparisonNote: baselineNote,
         clinicalMetrics: aiClinicalMetrics,
       );
-      final safeResult = _applySkinSafetyFloor(parsed, options.languageCode);
+      var safeResult = _applySkinSafetyFloor(parsed, options.languageCode);
+      if (category == CheckCategory.tongue) {
+        safeResult = _applyTongueSafetyFloor(
+          safeResult,
+          structural: structural,
+          options: options,
+        );
+      }
       if (cache != null) {
         await cache.saveCachedAiResult(cacheFingerprint, safeResult);
       }
@@ -164,6 +181,106 @@ class HybridHealthAnalyzer implements HealthAnalyzer {
         options: options,
       );
     }
+  }
+
+  AnalysisResult _applyTongueSafetyFloor(
+    AnalysisResult result, {
+    required StructuralFeatures structural,
+    required AnalysisOptions options,
+  }) {
+    if (result.confidence <= 0.0) return result; // target mismatch / ungradable
+    final ctx = options.tongueContext;
+    final strongRootCoat = structural.tonguePosteriorCoatingRatio >= 0.45;
+    final strongRedness =
+        structural.tongueBodyRednessRatio >= 0.55 &&
+        structural.tongueTipMarginErythemaIndex >= 25.0;
+    final hasClinicalFlag =
+        ctx != null &&
+        (ctx.hasPediatricFeverFlag || ctx.hasPersistentDurationFlag);
+
+    if (!strongRootCoat && !strongRedness && !hasClinicalFlag) {
+      return result;
+    }
+
+    final isTr = options.languageCode.toLowerCase() == 'tr';
+    final obs = [...result.observations];
+    final recs = [...result.recommendations];
+    final warns = [...result.warningFlags];
+    final findings = [...result.matchedFindingIds];
+    var risk = result.riskLevel;
+    var title = result.summaryTitle;
+    var detail = result.summaryDetail;
+
+    if (strongRootCoat &&
+        !findings.contains('tongue_thick_white_coating') &&
+        !findings.contains('tongue_yellow_orange_coating')) {
+      final coatId = structural.hasTongueYellowCoating
+          ? 'tongue_yellow_orange_coating'
+          : 'tongue_thick_white_coating';
+      findings.add(coatId);
+      obs.add(
+        isTr
+            ? 'Bölgesel ölçümde dil üst/arka kısmında belirgin pas/kaplama (%${(structural.tonguePosteriorCoatingRatio * 100).toStringAsFixed(0)}) saptandı.'
+            : 'Zonal measurement detected prominent posterior tongue coating (${(structural.tonguePosteriorCoatingRatio * 100).toStringAsFixed(0)}%).',
+      );
+    }
+
+    if (strongRedness && !findings.contains('tongue_strawberry_or_atrophic_red')) {
+      findings.add('tongue_strawberry_or_atrophic_red');
+      obs.add(
+        isTr
+            ? 'Bölgesel ölçümde dil ucu ve kenarlarında belirgin kızarıklık artışı (EI: ${structural.tongueTipMarginErythemaIndex.toStringAsFixed(1)}) saptandı.'
+            : 'Zonal measurement detected elevated redness along tongue tip/margins (EI: ${structural.tongueTipMarginErythemaIndex.toStringAsFixed(1)}).',
+      );
+    }
+
+    if (risk == RiskLevel.normal && (strongRootCoat || strongRedness)) {
+      risk = RiskLevel.attention;
+      findings.remove('tongue_healthy_pink');
+      if (strongRootCoat && strongRedness) {
+        title = isTr
+            ? 'Dilde Üst/Arka Pas Tabakası ve Kızarıklık İpucu'
+            : 'Posterior Tongue Coating & Redness Cue';
+        detail = isTr
+            ? 'Bölgesel doku ölçümünde dilin arka/üst kısmında pas tabakası ve kenar/uç bölgelerde kızarıklık artışı saptandı. Şikayet veya ateş eşlik ediyorsa hekim değerlendirmesi önerilir.'
+            : 'Zonal analysis detected posterior tongue coating alongside tip/margin redness. Consider clinical evaluation if symptoms or fever are present.';
+      } else if (strongRootCoat) {
+        title = isTr
+            ? 'Dilde Üst / Arka Bölgede Pas Tabakası İpucu'
+            : 'Posterior Tongue Coating Cue';
+      } else {
+        title = isTr
+            ? 'Dil Gövdesi ve Kenarlarında Kızarıklık İpucu'
+            : 'Tongue Erythema / Redness Cue';
+      }
+    }
+
+    if (ctx != null && ctx.hasPediatricFeverFlag) {
+      if (risk == RiskLevel.normal) risk = RiskLevel.attention;
+      warns.add(
+        isTr
+            ? 'Çocuklarda ateşle birlikte dil bulguları mutlaka Çocuk Sağlığı ve Hastalıkları uzmanınca değerlendirilmelidir.'
+            : 'Tongue findings accompanied by fever in a child should be evaluated by a pediatrician.',
+      );
+    }
+    if (ctx != null && ctx.hasPersistentDurationFlag) {
+      if (risk == RiskLevel.normal) risk = RiskLevel.attention;
+      recs.add(
+        isTr
+            ? '2 haftadan uzun süren dil pası veya kızarıklık için KBB / Diş Hekimi muayenesi önerilir.'
+            : 'Findings lasting over 2 weeks should be reviewed by an ENT specialist or dentist.',
+      );
+    }
+
+    return result.copyWith(
+      riskLevel: risk,
+      summaryTitle: title,
+      summaryDetail: detail,
+      observations: obs.toSet().toList(),
+      recommendations: recs.toSet().toList(),
+      warningFlags: warns.toSet().toList(),
+      matchedFindingIds: findings.toSet().toList(),
+    );
   }
 
   AnalysisResult _applySkinSafetyFloor(
@@ -209,6 +326,7 @@ class HybridHealthAnalyzer implements HealthAnalyzer {
       'eyeScanMode': options.eyeScanMode.name,
       'useWhiteReference': options.useWhiteReference,
       'baseline': options.baseline?.toJson(),
+      'tongueContext': options.tongueContext?.toJson(),
       'skinContext': skinContext == null
           ? null
           : {

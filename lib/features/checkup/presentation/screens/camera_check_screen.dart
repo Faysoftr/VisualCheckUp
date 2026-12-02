@@ -18,6 +18,7 @@ import 'package:visualcheckup/features/checkup/domain/analysis_result.dart';
 import 'package:visualcheckup/features/checkup/domain/category_baseline.dart';
 import 'package:visualcheckup/features/checkup/domain/check_category.dart';
 import 'package:visualcheckup/features/checkup/domain/health_analyzer.dart';
+import 'package:visualcheckup/features/checkup/domain/tongue_check_context.dart';
 import 'package:visualcheckup/features/checkup/presentation/screens/quick_color_card_screen.dart';
 import 'package:visualcheckup/features/checkup/presentation/screens/result_screen.dart';
 import 'package:visualcheckup/features/checkup/presentation/widgets/module_reference_sheet.dart';
@@ -70,6 +71,7 @@ class _CameraCheckScreenState extends State<CameraCheckScreen>
   Offset? _lastFocusPoint;
   bool _scaleReferenceIncluded = false;
   late EyeScanMode _eyeScanMode;
+  TongueCheckContext _tongueContext = const TongueCheckContext();
 
   @override
   void initState() {
@@ -564,6 +566,10 @@ class _CameraCheckScreenState extends State<CameraCheckScreen>
               allowCloudAi: allowCloudAi,
               languageCode: langCode,
               eyeScanMode: _eyeScanMode,
+              tongueContext: widget.category == CheckCategory.tongue &&
+                      _tongueContext.hasAnyInput
+                  ? _tongueContext
+                  : null,
             ),
           )
           .timeout(
@@ -1309,6 +1315,64 @@ class _CameraCheckScreenState extends State<CameraCheckScreen>
                                 ),
                               ),
                             ),
+                          if (widget.category == CheckCategory.tongue)
+                            InkWell(
+                              key: const Key('camera_tongue_context_pill'),
+                              borderRadius: BorderRadius.circular(20),
+                              onTap: _openTongueContextSheet,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 5,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: _tongueContext.hasAnyInput
+                                      ? const Color(
+                                          0xFFD65A6F,
+                                        ).withValues(alpha: 0.30)
+                                      : Colors.white10,
+                                  borderRadius: BorderRadius.circular(20),
+                                  border: Border.all(
+                                    color: _tongueContext.hasAnyInput
+                                        ? const Color(0xFFFF8FA2)
+                                        : Colors.white24,
+                                  ),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      Icons.medical_information_outlined,
+                                      size: 14,
+                                      color: _tongueContext.hasAnyInput
+                                          ? const Color(0xFFFFA6B5)
+                                          : Colors.white70,
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      _tongueContext.hasAnyInput
+                                          ? (Localizations.localeOf(
+                                                    context,
+                                                  ).languageCode.toLowerCase() ==
+                                                  'tr'
+                                              ? 'Klinik Bilgi (${_tongueContext.activeCount})'
+                                              : 'Clinical Info (${_tongueContext.activeCount})')
+                                          : (Localizations.localeOf(
+                                                    context,
+                                                  ).languageCode.toLowerCase() ==
+                                                  'tr'
+                                              ? 'Klinik Bilgi'
+                                              : 'Clinical Info'),
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
                           InkWell(
                             borderRadius: BorderRadius.circular(20),
                             onTap: () => ModuleReferenceSheet.show(
@@ -1805,6 +1869,152 @@ class _CameraCheckScreenState extends State<CameraCheckScreen>
 
     return Center(child: CameraPreview(_controller!));
   }
+
+  Future<void> _openTongueContextSheet() async {
+    final isTr =
+        Localizations.localeOf(context).languageCode.toLowerCase() == 'tr';
+    var draft = _tongueContext;
+    final updated = await showModalBottomSheet<TongueCheckContext>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      useSafeArea: true,
+      builder: (sheetCtx) {
+        return StatefulBuilder(
+          builder: (ctx, setSheetState) {
+            return SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      isTr
+                          ? 'Dil Kontrolü — Klinik Bilgi (Opsiyonel)'
+                          : 'Tongue Check — Clinical Context (Optional)',
+                      style: Theme.of(ctx).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      isTr
+                          ? 'Eşlik eden belirtileri işaretlemek görsel bulguların (pas, kızarıklık) daha doğru yorumlanmasına yardımcı olur; tıbbi teşhis yerine geçmez.'
+                          : 'Selecting accompanying symptoms helps interpret visual findings (coating, redness); it does not replace a medical diagnosis.',
+                      style: Theme.of(ctx).textTheme.bodySmall?.copyWith(
+                        color: Theme.of(ctx).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        FilterChip(
+                          key: const Key('tongue_ctx_child'),
+                          label: Text(
+                            isTr ? 'Çocuk (18 yaş altı)' : 'Child (< 18)',
+                          ),
+                          selected: draft.isChild,
+                          onSelected: (v) => setSheetState(
+                            () => draft = draft.copyWith(isChild: v),
+                          ),
+                        ),
+                        FilterChip(
+                          key: const Key('tongue_ctx_fever'),
+                          label: Text(isTr ? 'Ateş var' : 'Fever'),
+                          selected: draft.hasFever,
+                          onSelected: (v) => setSheetState(
+                            () => draft = draft.copyWith(hasFever: v),
+                          ),
+                        ),
+                        FilterChip(
+                          key: const Key('tongue_ctx_sore_throat'),
+                          label: Text(isTr ? 'Boğaz ağrısı' : 'Sore throat'),
+                          selected: draft.hasSoreThroat,
+                          onSelected: (v) => setSheetState(
+                            () => draft = draft.copyWith(hasSoreThroat: v),
+                          ),
+                        ),
+                        FilterChip(
+                          key: const Key('tongue_ctx_dry_mouth'),
+                          label: Text(
+                            isTr ? 'Ağız kuruluğu / az su' : 'Dry mouth',
+                          ),
+                          selected: draft.hasDryMouth,
+                          onSelected: (v) => setSheetState(
+                            () => draft = draft.copyWith(hasDryMouth: v),
+                          ),
+                        ),
+                        FilterChip(
+                          key: const Key('tongue_ctx_antibiotics'),
+                          label: Text(
+                            isTr
+                                ? 'Yakın dönem antibiyotik'
+                                : 'Recent antibiotics',
+                          ),
+                          selected: draft.recentAntibiotics,
+                          onSelected: (v) => setSheetState(
+                            () => draft = draft.copyWith(recentAntibiotics: v),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    Text(
+                      isTr
+                          ? 'Pas veya renk değişimi ne zamandır var?'
+                          : 'How long has the coating or color change been present?',
+                      style: Theme.of(ctx).textTheme.labelLarge?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      children: [
+                        for (final dur in TongueCoatingDuration.values)
+                          ChoiceChip(
+                            label: Text(isTr ? dur.labelTr : dur.labelEn),
+                            selected: draft.duration == dur,
+                            onSelected: (_) => setSheetState(
+                              () => draft = draft.copyWith(duration: dur),
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    Row(
+                      children: [
+                        TextButton(
+                          onPressed: () => Navigator.of(
+                            ctx,
+                          ).pop(const TongueCheckContext()),
+                          child: Text(isTr ? 'Temizle' : 'Clear'),
+                        ),
+                        const Spacer(),
+                        FilledButton(
+                          key: const Key('tongue_ctx_apply_btn'),
+                          onPressed: () => Navigator.of(ctx).pop(draft),
+                          child: Text(isTr ? 'Uygula' : 'Apply'),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+
+    if (updated != null && mounted) {
+      setState(() => _tongueContext = updated);
+    }
+  }
 }
 
 class _AnatomicalReticlePainter extends CustomPainter {
@@ -1907,11 +2117,26 @@ class _AnatomicalReticlePainter extends CustomPainter {
           ..close();
         canvas.drawPath(tongue, framePaint);
         canvas.drawLine(Offset(cx, h * 0.18), Offset(cx, h * 0.72), guidePaint);
+        // Subtle zonal guides (Root/Coating vs Center vs Tip/Margins)
+        final zonePaint = Paint()
+          ..color = const Color(0xFF5CE1D6).withValues(alpha: 0.42)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.0;
+        canvas.drawLine(
+          Offset(w * 0.22, h * 0.40),
+          Offset(w * 0.78, h * 0.40),
+          zonePaint,
+        );
+        canvas.drawLine(
+          Offset(w * 0.28, h * 0.64),
+          Offset(w * 0.72, h * 0.64),
+          zonePaint,
+        );
         _drawLabel(
           canvas,
           isTurkish
-              ? 'Dilinizi bu alana yaklaştırın'
-              : 'Move tongue near this area',
+              ? 'Dili kökten uca çerçeveye ortalayın (gün ışığı)'
+              : 'Align tongue root to tip in daylight',
           Offset(cx, h * 0.94),
           maxWidth: w - 16,
         );

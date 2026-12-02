@@ -27,6 +27,39 @@ class IsolatedOrganResult {
   final String organLabelEn;
 }
 
+/// Pixel-level anatomical tongue segmentation on a normalized 160x160 centered
+/// square grid, shared by both [OrganIsolatorService] (visual macro isolation)
+/// and [ColorHealthAnalyzer] / [StructuralFeatureAnalyzer] (masked zonal color
+/// & coating/erythema analysis).
+class TongueSegmentation {
+  const TongueSegmentation({
+    required this.gridImage,
+    required this.mask,
+    required this.width,
+    required this.height,
+    required this.minX,
+    required this.minY,
+    required this.maxX,
+    required this.maxY,
+    required this.pixelCount,
+    required this.usedFallbackShield,
+  });
+
+  final img.Image gridImage;
+  final List<bool> mask;
+  final int width;
+  final int height;
+  final int minX;
+  final int minY;
+  final int maxX;
+  final int maxY;
+  final int pixelCount;
+  final bool usedFallbackShield;
+
+  double get coverageRatio =>
+      width * height > 0 ? pixelCount / (width * height) : 0.0;
+}
+
 /// Pure-Dart on-device anatomical isolator that segments & tightly crops the
 /// target organ (tongue without face/neck/teeth, nail without hand/fingers,
 /// eye without face/forehead, lesion inside dermatoscope lens, etc.) onto a
@@ -112,40 +145,142 @@ class OrganIsolatorService {
   }
 
   // ---------------------------------------------------------------------------
-  // 1. TONGUE ISOLATION (Removes face, nose, cheeks, teeth, chin & neck)
+  // 1. TONGUE SEGMENTATION & ISOLATION
+  //    (Removes face, nose, upper lip, teeth, chin, neck & clothes/background
+  //    while preserving upper coated dorsum AND pink/red tip & margins)
   // ---------------------------------------------------------------------------
 
-  static IsolatedOrganResult _isolateTongue(img.Image src) {
+  static TongueSegmentation segmentTongue(img.Image src) {
     const grid = 160;
     final small = _centeredSquareGrid(src, grid);
+    final totalPixels = grid * grid;
 
-    // 1. Detect upper teeth / dark oral-pharyngeal arch (y = 18..68) so upper
-    //    lip, nose, and upper teeth are strictly above the tongue crop!
-    var archBottomY = 26;
-    for (var y = 18; y < 68; y++) {
-      var teethOrDarkCols = 0;
-      for (var x = 44; x < 116; x++) {
+    // 1. Border-connected exterior background prior (GrabCut-style):
+    //    Flood-fills neutral/cool clothes (grey/white/blue shirts), dark
+    //    room background, and warm epidermal cheek/chin/neck skin connected to
+    //    the left, right, or bottom borders so clothes & skin can NEVER leak
+    //    into the tongue mask.
+    final isExteriorCandidate = List<bool>.filled(totalPixels, false);
+    for (var y = 0; y < grid; y++) {
+      for (var x = 0; x < grid; x++) {
         final p = small.getPixel(x, y);
         final r = p.r.toDouble();
         final g = p.g.toDouble();
         final b = p.b.toDouble();
         final l = 0.299 * r + 0.587 * g + 0.114 * b;
-        if (l < 75 || (l >= 185 && (r - g) < 20)) {
-          teethOrDarkCols++;
+        final rg = r - g;
+        final gb = g - b;
+
+        final isNeutralOrCoolBg = rg < 14.0 && !(b >= g && (b - g) >= 10.0 && r >= 80 && r >= b * 0.72);
+        final isWarmSkinBg = rg >= 12.0 && gb > (rg * 0.31 + 5.0);
+        // Stop exterior flood-fill at dark oral-cavity shadow (`l < 56`) so
+        // outside face/cheek skin never leaks across the dark mouth opening
+        // into an interior yellow-coated tongue dorsum!
+        if (l >= 56.0 && (isNeutralOrCoolBg || isWarmSkinBg)) {
+          isExteriorCandidate[y * grid + x] = true;
         }
-      }
-      if (teethOrDarkCols >= 28) {
-        archBottomY = y;
       }
     }
 
-    final startTongueY = math.max(22, archBottomY - 8);
-    final cand = List<bool>.filled(grid * grid, false);
-    final isTeethOrOralShadow = List<bool>.filled(grid * grid, false);
+    final isExteriorBg = List<bool>.filled(totalPixels, false);
+    final queue = <int>[];
+    void trySeed(int x, int y) {
+      final idx = y * grid + x;
+      if (!isExteriorBg[idx] && isExteriorCandidate[idx]) {
+        isExteriorBg[idx] = true;
+        queue.add(idx);
+      }
+    }
 
-    for (var y = startTongueY; y < grid - 6; y++) {
-      for (var x = 28; x < grid - 28; x++) {
+    for (var y = 0; y < grid; y++) {
+      trySeed(0, y);
+      trySeed(1, y);
+      trySeed(grid - 1, y);
+      trySeed(grid - 2, y);
+    }
+    for (var x = 0; x < grid; x++) {
+      trySeed(x, grid - 1);
+      trySeed(x, grid - 2);
+      // Top border seeds only for clearly non-mucosa skin/walls
+      trySeed(x, 0);
+    }
+
+    var qHead = 0;
+    while (qHead < queue.length) {
+      final cur = queue[qHead++];
+      final cx = cur % grid;
+      final cy = cur ~/ grid;
+      if (cx > 0) trySeed(cx - 1, cy);
+      if (cx < grid - 1) trySeed(cx + 1, cy);
+      if (cy > 0) trySeed(cx, cy - 1);
+      if (cy < grid - 1) trySeed(cx, cy + 1);
+    }
+
+    // If >88% of the entire frame flooded (e.g., solid close-up color swatch
+    // or macro test patch filling the full frame), disable exterior rejection.
+    final exteriorFloodCount = queue.length;
+    if (exteriorFloodCount > (totalPixels * 0.88).round()) {
+      for (var i = 0; i < totalPixels; i++) {
+        isExteriorBg[i] = false;
+      }
+    }
+
+    // 2. Detect the upper mouth-opening / upper-teeth horizontal arch (y=14..68)
+    //    so upper lip, nose, and upper teeth stay strictly above the tongue.
+    final rowArchCounts = List<int>.filled(grid, 0);
+    var archPeakY = -1;
+    var archPeakCount = 0;
+    for (var y = 14; y < 68; y++) {
+      var darkOrTeethCols = 0;
+      for (var x = 36; x < 124; x++) {
+        final p = small.getPixel(x, y);
+        final r = p.r.toDouble();
+        final g = p.g.toDouble();
+        final b = p.b.toDouble();
+        final l = 0.299 * r + 0.587 * g + 0.114 * b;
+        final maxC = math.max(r, math.max(g, b));
+        final minC = math.min(r, math.min(g, b));
+        final sat = maxC > 0 ? (maxC - minC) / maxC : 0.0;
+        final isDarkArch = l < 72.0;
+        final isIvoryTooth = l >= 182.0 && (r - g) < 19.0 && (g - b) >= -4.0 && sat <= 0.24;
+        if (isDarkArch || isIvoryTooth) {
+          darkOrTeethCols++;
+        }
+      }
+      rowArchCounts[y] = darkOrTeethCols;
+      if (darkOrTeethCols > archPeakCount) {
+        archPeakCount = darkOrTeethCols;
+        archPeakY = y;
+      }
+    }
+
+    final hasExteriorContext =
+        exteriorFloodCount >= (totalPixels * 0.12).round() &&
+        exteriorFloodCount <= (totalPixels * 0.88).round();
+
+    var startTongueY = 22;
+    if (archPeakY != -1 && archPeakCount >= 22) {
+      var archBottomY = archPeakY;
+      final maxWalkY = math.min(72, archPeakY + 14);
+      for (var y = archPeakY + 1; y <= maxWalkY; y++) {
+        if (rowArchCounts[y] >= 28) {
+          archBottomY = y;
+        } else {
+          break;
+        }
+      }
+      startTongueY = math.max(20, archBottomY - 2);
+    }
+
+    // 3. Illumination-invariant tongue mucosa + interior coated dorsum mask
+    final cand = List<bool>.filled(totalPixels, false);
+    final isTeethOrOralShadow = List<bool>.filled(totalPixels, false);
+
+    for (var y = startTongueY; y < grid - 4; y++) {
+      for (var x = 18; x < grid - 18; x++) {
         final idx = y * grid + x;
+        if (isExteriorBg[idx]) continue;
+
         final p = small.getPixel(x, y);
         final r = p.r.toDouble();
         final g = p.g.toDouble();
@@ -158,71 +293,94 @@ class OrganIsolatorService {
         final gb = g - b;
 
         // Dark oral/throat shadow or bright ivory upper teeth
-        final isDarkShadow = l < 66;
-        final isIvoryTooth = l >= 182 && rg < 19 && gb >= -4 && sat <= 0.24;
+        final isDarkShadow = l < 64.0;
+        final isIvoryTooth = l >= 182.0 && rg < 19.0 && gb >= -4.0 && sat <= 0.24;
         if (isDarkShadow || isIvoryTooth) {
           isTeethOrOralShadow[idx] = true;
           continue;
         }
 
-        // Epidermal facial/neck/chin skin has melanin + carotene (`G - B >= 10..45`),
-        // whereas non-keratinized oral tongue mucosa has cool rose/magenta (`G - B <= 7.5`)!
-        final isRoseTongue =
-            l >= 70 && l <= 245 && r >= 108 && rg >= 16.0 && gb <= 7.5;
-        final isPurpleBlueTongue =
-            l >= 45 && l <= 215 && b >= g && (b - g) >= 8.0 && sat >= 0.14;
-        final isCoatedCenter =
-            x >= 50 &&
-            x <= 110 &&
-            y >= startTongueY + 6 &&
-            y <= 132 &&
-            l >= 150 &&
-            l <= 242 &&
-            gb <= 16.0;
+        // Illumination-invariant mucosa check:
+        // Facial/chin skin has high yellow-carotene ratio `gb / rg > 0.35`,
+        // whereas tongue mucosa (even under warm indoor lighting!) stays
+        // hemoglobin-dominant with `gb <= rg * 0.30 + 5.5` and `rg >= 16`.
+        final isMucosaTongue =
+            l >= 62.0 &&
+            l <= 245.0 &&
+            r >= 95.0 &&
+            rg >= 16.0 &&
+            gb <= (rg * 0.30 + 5.5);
 
-        if (isRoseTongue || isPurpleBlueTongue || isCoatedCenter) {
+        // Cyanotic / purplish tongue tissue
+        final isPurpleBlueTongue =
+            l >= 45.0 &&
+            l <= 215.0 &&
+            b >= g &&
+            (b - g) >= 8.0 &&
+            sat >= 0.14 &&
+            r >= 70.0 &&
+            r >= b * 0.65;
+
+        // Interior matte white/cream/yellow coated dorsum (exterior clothes &
+        // border-connected skin were already excluded via border flood-fill above).
+        final isInteriorCoatedDorsum =
+            x >= 44 &&
+            x <= 116 &&
+            y >= startTongueY &&
+            y <= 126 &&
+            l >= 92.0 &&
+            l <= 242.0 &&
+            r >= g - 2.0 &&
+            gb <= (rg * 0.55 + 14.0) &&
+            (rg >= 8.0 || (l >= 145.0 && sat <= 0.24));
+
+        if (isMucosaTongue || isPurpleBlueTongue || isInteriorCoatedDorsum) {
           cand[idx] = true;
         }
       }
     }
 
-    // 2px morphological erosion severs any thin lateral contact with the lips
+    // 2px erosion severs lateral lip/cheek bridges cleanly while preserving
+    // the full coated upper dorsum and narrow child tongue tips.
     final eroded = _erodeMask(_erodeMask(cand, grid, grid), grid, grid);
 
-    // Pick the connected component closest to the anatomical tongue center (0.50, 0.60)
+    // Pick the connected component closest to the anatomical tongue center
     final mainComp = _selectCentralComponent(
       eroded,
       grid,
       grid,
       anchorX: (grid * 0.50).round(),
-      anchorY: (grid * 0.60).round(),
+      anchorY: (grid * 0.56).round(),
     );
 
     List<bool> finalMask;
+    var usedFallback = false;
     int minX = (grid * 0.28).round();
     int maxX = (grid * 0.72).round();
     int minY = (grid * 0.26).round();
     int maxY = (grid * 0.84).round();
 
-    if (mainComp.pixelCount >= 140 &&
-        mainComp.pixelCount <= (grid * grid * 0.68).round()) {
+    if (hasExteriorContext &&
+        mainComp.pixelCount >= 160 &&
+        mainComp.pixelCount <= (totalPixels * 0.74).round()) {
       final dilated = _dilateMask(
         _dilateMask(mainComp.mask, grid, grid),
         grid,
         grid,
       );
-      for (var i = 0; i < grid * grid; i++) {
-        if (isTeethOrOralShadow[i]) dilated[i] = false;
+      for (var i = 0; i < totalPixels; i++) {
+        if (isTeethOrOralShadow[i] || isExteriorBg[i]) {
+          dilated[i] = false;
+        }
       }
 
-      // Intersect with a clean U-shaped anatomical tongue contour centered on
-      // the median X of the core tongue mass so lip/chin edges never leak in.
+      // Compute median X and adaptive half-width from the actual detected tongue
       final coreCols = <int>[];
       var topY = grid;
       var botY = 0;
       for (var y = 0; y < grid; y++) {
         for (var x = 0; x < grid; x++) {
-          if (mainComp.mask[y * grid + x]) {
+          if (dilated[y * grid + x]) {
             coreCols.add(x);
             if (y < topY) topY = y;
             if (y > botY) botY = y;
@@ -233,7 +391,29 @@ class OrganIsolatorService {
       final midX = coreCols.isNotEmpty
           ? coreCols[coreCols.length ~/ 2].toDouble()
           : grid * 0.5;
-      const maxHalfW = 38.0;
+
+      // Measure row widths in upper-middle body to derive adaptive max half-width
+      final bodyHalfWidths = <double>[];
+      final bodyEndY = topY + ((botY - topY) * 0.65).round();
+      for (var y = topY; y <= bodyEndY; y++) {
+        var rowL = grid;
+        var rowR = -1;
+        for (var x = 0; x < grid; x++) {
+          if (dilated[y * grid + x]) {
+            if (x < rowL) rowL = x;
+            if (x > rowR) rowR = x;
+          }
+        }
+        if (rowR > rowL) {
+          bodyHalfWidths.add((rowR - rowL) * 0.5);
+        }
+      }
+      bodyHalfWidths.sort();
+      final adaptiveMaxHalfW = bodyHalfWidths.isNotEmpty
+          ? (bodyHalfWidths[(bodyHalfWidths.length * 0.80).floor().clamp(0, bodyHalfWidths.length - 1)] + 2.0)
+              .clamp(28.0, 41.0)
+          : 38.0;
+
       for (var y = 0; y < grid; y++) {
         if (y < topY || y > botY) {
           for (var x = 0; x < grid; x++) {
@@ -242,10 +422,10 @@ class OrganIsolatorService {
           continue;
         }
         final t = (y - topY) / math.max(1, botY - topY);
-        final taper = t < 0.42
+        final taper = t < 0.45
             ? 1.0
-            : math.cos(((t - 0.42) / 0.58) * (math.pi * 0.44)).clamp(0.22, 1.0);
-        final allowedHalfW = maxHalfW * taper;
+            : math.cos(((t - 0.45) / 0.55) * (math.pi * 0.42)).clamp(0.24, 1.0);
+        final allowedHalfW = adaptiveMaxHalfW * taper;
         for (var x = 0; x < grid; x++) {
           if ((x - midX).abs() > allowedHalfW) {
             dilated[y * grid + x] = false;
@@ -253,7 +433,31 @@ class OrganIsolatorService {
         }
       }
 
-      finalMask = _fillRowSpansSmooth(dilated, grid, grid);
+      // Smoothly fill interior holes on each scanline, strictly forbidding
+      // bridging into exterior background (grey shirts / cheek skin).
+      final smoothed = _fillRowSpansSmooth(dilated, grid, grid);
+      for (var i = 0; i < totalPixels; i++) {
+        if (isExteriorBg[i] || isTeethOrOralShadow[i]) {
+          smoothed[i] = false;
+        }
+      }
+
+      // Keep only the single largest connected tongue region after masking
+      final cleaned = _selectCentralComponent(
+        smoothed,
+        grid,
+        grid,
+        anchorX: midX.round().clamp(20, grid - 20),
+        anchorY: ((topY + botY) ~/ 2).clamp(20, grid - 20),
+      );
+
+      if (cleaned.pixelCount >= 180) {
+        finalMask = cleaned.mask;
+      } else {
+        finalMask = _buildTongueShieldMask(grid, grid);
+        usedFallback = true;
+      }
+
       final bounds = _computeMaskBounds(finalMask, grid, grid);
       if (bounds != null) {
         minX = bounds.$1;
@@ -263,6 +467,7 @@ class OrganIsolatorService {
       }
     } else {
       finalMask = _buildTongueShieldMask(grid, grid);
+      usedFallback = true;
       final bounds = _computeMaskBounds(finalMask, grid, grid)!;
       minX = bounds.$1;
       minY = bounds.$2;
@@ -270,15 +475,36 @@ class OrganIsolatorService {
       maxY = bounds.$4;
     }
 
-    return _renderMaskedCrop(
-      src: src,
+    var finalCount = 0;
+    for (final v in finalMask) {
+      if (v) finalCount++;
+    }
+
+    return TongueSegmentation(
+      gridImage: small,
       mask: finalMask,
-      maskW: grid,
-      maskH: grid,
+      width: grid,
+      height: grid,
       minX: minX,
       minY: minY,
       maxX: maxX,
       maxY: maxY,
+      pixelCount: finalCount,
+      usedFallbackShield: usedFallback,
+    );
+  }
+
+  static IsolatedOrganResult _isolateTongue(img.Image src) {
+    final seg = segmentTongue(src);
+    return _renderMaskedCrop(
+      src: src,
+      mask: seg.mask,
+      maskW: seg.width,
+      maskH: seg.height,
+      minX: seg.minX,
+      minY: seg.minY,
+      maxX: seg.maxX,
+      maxY: seg.maxY,
       padFraction: 0.05,
       labelTr: 'Dil Dokusu İzole Edildi',
       labelEn: 'Tongue Tissue Isolated',

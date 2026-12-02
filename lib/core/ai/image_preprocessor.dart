@@ -71,9 +71,9 @@ class ImagePreprocessor {
     switch (category) {
       case CheckCategory.skinCondition:
       case CheckCategory.nail:
+      case CheckCategory.tongue:
         return 768;
       case CheckCategory.eye:
-      case CheckCategory.tongue:
       case CheckCategory.face:
       case CheckCategory.urine:
       case CheckCategory.stool:

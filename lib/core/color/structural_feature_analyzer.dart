@@ -3,6 +3,7 @@ import 'dart:isolate';
 
 import 'package:image/image.dart' as img;
 import 'package:visualcheckup/core/color/color_calibrator.dart';
+import 'package:visualcheckup/core/color/organ_isolator.dart';
 import 'package:visualcheckup/features/checkup/domain/check_category.dart';
 
 /// 0-token on-device 2D spatial & structural feature metrics extracted from
@@ -12,8 +13,9 @@ import 'package:visualcheckup/features/checkup/domain/check_category.dart';
 /// anatomical structures and clinical colorimetric biomarkers that barely
 /// alter the global average color:
 /// - **Tongue:** dark linear fissures/grooves (yarık/çatlak dil), white vs.
-///   yellow coating coverage, geographic tongue (red patches rimmed by white
-///   borders), and mucosal Erythema Index.
+///   yellow coating coverage (global and posterior/root zone), geographic
+///   tongue (red patches rimmed by white borders), mucosal Erythema Index, and
+///   tip/margin hyperemia (redness).
 /// - **Eye:** localized red capillary blood vessels (kılcal kanlanma), compact
 ///   subconjunctival hemorrhage patches, BiliScreen-style scleral yellowness
 ///   index, and palpebral conjunctiva Erythema Index (Collings anemia cue).
@@ -25,9 +27,13 @@ class StructuralFeatures {
   const StructuralFeatures({
     this.fissureGrooveRatio = 0.0,
     this.coatingPatchRatio = 0.0,
+    this.tonguePosteriorCoatingRatio = 0.0,
     this.yellowCoatingRatio = 0.0,
     this.geographicPatchScore = 0.0,
     this.mucosalErythemaIndex = 0.0,
+    this.tongueTipMarginErythemaIndex = 0.0,
+    this.tongueBodyRednessRatio = 0.0,
+    this.tongueSegmentationCoverage = 0.0,
     this.scleraVesselRatio = 0.0,
     this.scleraYellowRatio = 0.0,
     this.scleralBilirubinIndex = 0.0,
@@ -45,10 +51,14 @@ class StructuralFeatures {
   /// Fraction (0..1) of tongue ROI pixels forming dark narrow grooves/fissures.
   final double fissureGrooveRatio;
 
-  /// Fraction (0..1) of tongue ROI covered by pale/whitish-yellow coating.
+  /// Fraction (0..1) of tongue dorsum covered by pale/whitish-yellow coating.
   final double coatingPatchRatio;
 
-  /// Fraction (0..1) of tongue ROI covered specifically by yellowish coating.
+  /// Fraction (0..1) of the upper/posterior (root) tongue zone covered by
+  /// whitish or yellowish coating (pas).
+  final double tonguePosteriorCoatingRatio;
+
+  /// Fraction (0..1) of tongue dorsum covered specifically by yellowish coating.
   final double yellowCoatingRatio;
 
   /// Normalized (0..1) geographic tongue signature (smooth red depapillated
@@ -58,6 +68,16 @@ class StructuralFeatures {
   /// Mean Erythema Index (`100 * (log10(R) - log10(G))`) of non-coated tongue
   /// mucosa pixels.
   final double mucosalErythemaIndex;
+
+  /// Mean Erythema Index of the tongue tip and lateral margins.
+  final double tongueTipMarginErythemaIndex;
+
+  /// Fraction (0..1) of non-coated tongue mucosa pixels showing elevated
+  /// erythema/redness above healthy pink mucosa reference.
+  final double tongueBodyRednessRatio;
+
+  /// Fraction (0..1) of centered square grid segmented as tongue tissue.
+  final double tongueSegmentationCoverage;
 
   /// Fraction (0..1) of eye ROI pixels showing fine red capillary vessels.
   final double scleraVesselRatio;
@@ -105,7 +125,11 @@ class StructuralFeatures {
 
   bool get hasTongueFissures => fissureGrooveRatio >= 0.032;
   bool get hasTongueCoatingPatch => coatingPatchRatio >= 0.24;
+  bool get hasTonguePosteriorCoating => tonguePosteriorCoatingRatio >= 0.24;
   bool get hasTongueYellowCoating => yellowCoatingRatio >= 0.20;
+  bool get hasTongueRedness =>
+      tongueBodyRednessRatio >= 0.28 ||
+      (tongueTipMarginErythemaIndex >= 24.5 && mucosalErythemaIndex >= 22.0);
   bool get hasGeographicTongueCue => geographicPatchScore >= 0.14;
   bool get hasEyeRedVessels => scleraVesselRatio >= 0.025;
   bool get hasEyeYellowPatch => scleraYellowRatio >= 0.08;
@@ -122,9 +146,12 @@ class StructuralFeatures {
       case CheckCategory.tongue:
         return 'fissure=${(fissureGrooveRatio * 100).toStringAsFixed(1)}% '
             'coating=${(coatingPatchRatio * 100).toStringAsFixed(1)}% '
+            'root_coat=${(tonguePosteriorCoatingRatio * 100).toStringAsFixed(1)}% '
             'yellow=${(yellowCoatingRatio * 100).toStringAsFixed(1)}% '
             'geo=${(geographicPatchScore * 100).toStringAsFixed(0)}% '
-            'ei=${mucosalErythemaIndex.toStringAsFixed(1)}';
+            'ei=${mucosalErythemaIndex.toStringAsFixed(1)} '
+            'tip_ei=${tongueTipMarginErythemaIndex.toStringAsFixed(1)} '
+            'red=${(tongueBodyRednessRatio * 100).toStringAsFixed(0)}%';
       case CheckCategory.eye:
         return 'vessels=${(scleraVesselRatio * 100).toStringAsFixed(1)}% '
             'hemorrhage=${(hemorrhagePatchRatio * 100).toStringAsFixed(1)}% '
@@ -173,6 +200,14 @@ class StructuralFeatureAnalyzer {
       return const StructuralFeatures();
     }
 
+    if (category == CheckCategory.tongue) {
+      final baked = img.bakeOrientation(image);
+      final seg = OrganIsolatorService.segmentTongue(baked);
+      if (!seg.usedFallbackShield && seg.pixelCount >= 400) {
+        return _analyzeSegmentedTongue(seg, gains: gains);
+      }
+    }
+
     // Extract central 60% ROI where the target organ sits inside the camera guide.
     final cropW = (image.width * 0.60).round().clamp(12, image.width);
     final cropH = (image.height * 0.60).round().clamp(12, image.height);
@@ -210,6 +245,367 @@ class StructuralFeatureAnalyzer {
     }
   }
 
+  /// Mask-guided zonal tongue analysis directly on the segmented tongue pixels
+  /// (posterior/root coating, center coating, tip/margin erythema, geographic
+  /// patches, and bilateral-flanked intra-lingual fissures).
+  static StructuralFeatures _analyzeSegmentedTongue(
+    TongueSegmentation seg, {
+    WhiteBalanceGains? gains,
+  }) {
+    var gridImg = seg.gridImage;
+    if (gains != null) {
+      gridImg = ColorCalibrator.applyGainsToImage(gridImg, gains);
+    }
+    final w = seg.width;
+    final h = seg.height;
+    final total = w * h;
+
+    // Erode mask by 2px so dark feathered boundary edges never bias color/coating
+    List<bool> erode1(List<bool> m) {
+      final out = List<bool>.filled(total, false);
+      for (var y = 1; y < h - 1; y++) {
+        for (var x = 1; x < w - 1; x++) {
+          final i = y * w + x;
+          if (m[i] && m[i - 1] && m[i + 1] && m[i - w] && m[i + w]) {
+            out[i] = true;
+          }
+        }
+      }
+      return out;
+    }
+
+    final interiorMask = erode1(erode1(seg.mask));
+
+    // Per-row horizontal bounds for margin vs interior zone classification
+    final rowL = List<int>.filled(h, w);
+    final rowR = List<int>.filled(h, -1);
+    for (var y = seg.minY; y <= seg.maxY; y++) {
+      for (var x = seg.minX; x <= seg.maxX; x++) {
+        if (seg.mask[y * w + x]) {
+          if (x < rowL[y]) rowL[y] = x;
+          if (x > rowR[y]) rowR[y] = x;
+        }
+      }
+    }
+    final spanH = math.max(1, seg.maxY - seg.minY + 1);
+
+    // Pass 1: Self-calibrated clean mucosa reference from tip & lateral margins
+    // so warm indoor lighting / camera white balance shifts cancel out.
+    final refEis = <double>[];
+    final refAs = <double>[];
+    final refGbs = <double>[];
+    final refLs = <double>[];
+    final luma = List<double>.filled(total, 0.0);
+
+    for (var y = seg.minY; y <= seg.maxY; y++) {
+      final tY = (y - seg.minY) / spanH;
+      final rSpan = math.max(1, rowR[y] - rowL[y]);
+      for (var x = seg.minX; x <= seg.maxX; x++) {
+        final idx = y * w + x;
+        final p = gridImg.getPixel(x, y);
+        final ri = p.r.round().clamp(0, 255);
+        final gi = p.g.round().clamp(0, 255);
+        final bi = p.b.round().clamp(0, 255);
+        final r = ri.toDouble();
+        final g = gi.toDouble();
+        final b = bi.toDouble();
+        final l = 0.299 * r + 0.587 * g + 0.114 * b;
+        luma[idx] = l;
+
+        if (!interiorMask[idx] || l < 58.0 || l > 246.0) continue;
+        final normX = (x - rowL[y]) / rSpan;
+        final isTipOrMargin = tY >= 0.70 || normX <= 0.20 || normX >= 0.80;
+        if (isTipOrMargin) {
+          refEis.add(ColorCalibrator.erythemaIndex(ri, gi));
+          refAs.add(LabColor.fromRgb(ri, gi, bi).a);
+          refGbs.add(g - b);
+          refLs.add(l);
+        }
+      }
+    }
+
+    double quantile(List<double> values, double q, double fallback) {
+      if (values.isEmpty) return fallback;
+      values.sort();
+      final pos = ((values.length - 1) * q).round().clamp(0, values.length - 1);
+      return values[pos];
+    }
+
+    final refEI = quantile(refEis, 0.72, 16.0);
+    final refA = quantile(refAs, 0.72, 20.0);
+    final refGb = quantile(refGbs, 0.28, 4.0);
+    final refL = quantile(refLs, 0.50, 150.0);
+
+    // Pass 2: Zonal coating (posterior/root + overall), redness/erythema, and
+    // geographic tongue patches strictly within the segmented tongue mask.
+    final pixelClass = List<int>.filled(total, 0);
+    var coatingCount = 0;
+    var yellowCoatingCount = 0;
+    var validDorsumCount = 0;
+    var posteriorCoatingCount = 0;
+    var posteriorValidCount = 0;
+    var redPatchCount = 0;
+    var whiteRimCount = 0;
+    var mucosaEiSum = 0.0;
+    var mucosaEiCount = 0;
+    var tipMarginEiSum = 0.0;
+    var tipMarginEiCount = 0;
+    var redBodyCount = 0;
+
+    for (var y = seg.minY; y <= seg.maxY; y++) {
+      final tY = (y - seg.minY) / spanH;
+      final isPosteriorZone = tY <= 0.46;
+      final rSpan = math.max(1, rowR[y] - rowL[y]);
+      for (var x = seg.minX; x <= seg.maxX; x++) {
+        final idx = y * w + x;
+        if (!interiorMask[idx]) continue;
+
+        final l = luma[idx];
+        if (l < 48.0 || l > 246.0) continue;
+
+        final p = gridImg.getPixel(x, y);
+        final ri = p.r.round().clamp(0, 255);
+        final gi = p.g.round().clamp(0, 255);
+        final bi = p.b.round().clamp(0, 255);
+        final r = ri.toDouble();
+        final g = gi.toDouble();
+        final b = bi.toDouble();
+        final maxC = math.max(r, math.max(g, b));
+        final minC = math.min(r, math.min(g, b));
+        final sat = maxC > 0 ? (maxC - minC) / maxC : 0.0;
+        final redExcess = r - g;
+        final gb = g - b;
+        final ei = ColorCalibrator.erythemaIndex(ri, gi);
+        final lab = LabColor.fromRgb(ri, gi, bi);
+        final normX = (x - rowL[y]) / rSpan;
+        final isTipOrMargin = tY >= 0.72 || normX <= 0.18 || normX >= 0.82;
+        final isCentralDorsum =
+            normX >= 0.12 && normX <= 0.88 && tY <= 0.82;
+
+        validDorsumCount++;
+        if (isPosteriorZone && isCentralDorsum) {
+          posteriorValidCount++;
+        }
+
+        // 1. Absolute whitish/chalky matte coating (strictly excludes glossy
+        //    studio pink highlights where R-G >= 18 and sat > 0.16).
+        final isAbsWhiteCoating =
+            l >= 172.0 && sat <= 0.16 && redExcess < 16.0;
+        // 2. Absolute yellowish-orange coating
+        final isAbsYellowCoating =
+            r >= 145.0 &&
+            g >= 120.0 &&
+            ((r + g) * 0.5 - b) >= 34.0 &&
+            redExcess <= 38.0;
+        // 3. Self-calibrated relative zonal coating (catches real indoor-light
+        //    posterior/dorsum coating where biofilm masks hemoglobin and shifts
+        //    toward beige/yellow-grey relative to the tongue's own clean edges,
+        //    without false-triggering on wet cool-pink studio highlights).
+        final eiDrop = refEI - ei;
+        final gbShift = gb - refGb;
+        final aDrop = refA - lab.a;
+        final isGlossyCoolPinkHighlight =
+            l >= 190.0 && gb <= 8.0 && redExcess >= 16.0;
+        final isRelativeCoating =
+            isCentralDorsum &&
+            !isGlossyCoolPinkHighlight &&
+            refEI >= 17.0 &&
+            l >= refL * 0.70 &&
+            l <= 242.0 &&
+            ((eiDrop >= 5.2 && gbShift >= 5.5 && gb >= 10.5) ||
+                (eiDrop >= 6.5 && aDrop >= 6.0 && sat <= 0.28));
+
+        if (isAbsWhiteCoating || isAbsYellowCoating || isRelativeCoating) {
+          coatingCount++;
+          if (isPosteriorZone && isCentralDorsum) {
+            posteriorCoatingCount++;
+          }
+          if (isAbsYellowCoating ||
+              (isRelativeCoating && gbShift >= 6.5 && gb >= 14.0)) {
+            yellowCoatingCount++;
+          }
+          if (isAbsWhiteCoating && l >= 188.0 && sat <= 0.18) {
+            pixelClass[idx] = 2;
+            whiteRimCount++;
+          }
+        } else {
+          mucosaEiSum += ei;
+          mucosaEiCount++;
+          if (isTipOrMargin) {
+            tipMarginEiSum += ei;
+            tipMarginEiCount++;
+          }
+          if (ei >= 23.0 && lab.a >= 25.0) {
+            redBodyCount++;
+          }
+          if (r >= 135.0 && redExcess >= 58.0 && (r - b) >= 48.0) {
+            pixelClass[idx] = 1;
+            redPatchCount++;
+          }
+        }
+      }
+    }
+
+    // Geographic tongue boundary check
+    var geographicScore = 0.0;
+    if (validDorsumCount > 0 &&
+        redPatchCount >= (validDorsumCount * 0.06) &&
+        whiteRimCount >= (validDorsumCount * 0.03)) {
+      var borderHits = 0;
+      for (var y = math.max(2, seg.minY + 2);
+          y < math.min(h - 2, seg.maxY - 2);
+          y++) {
+        for (var x = math.max(2, seg.minX + 2);
+            x < math.min(w - 2, seg.maxX - 2);
+            x++) {
+          if (pixelClass[y * w + x] != 1) continue;
+          var nearWhite = false;
+          for (var dy = -2; dy <= 2 && !nearWhite; dy++) {
+            for (var dx = -2; dx <= 2; dx++) {
+              if (pixelClass[(y + dy) * w + (x + dx)] == 2) {
+                nearWhite = true;
+                break;
+              }
+            }
+          }
+          if (nearWhite) borderHits++;
+        }
+      }
+      geographicScore =
+          (borderHits / math.max(1, redPatchCount) * 0.75 +
+                  (whiteRimCount / validDorsumCount).clamp(0.0, 0.25))
+              .clamp(0.0, 1.0);
+      if (borderHits < 16) {
+        geographicScore = 0.0;
+      }
+    }
+
+    // Intra-lingual dark fissure detection strictly inside interiorMask
+    final rawFissureCand = List<bool>.filled(total, false);
+    var dorsumPixels = 0;
+    for (var y = math.max(5, seg.minY + 4);
+        y < math.min(h - 5, seg.maxY - 4);
+        y++) {
+      for (var x = math.max(5, seg.minX + 4);
+          x < math.min(w - 5, seg.maxX - 4);
+          x++) {
+        final idx = y * w + x;
+        if (!interiorMask[idx]) continue;
+        dorsumPixels++;
+
+        final center = luma[idx];
+        if (center < 22.0 || center > 165.0) continue;
+
+        final leftTissue =
+            interiorMask[y * w + (x - 3)] && interiorMask[y * w + (x - 4)];
+        final rightTissue =
+            interiorMask[y * w + (x + 3)] && interiorMask[y * w + (x + 4)];
+        final leftL = math.max(luma[y * w + (x - 3)], luma[y * w + (x - 4)]);
+        final rightL = math.max(luma[y * w + (x + 3)], luma[y * w + (x + 4)]);
+        final bilateralHDip = leftTissue && rightTissue
+            ? (math.min(leftL, rightL) - center)
+            : 0.0;
+
+        final topTissue =
+            interiorMask[(y - 3) * w + x] && interiorMask[(y - 4) * w + x];
+        final botTissue =
+            interiorMask[(y + 3) * w + x] && interiorMask[(y + 4) * w + x];
+        final topL = math.max(luma[(y - 3) * w + x], luma[(y - 4) * w + x]);
+        final botL = math.max(luma[(y + 3) * w + x], luma[(y + 4) * w + x]);
+        final bilateralVDip = topTissue && botTissue
+            ? (math.min(topL, botL) - center)
+            : 0.0;
+
+        if (bilateralHDip >= 28.0 || bilateralVDip >= 28.0) {
+          rawFissureCand[idx] = true;
+        }
+      }
+    }
+
+    final visited = List<bool>.filled(total, false);
+    var confirmedFissurePixels = 0;
+    var grooveComponentCount = 0;
+    var globalMinX = w;
+    var globalMaxX = 0;
+    for (var i = 0; i < total; i++) {
+      if (!rawFissureCand[i] || visited[i]) continue;
+      final queue = <int>[i];
+      visited[i] = true;
+      var head = 0;
+      var minX = w;
+      var maxX = 0;
+      var minY = h;
+      var maxY = 0;
+      while (head < queue.length) {
+        final cur = queue[head++];
+        final cx = cur % w;
+        final cy = cur ~/ w;
+        if (cx < minX) minX = cx;
+        if (cx > maxX) maxX = cx;
+        if (cy < minY) minY = cy;
+        if (cy > maxY) maxY = cy;
+        for (var dy = -1; dy <= 1; dy++) {
+          for (var dx = -1; dx <= 1; dx++) {
+            if (dx == 0 && dy == 0) continue;
+            final nx = cx + dx;
+            final ny = cy + dy;
+            if (nx < 0 || nx >= w || ny < 0 || ny >= h) continue;
+            final ni = ny * w + nx;
+            if (rawFissureCand[ni] && !visited[ni]) {
+              visited[ni] = true;
+              queue.add(ni);
+            }
+          }
+        }
+      }
+      final span = math.max(maxX - minX + 1, maxY - minY + 1);
+      if (queue.length >= 8 && span >= 6) {
+        confirmedFissurePixels += queue.length;
+        grooveComponentCount++;
+        if (minX < globalMinX) globalMinX = minX;
+        if (maxX > globalMaxX) globalMaxX = maxX;
+      }
+    }
+
+    // Physiological median lingual sulcus guard centered on the tongue mask
+    double effectiveFissurePixels = confirmedFissurePixels.toDouble();
+    final maskCenterX = (seg.minX + seg.maxX) * 0.5;
+    final maskHalfSpan = (seg.maxX - seg.minX) * 0.14;
+    if (grooveComponentCount == 1 &&
+        globalMinX >= (maskCenterX - maskHalfSpan) &&
+        globalMaxX <= (maskCenterX + maskHalfSpan) &&
+        (globalMaxX - globalMinX) <= 12) {
+      effectiveFissurePixels *= 0.40;
+    }
+
+    final denom = math.max(dorsumPixels + confirmedFissurePixels, 1200);
+    final meanMucosaEi =
+        mucosaEiCount > 0 ? mucosaEiSum / mucosaEiCount : 0.0;
+    final meanTipMarginEi = tipMarginEiCount > 0
+        ? tipMarginEiSum / tipMarginEiCount
+        : meanMucosaEi;
+
+    return StructuralFeatures(
+      fissureGrooveRatio: (effectiveFissurePixels / denom).clamp(0.0, 1.0),
+      coatingPatchRatio: validDorsumCount > 0
+          ? (coatingCount / validDorsumCount).clamp(0.0, 1.0)
+          : 0.0,
+      tonguePosteriorCoatingRatio: posteriorValidCount > 0
+          ? (posteriorCoatingCount / posteriorValidCount).clamp(0.0, 1.0)
+          : 0.0,
+      yellowCoatingRatio: validDorsumCount > 0
+          ? (yellowCoatingCount / validDorsumCount).clamp(0.0, 1.0)
+          : 0.0,
+      geographicPatchScore: geographicScore,
+      mucosalErythemaIndex: meanMucosaEi,
+      tongueTipMarginErythemaIndex: meanTipMarginEi,
+      tongueBodyRednessRatio: mucosaEiCount > 0
+          ? (redBodyCount / mucosaEiCount).clamp(0.0, 1.0)
+          : 0.0,
+      tongueSegmentationCoverage: seg.coverageRatio,
+    );
+  }
+
   static StructuralFeatures _analyzeTongue(img.Image roi) {
     final w = roi.width;
     final h = roi.height;
@@ -229,13 +625,19 @@ class StructuralFeatureAnalyzer {
     var coatingCount = 0;
     var yellowCoatingCount = 0;
     var validDorsumCount = 0;
+    var posteriorCoatingCount = 0;
+    var posteriorValidCount = 0;
     var redPatchCount = 0;
     var whiteRimCount = 0;
     var mucosaEiSum = 0.0;
     var mucosaEiCount = 0;
+    var redBodyCount = 0;
+    final posteriorLimitY =
+        marginTop + ((h - marginTop - marginBot) * 0.46).round();
 
     for (var y = 0; y < h; y++) {
       final inDorsumY = y >= marginTop && y < h - marginBot;
+      final inPosteriorY = inDorsumY && y <= posteriorLimitY;
       for (var x = 0; x < w; x++) {
         final inDorsum = inDorsumY && x >= marginX && x < w - marginX;
         final p = roi.getPixel(x, y);
@@ -282,10 +684,12 @@ class StructuralFeatureAnalyzer {
 
         if (!inDorsum || l < 45) continue;
         validDorsumCount++;
+        if (inPosteriorY) posteriorValidCount++;
 
         // Whitish matte coating: high luminance, low redness excess
         if (l >= 165 && sat <= 0.24 && redExcess < 22) {
           coatingCount++;
+          if (inPosteriorY) posteriorCoatingCount++;
           if (l >= 188 && sat <= 0.18) {
             pixelClass[idx] = 2;
             whiteRimCount++;
@@ -297,9 +701,14 @@ class StructuralFeatureAnalyzer {
           // Yellowish-orange coating patch
           yellowCoatingCount++;
           coatingCount++;
+          if (inPosteriorY) posteriorCoatingCount++;
         } else if (l >= 55) {
-          mucosaEiSum += ColorCalibrator.erythemaIndex(ri, gi);
+          final ei = ColorCalibrator.erythemaIndex(ri, gi);
+          mucosaEiSum += ei;
           mucosaEiCount++;
+          if (ei >= 23.0 && LabColor.fromRgb(ri, gi, bi).a >= 25.0) {
+            redBodyCount++;
+          }
           // Smooth deep-red depapillated island candidate
           if (r >= 135 && redExcess >= 58 && (r - b) >= 48) {
             pixelClass[idx] = 1;
@@ -341,15 +750,6 @@ class StructuralFeatureAnalyzer {
     }
 
     // Detect true intra-lingual dark linear grooves (fissures):
-    // 1. Must lie within the interior tongue dorsum (away from teeth, throat
-    //    shadow, and lateral mouth corners).
-    // 2. BOTH opposing flanks (±3..4 px) MUST be actual tongue tissue AND
-    //    `min(flankA, flankB) - center >= 28`, completely rejecting one-sided
-    //    organ-border shadows (e.g., tongue/teeth meeting dark oral cavity).
-    // 3. Must form elongated connected linear furrows (size >= 6, span >= 5),
-    //    rejecting normal 1-2 px fungiform/filiform papillae micro-dots.
-    // 4. Discounts a single mild midline sulcus (physiological median lingual
-    //    sulcus) when no lateral or off-center grooves exist.
     var dorsumMucosaPixels = 0;
     final rawFissureCand = List<bool>.filled(w * h, false);
 
@@ -450,18 +850,24 @@ class StructuralFeatureAnalyzer {
     }
 
     final denom = math.max(dorsumMucosaPixels + confirmedFissurePixels, 1200);
+    final meanEi = mucosaEiCount > 0 ? mucosaEiSum / mucosaEiCount : 0.0;
 
     return StructuralFeatures(
       fissureGrooveRatio: (effectiveFissurePixels / denom).clamp(0.0, 1.0),
       coatingPatchRatio: validDorsumCount > 0
           ? (coatingCount / validDorsumCount).clamp(0.0, 1.0)
           : 0.0,
+      tonguePosteriorCoatingRatio: posteriorValidCount > 0
+          ? (posteriorCoatingCount / posteriorValidCount).clamp(0.0, 1.0)
+          : 0.0,
       yellowCoatingRatio: validDorsumCount > 0
           ? (yellowCoatingCount / validDorsumCount).clamp(0.0, 1.0)
           : 0.0,
       geographicPatchScore: geographicScore,
-      mucosalErythemaIndex: mucosaEiCount > 0
-          ? mucosaEiSum / mucosaEiCount
+      mucosalErythemaIndex: meanEi,
+      tongueTipMarginErythemaIndex: meanEi,
+      tongueBodyRednessRatio: mucosaEiCount > 0
+          ? (redBodyCount / mucosaEiCount).clamp(0.0, 1.0)
           : 0.0,
     );
   }

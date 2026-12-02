@@ -4,11 +4,13 @@ import 'package:flutter/material.dart';
 import 'package:image/image.dart' as img;
 import 'package:visualcheckup/core/ai/hybrid_health_analyzer.dart';
 import 'package:visualcheckup/core/color/color_calibrator.dart';
+import 'package:visualcheckup/core/color/organ_isolator.dart';
 import 'package:visualcheckup/core/color/structural_feature_analyzer.dart';
 import 'package:visualcheckup/features/checkup/domain/analysis_result.dart';
 import 'package:visualcheckup/features/checkup/domain/category_baseline.dart';
 import 'package:visualcheckup/features/checkup/domain/check_category.dart';
 import 'package:visualcheckup/features/checkup/domain/health_analyzer.dart';
+import 'package:visualcheckup/features/checkup/domain/tongue_check_context.dart';
 
 /// On-device CIE L*a*b* + HSV color analyzer with optional white-reference
 /// chromatic adaptation (Von Kries), glare/shadow filtering, lighting-cast
@@ -30,10 +32,33 @@ class ColorHealthAnalyzer implements HealthAnalyzer {
       useWhiteReference: options.useWhiteReference,
     );
 
-    final c = sample.calibratedColor;
-    final r = (c.r * 255).round().clamp(0, 255);
-    final g = (c.g * 255).round().clamp(0, 255);
-    final b = (c.b * 255).round().clamp(0, 255);
+    var c = sample.calibratedColor;
+    var r = (c.r * 255).round().clamp(0, 255);
+    var g = (c.g * 255).round().clamp(0, 255);
+    var b = (c.b * 255).round().clamp(0, 255);
+    var measuredLab = sample.lab;
+
+    // For tongue photos, sample dominant color strictly from the segmented
+    // tongue mask so surrounding grey/white clothes, dark mouth shadows, and
+    // facial skin never contaminate the tongue color reading.
+    if (category == CheckCategory.tongue) {
+      final baked = img.bakeOrientation(decoded);
+      final seg = OrganIsolatorService.segmentTongue(baked);
+      if (!seg.usedFallbackShield && seg.pixelCount >= 400) {
+        final maskedRgb = _sampleMaskedMeanRgb(
+          seg.gridImage,
+          seg.mask,
+          gains: sample.gains,
+        );
+        if (maskedRgb != null) {
+          r = maskedRgb.$1;
+          g = maskedRgb.$2;
+          b = maskedRgb.$3;
+          c = Color.fromARGB(255, r, g, b);
+          measuredLab = LabColor.fromRgb(r, g, b);
+        }
+      }
+    }
 
     final structural = StructuralFeatureAnalyzer.analyze(
       image: decoded,
@@ -49,7 +74,7 @@ class ColorHealthAnalyzer implements HealthAnalyzer {
         r: r,
         g: g,
         b: b,
-        lab: sample.lab,
+        lab: measuredLab,
         structural: structural,
         baseline: options.baseline,
       );
@@ -67,6 +92,7 @@ class ColorHealthAnalyzer implements HealthAnalyzer {
         category: category,
         structural: structural,
         whiteBalanceApplied: sample.whiteBalanceApplied,
+        tongueContext: options.tongueContext,
       );
     }
 
@@ -99,7 +125,7 @@ class ColorHealthAnalyzer implements HealthAnalyzer {
         r: r,
         g: g,
         b: b,
-        lab: sample.lab,
+        lab: measuredLab,
         structural: structural,
         eyeScanMode: options.eyeScanMode,
       ),
@@ -114,6 +140,46 @@ class ColorHealthAnalyzer implements HealthAnalyzer {
     );
 
     return result;
+  }
+
+  /// Computes glare- and shadow-filtered mean RGB strictly across pixels
+  /// belonging to the segmented anatomical mask.
+  static (int, int, int)? _sampleMaskedMeanRgb(
+    img.Image gridImg,
+    List<bool> mask, {
+    WhiteBalanceGains? gains,
+  }) {
+    final w = gridImg.width;
+    final h = gridImg.height;
+    var sumR = 0.0;
+    var sumG = 0.0;
+    var sumB = 0.0;
+    var count = 0;
+
+    for (var y = 0; y < h; y++) {
+      for (var x = 0; x < w; x++) {
+        if (!mask[y * w + x]) continue;
+        final p = gridImg.getPixel(x, y);
+        var ri = p.r.round().clamp(0, 255);
+        var gi = p.g.round().clamp(0, 255);
+        var bi = p.b.round().clamp(0, 255);
+        if (gains != null) {
+          (ri, gi, bi) = gains.applyToRgb(ri, gi, bi);
+        }
+        final l = 0.299 * ri + 0.587 * gi + 0.114 * bi;
+        if (l < 48.0 || l > 246.0) continue;
+        sumR += ri;
+        sumG += gi;
+        sumB += bi;
+        count++;
+      }
+    }
+    if (count < 40) return null;
+    return (
+      (sumR / count).round().clamp(0, 255),
+      (sumG / count).round().clamp(0, 255),
+      (sumB / count).round().clamp(0, 255),
+    );
   }
 
   AnalysisResult analyzeRgb({
@@ -1177,6 +1243,7 @@ class ColorHealthAnalyzer implements HealthAnalyzer {
     required CheckCategory category,
     required StructuralFeatures structural,
     bool whiteBalanceApplied = false,
+    TongueCheckContext? tongueContext,
   }) {
     final obs = [...result.observations];
     final recs = [...result.recommendations];
@@ -1218,24 +1285,126 @@ class ColorHealthAnalyzer implements HealthAnalyzer {
             );
           }
         }
-        if (structural.hasTongueYellowCoating && risk == RiskLevel.normal) {
+
+        final hasYellowCoat = structural.hasTongueYellowCoating;
+        final hasPosteriorCoat = structural.hasTonguePosteriorCoating;
+        final hasGeneralCoat = structural.hasTongueCoatingPatch;
+        final hasAnyCoating = hasYellowCoat || hasPosteriorCoat || hasGeneralCoat;
+        final hasRedness =
+            structural.hasTongueRedness ||
+            findings.contains('tongue_strawberry_or_atrophic_red');
+
+        if (hasAnyCoating) {
+          final coatPct = (structural.coatingPatchRatio * 100).toStringAsFixed(0);
+          final rootPct =
+              (structural.tonguePosteriorCoatingRatio * 100).toStringAsFixed(0);
+          if (hasYellowCoat) {
+            obs.add(
+              'Dil sırtında (özellikle üst/arka bölgede %$rootPct) sarımsı pas/kaplama tabakası gözlendi.',
+            );
+            findings.add('tongue_yellow_orange_coating');
+          } else if (hasPosteriorCoat) {
+            obs.add(
+              'Dil üst/arka bölgesinde (kök kısmına doğru %$rootPct, toplam %$coatPct) pas/kaplama tabakası gözlendi.',
+            );
+            findings.add('tongue_thick_white_coating');
+          } else {
+            obs.add(
+              'Dil üzerinde bölgesel açık renkli pas/tabaka kaplaması (%$coatPct) gözlendi.',
+            );
+            findings.add('tongue_thick_white_coating');
+          }
+        }
+
+        if (structural.hasTongueRedness) {
+          final tipEi = structural.tongueTipMarginErythemaIndex > 0
+              ? structural.tongueTipMarginErythemaIndex
+              : structural.mucosalErythemaIndex;
           obs.add(
-            'Dil üzerinde bölgesel sarımsı pas/biyofilm tabakası (%${(structural.yellowCoatingRatio * 100).toStringAsFixed(0)}) gözlendi.',
+            'Dil ucu ve kenar mukozasında belirgin kızarıklık artışı (Eritem İndeksi: ${tipEi.toStringAsFixed(1)}) saptandı.',
           );
-          findings.add('tongue_yellow_orange_coating');
+          findings.add('tongue_strawberry_or_atrophic_red');
+        }
+
+        if (hasAnyCoating && hasRedness) {
+          if (risk == RiskLevel.normal ||
+              !structural.hasGeographicTongueCue && !structural.hasTongueFissures) {
+            risk = RiskLevel.attention;
+            title = hasPosteriorCoat
+                ? 'Dilde Üst/Arka Pas Tabakası ve Kızarıklık İpucu'
+                : 'Dilde Pas Tabakası ve Kızarıklık İpucu';
+            detail =
+                'Dil üst/arka bölgesinde pas/kaplama birikimi ile birlikte dil ucu ve kenarlarında belirgin kızarıklık (hiperemi) gözlendi. Üst solunum yolu enfeksiyonları, ateşli hastalıklar, ağız kuruluğu, antibiyotik kullanımı, B vitamini/demir hassasiyeti veya lokal tahriş ile ilişkili olabilir; kesin değerlendirme için hekim muayenesi gerekir.';
+            recs.add(
+              'Su tüketimini artırın, dil yüzeyini nazikçe temizleyin; ateş, boğaz ağrısı veya yutma güçlüğü eşlik ediyorsa gecikmeden doktora başvurun.',
+            );
+          }
+        } else if (hasAnyCoating && risk == RiskLevel.normal) {
           risk = RiskLevel.attention;
-          title = 'Dilde Bölgesel Sarımsı Pas Tabakası İpucu';
-          detail =
-              'Dil yüzeyinin bir bölümünde sarımsı tabaka tespit edildi. Ağız kuruluğu, kahve/çay/sigara, antibiyotik veya reflü hassasiyetine bağlı olabilir.';
-        } else if (structural.hasTongueCoatingPatch && risk == RiskLevel.normal) {
-          obs.add(
-            'Dil üzerinde bölgesel açık renkli pas/tabaka kaplaması (%${(structural.coatingPatchRatio * 100).toStringAsFixed(0)}) gözlendi.',
+          if (hasYellowCoat) {
+            title = 'Dilde Bölgesel Sarımsı Pas Tabakası İpucu';
+            detail =
+                'Dil yüzeyinde (özellikle arka/üst bölgede) sarımsı pas tabakası tespit edildi. Ağız kuruluğu, bakteri/keratin birikimi, antibiyotik veya reflü hassasiyetine bağlı olabilir.';
+          } else if (hasPosteriorCoat) {
+            title = 'Dilde Üst / Arka Bölgede Pas Tabakası İpucu';
+            detail =
+                'Dilin arka/üst kısmına doğru açık renkli pas/kaplama birikimi tespit edildi. Susuzluk, ağız kuruluğu, ağız solunumu, yakın dönem antibiyotik veya geçici oral flora değişikliğine bağlı olabilir.';
+          } else {
+            title = 'Dilde Bölgesel Beyaz/Sarı Pas Tabakası İpucu';
+            detail =
+                'Dil yüzeyinin bir bölümünde açık renkli tabaka tespit edildi. Susuzluk, ağız kuruluğu veya geçici oral flora değişikliğine bağlı olabilir.';
+          }
+          recs.add(
+            'Günlük su tüketimini artırın ve yumuşak fırçayla nazik dil bakımı yapın; tabaka 2 haftadan uzun sürerse hekime danışın.',
           );
-          findings.add('tongue_thick_white_coating');
+        } else if (structural.hasTongueRedness && risk == RiskLevel.normal) {
           risk = RiskLevel.attention;
-          title = 'Dilde Bölgesel Beyaz/Sarı Pas Tabakası İpucu';
+          title = 'Dil Gövdesi ve Kenarlarında Kızarıklık İpucu';
           detail =
-              'Dil yüzeyinin bir bölümünde açık renkli tabaka tespit edildi. Susuzluk, ağız kuruluğu veya geçici oral flora değişikliğine bağlı olabilir.';
+              'Dil ucu ve kenar mukozasında doğal pembe tona göre belirgin kızarıklık (hiperemi) ölçüldü. Ateşli enfeksiyonlar, boğaz hassasiyeti, vitamin/demir eksikliği (glossit), alerji veya sıcak yiyecek tahrişiyle ilişkili olabilir.';
+          recs.add(
+            'Ateş, boğaz ağrısı, dilde yanma veya kabarcık artışı eşlik ediyorsa doktor değerlendirmesi önerilir.',
+          );
+        }
+
+        // Apply optional clinical context (pediatric, fever, sore throat, dry mouth, antibiotics, duration)
+        if (tongueContext != null && tongueContext.hasAnyInput) {
+          if (tongueContext.isChild && (hasRedness || tongueContext.hasFever)) {
+            if (risk == RiskLevel.normal) risk = RiskLevel.attention;
+            if (tongueContext.hasPediatricFeverFlag &&
+                (hasRedness || tongueContext.hasSoreThroat)) {
+              warns.add(
+                'Çocuklarda ateşle birlikte dilde kızarıklık veya boğaz ağrısı (kızıl, streptokok veya viral enfeksiyonlar gibi durumlar) mutlaka Çocuk Sağlığı ve Hastalıkları uzmanı tarafından muayene edilmelidir.',
+              );
+            }
+            recs.add(
+              'Çocuklarda görsel dil bulguları tek başına tanı koymaz; ateş, döküntü, iştahsızlık veya boğaz ağrısı varsa çocuk doktoruna başvurun.',
+            );
+          }
+          if (tongueContext.hasSoreThroat) {
+            obs.add(
+              'Klinik bilgi: Boğaz ağrısı / yutma hassasiyeti bildirildi.',
+            );
+          }
+          if (tongueContext.recentAntibiotics) {
+            obs.add(
+              'Klinik bilgi: Yakın zamanda antibiyotik/sprey kullanımı bildirildi (oral flora değişimi ve dil pası ile ilişkili olabilir).',
+            );
+          }
+          if (tongueContext.hasDryMouth) {
+            obs.add(
+              'Klinik bilgi: Ağız kuruluğu / az su tüketimi bildirildi.',
+            );
+          }
+          if (tongueContext.hasPersistentDurationFlag) {
+            if (risk == RiskLevel.normal) risk = RiskLevel.attention;
+            warns.add(
+              '2 haftadan uzun süren dil pası, kızarıklık veya plaklar için KBB / Diş Hekimi muayenesi önerilir.',
+            );
+          }
+        }
+        if (risk != RiskLevel.normal) {
+          obs.remove('Renk tonu doğal pembe aralığında.');
         }
       case CheckCategory.eye:
         if (structural.hasSubconjunctivalHemorrhage) {
@@ -1451,14 +1620,19 @@ class ColorHealthAnalyzer implements HealthAnalyzer {
         };
       case CheckCategory.tongue:
         return {
-          'Fissür / Çatlak Oranı':
-              '%${(structural.fissureGrooveRatio * 100).toStringAsFixed(1)}',
-          'Pas / Kaplama Oranı':
+          'Üst/Arka Pas Oranı':
+              '%${(structural.tonguePosteriorCoatingRatio * 100).toStringAsFixed(0)}',
+          'Toplam Pas / Kaplama':
               '%${(structural.coatingPatchRatio * 100).toStringAsFixed(0)}',
           'Mukoza Eritem İndeksi': (structural.mucosalErythemaIndex > 0
                   ? structural.mucosalErythemaIndex
                   : ei)
               .toStringAsFixed(1),
+          if (structural.tongueTipMarginErythemaIndex > 0)
+            'Uç & Kenar Kızarıklık (EI)':
+                structural.tongueTipMarginErythemaIndex.toStringAsFixed(1),
+          'Fissür / Çatlak Oranı':
+              '%${(structural.fissureGrooveRatio * 100).toStringAsFixed(1)}',
           if (structural.geographicPatchScore > 0)
             'Coğrafi Dil Deseni':
                 '%${(structural.geographicPatchScore * 100).toStringAsFixed(0)}',

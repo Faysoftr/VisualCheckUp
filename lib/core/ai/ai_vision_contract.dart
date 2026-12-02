@@ -9,6 +9,7 @@ import 'package:visualcheckup/features/checkup/domain/category_baseline.dart';
 import 'package:visualcheckup/features/checkup/domain/check_category.dart';
 import 'package:visualcheckup/features/checkup/domain/health_analyzer.dart';
 import 'package:visualcheckup/features/checkup/domain/module_reference.dart';
+import 'package:visualcheckup/features/checkup/domain/tongue_check_context.dart';
 import 'package:visualcheckup/features/skin/domain/skin_check_context.dart';
 
 enum AiModelTier { lite, standard }
@@ -35,7 +36,7 @@ class AiVisionRequest {
   final AiModelTier modelTier;
 
   /// Tiered Gemini model ID (cost-efficient Flash-Lite for color-primary
-  /// modules; Flash for high-detail skin & nail morphology).
+  /// modules; Flash for high-detail skin, nail & tongue morphology).
   final String recommendedModel;
 
   /// Hard cap on output tokens to prevent verbose, costly responses.
@@ -59,7 +60,7 @@ abstract class VisionAiClient {
 /// Builds compact, low-token Vision AI prompts grounded in:
 /// 1. Only the active module's healthy vs. abnormal reference rubric,
 /// 2. On-device CIE L*a*b* + white-balance calibration telemetry,
-/// 3. Optional personal baseline ΔE and skin symptom flags,
+/// 3. Optional personal baseline ΔE and skin/tongue symptom flags,
 /// 4. Strict minimal JSON output schema.
 class AiVisionPromptBuilder {
   AiVisionPromptBuilder._();
@@ -93,9 +94,9 @@ class AiVisionPromptBuilder {
     switch (category) {
       case CheckCategory.skinCondition:
       case CheckCategory.nail:
+      case CheckCategory.tongue:
         return AiModelTier.standard;
       case CheckCategory.eye:
-      case CheckCategory.tongue:
       case CheckCategory.face:
       case CheckCategory.urine:
       case CheckCategory.stool:
@@ -118,6 +119,7 @@ class AiVisionPromptBuilder {
     StructuralFeatures? structuralFeatures,
     CategoryBaseline? baseline,
     SkinCheckContext? skinContext,
+    TongueCheckContext? tongueContext,
     EyeScanMode eyeScanMode = EyeScanMode.sclera,
   }) {
     final spec = ModuleReferenceCatalog.forCategory(category);
@@ -181,11 +183,17 @@ class AiVisionPromptBuilder {
       );
     }
 
+    if (tongueContext != null && tongueContext.hasAnyInput) {
+      telemetryParts.add(
+        'tongue_context=(${tongueContext.toCompactTelemetry()})',
+      );
+    }
+
     final categorySpecialRule = switch (category) {
       CheckCategory.nail =>
         'Önce hedefi doğrula: tırnak plağı parmak ucunda görünmeli; dil veya ağız içi tırnak değildir. Yalnızca pembe/dikey bir şekle bakarak tırnak kararı verme; hedef belirsizse subject_matches=false ver. Önemli: Tırnak üstündeki flaş parlaması, tepe ışığı şeridi veya doğal yansımayı asla dikey çizgi, oluk ya da melanoniki sayma. Gerçek pigmentli bant yoksa nail_healthy_pink seç.\n',
       CheckCategory.tongue =>
-        'Önce hedefi doğrula: dil ağız içinde görünmeli; tırnak plağı dil değildir. Yalnızca pembe/dikey bir şekle bakarak dil kararı verme; ağız/dil bağlamı seçilemiyor veya hedef belirsizse subject_matches=false ver. Önemli: Dilin tam ortasındaki doğal anatomik orta çizgiyi (median sulcus), normal papilla pütürlerini, diş aralarını, boğaz/ağız köşesi gölgelerini veya görsel filigranları asla çatlak/yarık (tongue_fissured_grooves) sayma. Dil dokusu içinde belirgin derin ve çoklu yarıklar yoksa tongue_healthy_pink seç.\n',
+        'Önce hedefi doğrula: dil ağız içinde görünmeli; tırnak plağı dil değildir. Ağız/dil bağlamı seçilemiyor veya hedef belirsizse subject_matches=false ver. Dili BÖLGELERE AYIRARAK incele: (1) Dil kökü/üst-arka ve orta sırtında beyaz veya sarımsı pas/kaplama tabakası var mı? (2) Dil gövdesi, ucu ve yan kenarlarında doğal pembenin üzerinde kızarıklık/hiperemi veya belirgin çilek papilla görünümü var mı? (3) Gerçek çoklu derin çatlak/yarık var mı? (Dilin ortasındaki doğal anatomik orta çizgiyi/median sulcus, normal papilla pütürlerini, diş aralarını veya boğaz gölgelerini asla çatlak sayma.) Üst/arka bölgede belirgin pas tabakası VEYA uç/kenarlarda belirgin kızarıklık varsa kesinlikle tongue_healthy_pink seçme; gözlenen tüm ilgili finding id\'lerini birlikte bildir ve risk_level="attention" ver. Yalnızca tüm dil bölgeleri olağan pembe ve temizse tongue_healthy_pink seç.\n',
       CheckCategory.eye =>
         eyeScanMode == EyeScanMode.sclera
             ? 'Önemli: Yalnızca göz akını (sklera) değerlendir. Alt göz kapağı içini kansızlık açısından yorumlama; göz fotoğrafıyla anemi tanısı koyma. Yaygın sklera sarılığını yerel sarı lekeyle karıştırma. Görüntü net değilse image_quality_ok=false ver.\n'
