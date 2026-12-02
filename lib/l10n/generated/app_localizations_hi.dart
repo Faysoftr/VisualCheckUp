@@ -3214,4 +3214,306 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get offlineInternetWarning =>
       'इंटरनेट कनेक्शन नहीं है। साइन-इन, AI और ऑनलाइन सुविधाओं के लिए इंटरनेट आवश्यक है; पुनः जुड़ने पर यह चेतावनी हट जाएगी।';
+
+  @override
+  String get contestMenuResults => 'प्रतियोगिता परिणाम';
+
+  @override
+  String get contestAdminTab => 'प्रतियोगिताएं';
+
+  @override
+  String get contestAdminTitle => 'प्रतियोगिता प्रबंधन';
+
+  @override
+  String get contestTabActiveOrCreate => 'प्रकाशित व सक्रिय';
+
+  @override
+  String get contestTabPast => 'पिछली प्रतियोगिताएं';
+
+  @override
+  String get contestDefaultTitle => 'प्रतियोगिता';
+
+  @override
+  String get contestLiveStarted => 'प्रतियोगिता शुरू हो गई!';
+
+  @override
+  String get contestJoinNow => 'अभी भाग लें';
+
+  @override
+  String get contestLater => 'बाद में';
+
+  @override
+  String get contestLiveBadge => 'लाइव प्रतियोगिता';
+
+  @override
+  String get contestTypeFirstClick => 'तेज़ टैप';
+
+  @override
+  String get contestTypeDartThrow => 'डार्ट थ्रो';
+
+  @override
+  String get contestTypePassword => 'पासवर्ड / पहेली';
+
+  @override
+  String get contestTypeInteraction => 'त्वरित चेक-इन';
+
+  @override
+  String contestCatchTarget(int count) {
+    return 'इसे $count बार पकड़ें!';
+  }
+
+  @override
+  String contestRemainingCount(int count) {
+    return 'शेष: $count';
+  }
+
+  @override
+  String get contestDartTitle => 'डार्ट थ्रो';
+
+  @override
+  String contestRemainingAttempts(int count) {
+    return 'शेष प्रयास: $count';
+  }
+
+  @override
+  String contestTotalScore(int score) {
+    return 'कुल स्कोर: $score';
+  }
+
+  @override
+  String contestLastThrowScore(int score) {
+    return 'पिछला थ्रो: $score अंक';
+  }
+
+  @override
+  String get contestThrowDartBtn => 'डार्ट फेंकें';
+
+  @override
+  String contestScoreToast(int score) {
+    return 'स्कोर: $score अंक!';
+  }
+
+  @override
+  String get contestClueHeader => 'संकेत / प्रश्न';
+
+  @override
+  String contestKeywordLabel(String word) {
+    return 'मुख्य शब्द: $word';
+  }
+
+  @override
+  String get contestEnterAnswerPrompt => 'सही पासवर्ड या उत्तर दर्ज करें';
+
+  @override
+  String get contestAnswerHint => 'अपना उत्तर यहाँ लिखें...';
+
+  @override
+  String get contestSubmitAnswerBtn => 'उत्तर भेजें';
+
+  @override
+  String get contestWrongAnswer =>
+      'गलत उत्तर! कृपया जांचें और पुनः प्रयास करें।';
+
+  @override
+  String get contestAttentionHeader => 'ध्यान दें!';
+
+  @override
+  String get contestInteractionDefaultDesc =>
+      'एक इंटरैक्टिव प्रतियोगिता शुरू हो गई है!';
+
+  @override
+  String get contestInteractionDefaultBtn => 'मैं यहाँ हूँ!';
+
+  @override
+  String get contestTapNowHint =>
+      'अपना स्थान पक्का करने के लिए तुरंत टैप करें!';
+
+  @override
+  String get contestResultTitle => 'प्रतियोगिता परिणाम';
+
+  @override
+  String get contestCongratsTitle => 'बधाई हो!';
+
+  @override
+  String contestYourScore(int score) {
+    return 'आपका स्कोर: $score अंक';
+  }
+
+  @override
+  String contestPointsUnit(int score) {
+    return '$score अंक';
+  }
+
+  @override
+  String contestRankWinnerBanner(int rank) {
+    return 'शानदार! आप शीर्ष विजेताओं में #$rank स्थान पर हैं!';
+  }
+
+  @override
+  String contestRankParticipantBanner(int rank) {
+    return 'आपकी रैंक: #$rank। आपकी भागीदारी दर्ज हो गई है।';
+  }
+
+  @override
+  String get contestLiveLeaderboard => 'लाइव लीडरबोर्ड (शीर्ष विजेता):';
+
+  @override
+  String get contestBackToHomeBtn => 'पूर्ण / होम पर लौटें';
+
+  @override
+  String get contestFullTitle => 'क्षमा करें...';
+
+  @override
+  String get contestFullBody =>
+      'सीमा पूरी हो गई है या प्रतियोगिता समाप्त हो गई है।\nअगली बार और तेज़ रहें!';
+
+  @override
+  String get contestGoBackBtn => 'वापस जाएं';
+
+  @override
+  String get contestLoginRequired =>
+      'प्रतियोगिता में भाग लेने के लिए साइन इन करें।';
+
+  @override
+  String get contestNoResultsYet => 'अभी तक कोई परिणाम नहीं है।';
+
+  @override
+  String get contestNoCompletedYet => 'अभी तक कोई पूर्ण प्रतियोगिता नहीं है।';
+
+  @override
+  String get contestTop5Winners => 'शीर्ष 5 विजेता';
+
+  @override
+  String get contestNoWinnersFound => 'कोई विजेता नहीं मिला।';
+
+  @override
+  String get contestWinnerBadge => 'विजेता';
+
+  @override
+  String contestParticipantsCount(int count) {
+    return '$count प्रतिभागी';
+  }
+
+  @override
+  String contestQuotaProgress(int current, int target) {
+    return 'भागीदारी: $current / $target';
+  }
+
+  @override
+  String contestResultsSuffix(String title) {
+    return '$title परिणाम';
+  }
+
+  @override
+  String get contestActiveCardLabel => 'सक्रिय प्रतियोगिता';
+
+  @override
+  String get contestStopBtn => 'प्रतियोगिता रोकें / समाप्त करें';
+
+  @override
+  String get contestParticipantsHeader => 'प्रतिभागी';
+
+  @override
+  String get contestNoParticipantsYet => 'अभी तक कोई शामिल नहीं हुआ।';
+
+  @override
+  String get contestFieldTitle => 'प्रतियोगिता शीर्षक';
+
+  @override
+  String get contestFieldDescription => 'विवरण / संकेत';
+
+  @override
+  String get contestFieldType => 'प्रतियोगिता प्रकार';
+
+  @override
+  String get contestFieldLimit => 'प्रतिभागी सीमा';
+
+  @override
+  String get contestFieldItemsCount => 'टैप / डार्ट प्रयास';
+
+  @override
+  String get contestFieldIcon => 'लक्ष्य आइकन';
+
+  @override
+  String get contestFieldKeyword => 'मुख्य शब्द (वैकल्पिक)';
+
+  @override
+  String get contestFieldCorrectAnswer => 'सही उत्तर / पासवर्ड';
+
+  @override
+  String get contestFieldEmoji => 'इमोजी';
+
+  @override
+  String get contestFieldButtonText => 'बटन टेक्स्ट';
+
+  @override
+  String get contestStartLabel => 'शुरुआत';
+
+  @override
+  String get contestEndLabel => 'समाप्ति';
+
+  @override
+  String get contestStartImmediate => 'तुरंत';
+
+  @override
+  String get contestEndUnlimited => 'असीमित';
+
+  @override
+  String get contestPublishBtn => 'प्रतियोगिता प्रकाशित करें';
+
+  @override
+  String get contestPublishedToast => 'प्रतियोगिता प्रकाशित हुई!';
+
+  @override
+  String get contestStoppedToast => 'प्रतियोगिता समाप्त हुई।';
+
+  @override
+  String get contestStatusLive => 'लाइव';
+
+  @override
+  String get contestStatusPaused => 'रुका हुआ';
+
+  @override
+  String get contestToggleLiveToast => 'प्रतियोगिता अब लाइव है!';
+
+  @override
+  String get contestTogglePausedToast => 'प्रतियोगिता रोक दी गई।';
+
+  @override
+  String get contestShowOnHome => 'होम स्क्रीन पर परिणाम दिखाएं';
+
+  @override
+  String get contestTestToolsTitle => 'त्वरित परीक्षण प्रतियोगिताएं';
+
+  @override
+  String get contestTestDart => 'तेज़ डार्ट';
+
+  @override
+  String get contestTestClick => 'तेज़ टैप';
+
+  @override
+  String get contestTestInteraction => 'चेक-इन';
+
+  @override
+  String get contestClearAllBtn => 'सभी प्रतियोगिताएं हटाएं';
+
+  @override
+  String get contestClearAllTitle => 'सभी प्रतियोगिताएं हटाएं';
+
+  @override
+  String get contestClearAllBody =>
+      'सभी सक्रिय और पिछली प्रतियोगिताएं स्थायी रूप से हट जाएंगी। क्या आप निश्चित हैं?';
+
+  @override
+  String get contestFillRequired =>
+      'कृपया शीर्षक, विवरण और वैध सीमा दर्ज करें।';
+
+  @override
+  String get contestEnterCorrectAnswerErr => 'कृपया सही उत्तर दर्ज करें।';
+
+  @override
+  String get contestDeleteConfirm => 'क्या इस प्रतियोगिता को हटाएं?';
+
+  @override
+  String get contestAnonymousUser => 'सदस्य';
 }

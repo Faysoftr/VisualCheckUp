@@ -12,17 +12,20 @@ import 'package:visualcheckup/features/community/domain/health_community_models.
 import 'package:visualcheckup/features/community/presentation/screens/health_chat_screen.dart';
 import 'package:visualcheckup/features/community/presentation/widgets/community_avatar_and_report.dart';
 import 'package:visualcheckup/core/ads/app_open_ad_manager.dart';
+import 'package:visualcheckup/features/contests/data/contest_repository.dart';
+import 'package:visualcheckup/features/contests/presentation/widgets/admin_contests_tab.dart';
 import 'package:visualcheckup/features/doctors/data/doctor_repository.dart';
 import 'package:visualcheckup/features/doctors/domain/doctor_models.dart';
 
 /// VisualCheckUp Admin Control Panel (health-community native; no student/exam
 /// sections). Manages live statistics, global announcements, ads/banners,
-/// community users, safety reports, and verified doctor applications.
+/// community users, safety reports, verified doctor applications, and contests.
 class AdminPanelScreen extends StatefulWidget {
   const AdminPanelScreen({
     super.key,
     required this.repository,
     this.doctorRepository,
+    this.contestRepository,
     this.uploadService,
     this.photoPicker,
     this.initialTabIndex = 0,
@@ -30,6 +33,7 @@ class AdminPanelScreen extends StatefulWidget {
 
   final AdminRepository repository;
   final DoctorRepository? doctorRepository;
+  final ContestRepository? contestRepository;
   final CommunityImageUploadService? uploadService;
   final CommunityPhotoPicker? photoPicker;
   final int initialTabIndex;
@@ -43,6 +47,7 @@ class _AdminPanelScreenState extends State<AdminPanelScreen>
   late final TabController _tabController;
   late final CommunityImageUploadService _uploadService;
   late final DoctorRepository _doctorRepository;
+  late final ContestRepository _contestRepository;
   final TextEditingController _userSearchController = TextEditingController();
 
   bool _loading = true;
@@ -57,14 +62,16 @@ class _AdminPanelScreenState extends State<AdminPanelScreen>
   void initState() {
     super.initState();
     _tabController = TabController(
-      length: 6,
+      length: 7,
       vsync: this,
-      initialIndex: widget.initialTabIndex.clamp(0, 5),
+      initialIndex: widget.initialTabIndex.clamp(0, 6),
     );
     _uploadService =
         widget.uploadService ?? R2CommunityImageUploadService.instance;
     _doctorRepository = widget.doctorRepository ??
         DoctorRepository(useFirebase: widget.repository.useFirebase);
+    _contestRepository = widget.contestRepository ??
+        ContestRepository(useFirebase: widget.repository.useFirebase);
     _refreshAll();
   }
 
@@ -183,6 +190,11 @@ class _AdminPanelScreenState extends State<AdminPanelScreen>
                   ? '${l10n.adminTabDoctors} ($pendingDoctors)'
                   : l10n.adminTabDoctors,
             ),
+            Tab(
+              key: const Key('admin_tab_contests'),
+              icon: const Icon(Icons.emoji_events_outlined, size: 18),
+              text: l10n.contestAdminTab,
+            ),
           ],
         ),
       ),
@@ -197,6 +209,7 @@ class _AdminPanelScreenState extends State<AdminPanelScreen>
                 _buildUsersTab(context),
                 _buildReportsTab(context),
                 _buildDoctorsTab(context),
+                AdminContestsTab(repository: _contestRepository),
               ],
             ),
     );

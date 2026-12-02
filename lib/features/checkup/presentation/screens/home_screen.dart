@@ -41,6 +41,11 @@ import 'package:visualcheckup/features/community/domain/wellness_wall_models.dar
 import 'package:visualcheckup/features/community/presentation/screens/health_community_hub_screen.dart';
 import 'package:visualcheckup/features/community/presentation/screens/health_profile_detail_screen.dart';
 import 'package:visualcheckup/features/community/presentation/screens/my_health_profile_screen.dart';
+import 'package:visualcheckup/features/contests/data/contest_repository.dart';
+import 'package:visualcheckup/features/contests/domain/contest_models.dart';
+import 'package:visualcheckup/features/contests/presentation/screens/contest_gameplay_screen.dart';
+import 'package:visualcheckup/features/contests/presentation/screens/contest_history_screen.dart';
+import 'package:visualcheckup/features/contests/presentation/widgets/home_contest_widgets.dart';
 import 'package:visualcheckup/features/diet/data/diet_repository.dart';
 import 'package:visualcheckup/features/diet/domain/diet_models.dart';
 import 'package:visualcheckup/features/diet/presentation/screens/diet_hub_screen.dart';
@@ -96,6 +101,7 @@ class HomeScreen extends StatefulWidget {
     this.adminRepository,
     this.doctorRepository,
     this.subscriptionRepository,
+    this.contestRepository,
   });
 
   final ColorHealthAnalyzer analyzer;
@@ -107,6 +113,7 @@ class HomeScreen extends StatefulWidget {
   final AdminRepository? adminRepository;
   final DoctorRepository? doctorRepository;
   final SubscriptionRepository? subscriptionRepository;
+  final ContestRepository? contestRepository;
   final AuthUser currentUser;
   final ThemeController themeController;
   final LocaleController? localeController;
@@ -130,6 +137,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   late final MedicationReminderRepository _medicationRepository;
   late final DietRepository _dietRepository;
   late final FeaturePreferencesController _featurePrefs;
+  late final ContestRepository _contestRepository;
+  ContestModel? _activeContest;
+  final Set<String> _dismissedContestIds = {};
+  List<ContestModel> _homeResultContests = const [];
+  Map<String, List<ContestParticipant>> _homeContestWinners = const {};
   int _bottomTabIndex = 0;
   List<AnalysisResult> _allHistory = const [];
   List<LabReportRecord> _labReports = const [];
@@ -190,6 +202,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     _featurePrefs =
         widget.featurePreferencesController ??
         FeaturePreferencesController.instance;
+    _contestRepository =
+        widget.contestRepository ??
+        ContestRepository(
+          useFirebase: widget.adminRepository?.useFirebase ?? true,
+        );
+    ContestRepository.revisionNotifier.addListener(_loadContests);
+    _loadContests();
     _bootstrap();
   }
 
@@ -197,6 +216,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     SobrietyRepository.revisionNotifier.removeListener(_loadSobriety);
+    ContestRepository.revisionNotifier.removeListener(_loadContests);
     _sobrietyTicker?.cancel();
     super.dispose();
   }
@@ -205,7 +225,47 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       _loadSobriety();
+      _loadContests();
     }
+  }
+
+  Future<void> _loadContests() async {
+    final active = await _contestRepository.loadActiveContestForUser(
+      widget.currentUser.id,
+    );
+    final resultContests = await _contestRepository.loadHomeResultContests();
+    final winnersMap = <String, List<ContestParticipant>>{};
+    for (final c in resultContests) {
+      winnersMap[c.id] = await _contestRepository.loadParticipants(c.id);
+    }
+    if (!mounted) return;
+    setState(() {
+      _activeContest = active;
+      _homeResultContests = resultContests;
+      _homeContestWinners = winnersMap;
+    });
+  }
+
+  Future<void> _openContestGameplay(ContestModel contest) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ContestGameplayScreen(
+          contest: contest,
+          currentUser: widget.currentUser,
+          repository: _contestRepository,
+        ),
+      ),
+    );
+    await _loadContests();
+  }
+
+  Future<void> _openContestHistory() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ContestHistoryScreen(repository: _contestRepository),
+      ),
+    );
+    await _loadContests();
   }
 
   Future<void> _loadSobriety() async {
@@ -428,9 +488,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         builder: (_) => AdminPanelScreen(
           repository: widget.adminRepository ?? AdminRepository(),
           doctorRepository: widget.doctorRepository,
+          contestRepository: _contestRepository,
         ),
       ),
     );
+    await _loadContests();
   }
 
   Future<void> _openDoctorSearch({String initialCountryCode = 'ALL'}) async {
@@ -879,6 +941,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     _openHealthCommunity(initialTabIndex: 2),
                 onOpenDoctorSearch: () => _openDoctorSearch(),
                 onOpenDoctorApplication: _openDoctorApplication,
+                onOpenContestHistory: _openContestHistory,
                 onOpenProSubscription: _openProSubscription,
                 onOpenAdminPanel:
                     AdminUtils.isAdmin(
@@ -1158,6 +1221,21 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                                   repository: widget.adminRepository,
                                   margin: const EdgeInsets.only(bottom: 10),
                                 ),
+                                if (_activeContest != null &&
+                                    _dismissedContestIds.contains(
+                                      _activeContest!.id,
+                                    ))
+                                  HomeActiveContestBanner(
+                                    contest: _activeContest!,
+                                    onJoin: () =>
+                                        _openContestGameplay(_activeContest!),
+                                  ),
+                                if (_homeResultContests.isNotEmpty)
+                                  HomeContestResultsSection(
+                                    contests: _homeResultContests,
+                                    winnersByContest: _homeContestWinners,
+                                    onOpenAllResults: _openContestHistory,
+                                  ),
 
                                 // 1. Signature Deep-Teal Gradient Hero Card
                                 _HeroWellnessCard(
@@ -1739,6 +1817,17 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                             ),
                           ),
                       ],
+                    ),
+                  if (_activeContest != null &&
+                      !_dismissedContestIds.contains(_activeContest!.id))
+                    HomeContestOverlay(
+                      contest: _activeContest!,
+                      onDismiss: () {
+                        setState(() {
+                          _dismissedContestIds.add(_activeContest!.id);
+                        });
+                      },
+                      onJoin: () => _openContestGameplay(_activeContest!),
                     ),
                 ],
               ),

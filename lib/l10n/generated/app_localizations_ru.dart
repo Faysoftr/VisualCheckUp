@@ -3224,4 +3224,304 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get offlineInternetWarning =>
       'Нет подключения к интернету. Вход, ИИ и онлайн-функции требуют интернет; уведомление исчезнет после восстановления связи.';
+
+  @override
+  String get contestMenuResults => 'Результаты конкурсов';
+
+  @override
+  String get contestAdminTab => 'Конкурсы';
+
+  @override
+  String get contestAdminTitle => 'Управление конкурсами';
+
+  @override
+  String get contestTabActiveOrCreate => 'Опубликовать и активные';
+
+  @override
+  String get contestTabPast => 'Прошедшие конкурсы';
+
+  @override
+  String get contestDefaultTitle => 'Конкурс';
+
+  @override
+  String get contestLiveStarted => 'Конкурс начался!';
+
+  @override
+  String get contestJoinNow => 'УЧАСТВОВАТЬ';
+
+  @override
+  String get contestLater => 'Позже';
+
+  @override
+  String get contestLiveBadge => 'КОНКУРС ОНЛАЙН';
+
+  @override
+  String get contestTypeFirstClick => 'Быстрый клик';
+
+  @override
+  String get contestTypeDartThrow => 'Бросок дротика';
+
+  @override
+  String get contestTypePassword => 'Пароль / Загадка';
+
+  @override
+  String get contestTypeInteraction => 'Быстрый отклик';
+
+  @override
+  String contestCatchTarget(int count) {
+    return 'Поймай $count раз!';
+  }
+
+  @override
+  String contestRemainingCount(int count) {
+    return 'Осталось: $count';
+  }
+
+  @override
+  String get contestDartTitle => 'ДАРТC';
+
+  @override
+  String contestRemainingAttempts(int count) {
+    return 'Осталось бросков: $count';
+  }
+
+  @override
+  String contestTotalScore(int score) {
+    return 'Общий счёт: $score';
+  }
+
+  @override
+  String contestLastThrowScore(int score) {
+    return 'Последний бросок: $score очк.';
+  }
+
+  @override
+  String get contestThrowDartBtn => 'БРОСИТЬ ДРОТИК';
+
+  @override
+  String contestScoreToast(int score) {
+    return 'Счёт: $score очк.!';
+  }
+
+  @override
+  String get contestClueHeader => 'ПОДСКАЗКА / ВОПРОС';
+
+  @override
+  String contestKeywordLabel(String word) {
+    return 'Ключевое слово: $word';
+  }
+
+  @override
+  String get contestEnterAnswerPrompt => 'Введите правильный пароль или ответ';
+
+  @override
+  String get contestAnswerHint => 'Введите ответ здесь...';
+
+  @override
+  String get contestSubmitAnswerBtn => 'ОТПРАВИТЬ ОТВЕТ';
+
+  @override
+  String get contestWrongAnswer =>
+      'Неверный ответ! Проверьте и попробуйте снова.';
+
+  @override
+  String get contestAttentionHeader => 'ВНИМАНИЕ!';
+
+  @override
+  String get contestInteractionDefaultDesc => 'Начался интерактивный конкурс!';
+
+  @override
+  String get contestInteractionDefaultBtn => 'Я здесь!';
+
+  @override
+  String get contestTapNowHint => 'Нажмите прямо сейчас, чтобы занять место!';
+
+  @override
+  String get contestResultTitle => 'Результат конкурса';
+
+  @override
+  String get contestCongratsTitle => 'ПОЗДРАВЛЯЕМ!';
+
+  @override
+  String contestYourScore(int score) {
+    return 'Ваш счёт: $score очк.';
+  }
+
+  @override
+  String contestPointsUnit(int score) {
+    return '$score очк.';
+  }
+
+  @override
+  String contestRankWinnerBanner(int rank) {
+    return 'Отлично! Вы заняли #$rank место среди победителей!';
+  }
+
+  @override
+  String contestRankParticipantBanner(int rank) {
+    return 'Ваше место: #$rank. Участие записано.';
+  }
+
+  @override
+  String get contestLiveLeaderboard => 'Рейтинг в реальном времени:';
+
+  @override
+  String get contestBackToHomeBtn => 'ГОТОВО / НА ГЛАВНУЮ';
+
+  @override
+  String get contestFullTitle => 'УВЫ...';
+
+  @override
+  String get contestFullBody =>
+      'Лимит участников исчерпан или конкурс завершён.\nВ следующий раз будьте быстрее!';
+
+  @override
+  String get contestGoBackBtn => 'НАЗАД';
+
+  @override
+  String get contestLoginRequired =>
+      'Войдите в аккаунт для участия в конкурсе.';
+
+  @override
+  String get contestNoResultsYet => 'Результатов конкурсов пока нет.';
+
+  @override
+  String get contestNoCompletedYet => 'Завершённых конкурсов пока нет.';
+
+  @override
+  String get contestTop5Winners => 'ТОП-5 ПОБЕДИТЕЛЕЙ';
+
+  @override
+  String get contestNoWinnersFound => 'Победители не найдены.';
+
+  @override
+  String get contestWinnerBadge => 'Победитель';
+
+  @override
+  String contestParticipantsCount(int count) {
+    return '$count участников';
+  }
+
+  @override
+  String contestQuotaProgress(int current, int target) {
+    return 'Участников: $current / $target';
+  }
+
+  @override
+  String contestResultsSuffix(String title) {
+    return 'Результаты: $title';
+  }
+
+  @override
+  String get contestActiveCardLabel => 'Активный конкурс';
+
+  @override
+  String get contestStopBtn => 'ОСТАНОВИТЬ / ЗАВЕРШИТЬ';
+
+  @override
+  String get contestParticipantsHeader => 'Участники';
+
+  @override
+  String get contestNoParticipantsYet => 'Пока никто не участвовал.';
+
+  @override
+  String get contestFieldTitle => 'Название конкурса';
+
+  @override
+  String get contestFieldDescription => 'Описание / Подсказка';
+
+  @override
+  String get contestFieldType => 'Тип конкурса';
+
+  @override
+  String get contestFieldLimit => 'Лимит участников';
+
+  @override
+  String get contestFieldItemsCount => 'Клики / Попытки дартса';
+
+  @override
+  String get contestFieldIcon => 'Значок цели';
+
+  @override
+  String get contestFieldKeyword => 'Ключевое слово (необязательно)';
+
+  @override
+  String get contestFieldCorrectAnswer => 'Правильный пароль / ответ';
+
+  @override
+  String get contestFieldEmoji => 'Эмодзи';
+
+  @override
+  String get contestFieldButtonText => 'Текст кнопки';
+
+  @override
+  String get contestStartLabel => 'Начало';
+
+  @override
+  String get contestEndLabel => 'Окончание';
+
+  @override
+  String get contestStartImmediate => 'Сразу';
+
+  @override
+  String get contestEndUnlimited => 'Бессрочно';
+
+  @override
+  String get contestPublishBtn => 'ОПУБЛИКОВАТЬ КОНКУРС';
+
+  @override
+  String get contestPublishedToast => 'Конкурс опубликован!';
+
+  @override
+  String get contestStoppedToast => 'Конкурс завершён.';
+
+  @override
+  String get contestStatusLive => 'Активен';
+
+  @override
+  String get contestStatusPaused => 'Приостановлен';
+
+  @override
+  String get contestToggleLiveToast => 'Конкурс активирован!';
+
+  @override
+  String get contestTogglePausedToast => 'Конкурс приостановлен.';
+
+  @override
+  String get contestShowOnHome => 'Показать результаты на главной';
+
+  @override
+  String get contestTestToolsTitle => 'Быстрые тестовые конкурсы';
+
+  @override
+  String get contestTestDart => 'БЫСТРЫЙ ДАРТС';
+
+  @override
+  String get contestTestClick => 'БЫСТРЫЙ КЛИК';
+
+  @override
+  String get contestTestInteraction => 'ОТКЛИК';
+
+  @override
+  String get contestClearAllBtn => 'УДАЛИТЬ ВСЕ КОНКУРСЫ';
+
+  @override
+  String get contestClearAllTitle => 'Удалить все конкурсы';
+
+  @override
+  String get contestClearAllBody =>
+      'Все активные и прошедшие конкурсы будут удалены безвозвратно. Вы уверены?';
+
+  @override
+  String get contestFillRequired =>
+      'Заполните название, описание и положительный лимит.';
+
+  @override
+  String get contestEnterCorrectAnswerErr => 'Введите правильный ответ.';
+
+  @override
+  String get contestDeleteConfirm => 'Удалить этот конкурс?';
+
+  @override
+  String get contestAnonymousUser => 'Участник';
 }

@@ -3240,4 +3240,306 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String get offlineInternetWarning =>
       'Geen internetverbinding. Inloggen, AI en online functies vereisen internet; deze melding verdwijnt zodra u weer verbonden bent.';
+
+  @override
+  String get contestMenuResults => 'Wedstrijdresultaten';
+
+  @override
+  String get contestAdminTab => 'Wedstrijden';
+
+  @override
+  String get contestAdminTitle => 'Wedstrijdbeheer';
+
+  @override
+  String get contestTabActiveOrCreate => 'Publiceren & Actief';
+
+  @override
+  String get contestTabPast => 'Eerdere Wedstrijden';
+
+  @override
+  String get contestDefaultTitle => 'Wedstrijd';
+
+  @override
+  String get contestLiveStarted => 'Wedstrijd Gestart!';
+
+  @override
+  String get contestJoinNow => 'DOE NU MEE';
+
+  @override
+  String get contestLater => 'Later';
+
+  @override
+  String get contestLiveBadge => 'LIVE WEDSTRIJD';
+
+  @override
+  String get contestTypeFirstClick => 'Snel Tikken';
+
+  @override
+  String get contestTypeDartThrow => 'Darts Gooien';
+
+  @override
+  String get contestTypePassword => 'Wachtwoord / Raadsel';
+
+  @override
+  String get contestTypeInteraction => 'Snelle Check-in';
+
+  @override
+  String contestCatchTarget(int count) {
+    return 'Vang hem $count keer!';
+  }
+
+  @override
+  String contestRemainingCount(int count) {
+    return 'Resterend: $count';
+  }
+
+  @override
+  String get contestDartTitle => 'DARTS GOOIEN';
+
+  @override
+  String contestRemainingAttempts(int count) {
+    return 'Beurten over: $count';
+  }
+
+  @override
+  String contestTotalScore(int score) {
+    return 'Totaalscore: $score';
+  }
+
+  @override
+  String contestLastThrowScore(int score) {
+    return 'Laatste worp: $score pnt';
+  }
+
+  @override
+  String get contestThrowDartBtn => 'GOOI DART';
+
+  @override
+  String contestScoreToast(int score) {
+    return 'Score: $score pnt!';
+  }
+
+  @override
+  String get contestClueHeader => 'HINT / VRAAG';
+
+  @override
+  String contestKeywordLabel(String word) {
+    return 'Trefwoord: $word';
+  }
+
+  @override
+  String get contestEnterAnswerPrompt =>
+      'Voer het juiste wachtwoord of antwoord in';
+
+  @override
+  String get contestAnswerHint => 'Typ je antwoord hier...';
+
+  @override
+  String get contestSubmitAnswerBtn => 'ANTWOORD VERZENDEN';
+
+  @override
+  String get contestWrongAnswer =>
+      'Onjuist antwoord! Controleer en probeer opnieuw.';
+
+  @override
+  String get contestAttentionHeader => 'LET OP!';
+
+  @override
+  String get contestInteractionDefaultDesc =>
+      'Een interactieve wedstrijd is begonnen!';
+
+  @override
+  String get contestInteractionDefaultBtn => 'Ik ben er!';
+
+  @override
+  String get contestTapNowHint => 'Tik direct om je plek te reserveren!';
+
+  @override
+  String get contestResultTitle => 'Wedstrijdresultaat';
+
+  @override
+  String get contestCongratsTitle => 'GEFELICITEERD!';
+
+  @override
+  String contestYourScore(int score) {
+    return 'Jouw score: $score pnt';
+  }
+
+  @override
+  String contestPointsUnit(int score) {
+    return '$score pnt';
+  }
+
+  @override
+  String contestRankWinnerBanner(int rank) {
+    return 'Geweldig! Je staat op plek #$rank bij de winnaars!';
+  }
+
+  @override
+  String contestRankParticipantBanner(int rank) {
+    return 'Jouw rang: #$rank. Deelname opgeslagen.';
+  }
+
+  @override
+  String get contestLiveLeaderboard => 'Live Ranglijst (Top Winnaars):';
+
+  @override
+  String get contestBackToHomeBtn => 'KLAAR / NAAR START';
+
+  @override
+  String get contestFullTitle => 'HELAAS...';
+
+  @override
+  String get contestFullBody =>
+      'De limiet is bereikt of de wedstrijd is afgelopen.\nWees de volgende keer nog sneller!';
+
+  @override
+  String get contestGoBackBtn => 'TERUG';
+
+  @override
+  String get contestLoginRequired =>
+      'Log in om deel te nemen aan de wedstrijd.';
+
+  @override
+  String get contestNoResultsYet => 'Nog geen wedstrijdresultaten.';
+
+  @override
+  String get contestNoCompletedYet => 'Nog geen afgeronde wedstrijden.';
+
+  @override
+  String get contestTop5Winners => 'TOP 5 WINNAARS';
+
+  @override
+  String get contestNoWinnersFound => 'Geen winnaars gevonden.';
+
+  @override
+  String get contestWinnerBadge => 'Winnaar';
+
+  @override
+  String contestParticipantsCount(int count) {
+    return '$count Deelnemers';
+  }
+
+  @override
+  String contestQuotaProgress(int current, int target) {
+    return 'Deelname: $current / $target';
+  }
+
+  @override
+  String contestResultsSuffix(String title) {
+    return '$title Resultaten';
+  }
+
+  @override
+  String get contestActiveCardLabel => 'Actieve Wedstrijd';
+
+  @override
+  String get contestStopBtn => 'STOP / BEËINDIG WEDSTRIJD';
+
+  @override
+  String get contestParticipantsHeader => 'Deelnemers';
+
+  @override
+  String get contestNoParticipantsYet => 'Nog geen deelnemers.';
+
+  @override
+  String get contestFieldTitle => 'Wedstrijdtitel';
+
+  @override
+  String get contestFieldDescription => 'Beschrijving / Hint';
+
+  @override
+  String get contestFieldType => 'Wedstrijdmodus';
+
+  @override
+  String get contestFieldLimit => 'Deelnemerslimiet';
+
+  @override
+  String get contestFieldItemsCount => 'Tikken / Dartbeurten';
+
+  @override
+  String get contestFieldIcon => 'Doelpictogram';
+
+  @override
+  String get contestFieldKeyword => 'Trefwoord (Optioneel)';
+
+  @override
+  String get contestFieldCorrectAnswer => 'Juist antwoord / Wachtwoord';
+
+  @override
+  String get contestFieldEmoji => 'Emoji';
+
+  @override
+  String get contestFieldButtonText => 'Knoptekst';
+
+  @override
+  String get contestStartLabel => 'Start';
+
+  @override
+  String get contestEndLabel => 'Einde';
+
+  @override
+  String get contestStartImmediate => 'Direct';
+
+  @override
+  String get contestEndUnlimited => 'Onbeperkt';
+
+  @override
+  String get contestPublishBtn => 'WEDSTRIJD PUBLICEREN';
+
+  @override
+  String get contestPublishedToast => 'Wedstrijd gepubliceerd!';
+
+  @override
+  String get contestStoppedToast => 'Wedstrijd beëindigd.';
+
+  @override
+  String get contestStatusLive => 'Live';
+
+  @override
+  String get contestStatusPaused => 'Gepauzeerd';
+
+  @override
+  String get contestToggleLiveToast => 'Wedstrijd staat nu live!';
+
+  @override
+  String get contestTogglePausedToast => 'Wedstrijd gepauzeerd.';
+
+  @override
+  String get contestShowOnHome => 'Toon resultaten op Start';
+
+  @override
+  String get contestTestToolsTitle => 'Snelle testwedstrijden';
+
+  @override
+  String get contestTestDart => 'SNEL DART';
+
+  @override
+  String get contestTestClick => 'SNEL TIK';
+
+  @override
+  String get contestTestInteraction => 'CHECK-IN';
+
+  @override
+  String get contestClearAllBtn => 'ALLE WEDSTRIJDEN VERWIJDEREN';
+
+  @override
+  String get contestClearAllTitle => 'Alle wedstrijden verwijderen';
+
+  @override
+  String get contestClearAllBody =>
+      'Alle actieve en eerdere wedstrijden worden permanent verwijderd. Weet je het zeker?';
+
+  @override
+  String get contestFillRequired =>
+      'Vul titel, beschrijving en een geldige limiet in.';
+
+  @override
+  String get contestEnterCorrectAnswerErr => 'Voer het juiste antwoord in.';
+
+  @override
+  String get contestDeleteConfirm => 'Deze wedstrijd verwijderen?';
+
+  @override
+  String get contestAnonymousUser => 'Lid';
 }

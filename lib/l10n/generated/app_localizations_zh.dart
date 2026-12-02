@@ -3129,4 +3129,299 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get offlineInternetWarning => '无网络连接。登录、AI 和在线功能需要联网；重新连接后此提示将自动消失。';
+
+  @override
+  String get contestMenuResults => '竞赛结果';
+
+  @override
+  String get contestAdminTab => '竞赛';
+
+  @override
+  String get contestAdminTitle => '竞赛管理';
+
+  @override
+  String get contestTabActiveOrCreate => '发布与进行中';
+
+  @override
+  String get contestTabPast => '历史竞赛';
+
+  @override
+  String get contestDefaultTitle => '竞赛';
+
+  @override
+  String get contestLiveStarted => '竞赛已开始！';
+
+  @override
+  String get contestJoinNow => '立即参与';
+
+  @override
+  String get contestLater => '稍后';
+
+  @override
+  String get contestLiveBadge => '实时竞赛';
+
+  @override
+  String get contestTypeFirstClick => '极速点击';
+
+  @override
+  String get contestTypeDartThrow => '飞镖挑战';
+
+  @override
+  String get contestTypePassword => '密码 / 猜谜';
+
+  @override
+  String get contestTypeInteraction => '快速签到';
+
+  @override
+  String contestCatchTarget(int count) {
+    return '点击目标 $count 次！';
+  }
+
+  @override
+  String contestRemainingCount(int count) {
+    return '剩余：$count';
+  }
+
+  @override
+  String get contestDartTitle => '飞镖挑战';
+
+  @override
+  String contestRemainingAttempts(int count) {
+    return '剩余次数：$count';
+  }
+
+  @override
+  String contestTotalScore(int score) {
+    return '总得分：$score';
+  }
+
+  @override
+  String contestLastThrowScore(int score) {
+    return '上次得分：$score 分';
+  }
+
+  @override
+  String get contestThrowDartBtn => '投掷飞镖';
+
+  @override
+  String contestScoreToast(int score) {
+    return '得分：$score 分！';
+  }
+
+  @override
+  String get contestClueHeader => '提示 / 问题';
+
+  @override
+  String contestKeywordLabel(String word) {
+    return '关键词：$word';
+  }
+
+  @override
+  String get contestEnterAnswerPrompt => '请输入正确的密码或答案';
+
+  @override
+  String get contestAnswerHint => '在此输入答案...';
+
+  @override
+  String get contestSubmitAnswerBtn => '提交答案';
+
+  @override
+  String get contestWrongAnswer => '答案不正确，请检查后重试。';
+
+  @override
+  String get contestAttentionHeader => '注意！';
+
+  @override
+  String get contestInteractionDefaultDesc => '互动竞赛已经开始！';
+
+  @override
+  String get contestInteractionDefaultBtn => '我来了！';
+
+  @override
+  String get contestTapNowHint => '立即点击抢占名额！';
+
+  @override
+  String get contestResultTitle => '竞赛结果';
+
+  @override
+  String get contestCongratsTitle => '恭喜你！';
+
+  @override
+  String contestYourScore(int score) {
+    return '你的得分：$score 分';
+  }
+
+  @override
+  String contestPointsUnit(int score) {
+    return '$score 分';
+  }
+
+  @override
+  String contestRankWinnerBanner(int rank) {
+    return '太棒了！你在获胜者中排名第 #$rank！';
+  }
+
+  @override
+  String contestRankParticipantBanner(int rank) {
+    return '你的排名：第 #$rank。已记录参与。';
+  }
+
+  @override
+  String get contestLiveLeaderboard => '实时排行榜（前排获胜者）：';
+
+  @override
+  String get contestBackToHomeBtn => '完成 / 返回首页';
+
+  @override
+  String get contestFullTitle => '很遗憾...';
+
+  @override
+  String get contestFullBody => '名额已满或竞赛已结束。\n下次手速更快哦！';
+
+  @override
+  String get contestGoBackBtn => '返回';
+
+  @override
+  String get contestLoginRequired => '请先登录以参与竞赛排行。';
+
+  @override
+  String get contestNoResultsYet => '暂无竞赛结果。';
+
+  @override
+  String get contestNoCompletedYet => '暂无已完成的竞赛结果。';
+
+  @override
+  String get contestTop5Winners => '前 5 名获胜者';
+
+  @override
+  String get contestNoWinnersFound => '未找到获胜者。';
+
+  @override
+  String get contestWinnerBadge => '获胜者';
+
+  @override
+  String contestParticipantsCount(int count) {
+    return '$count 位参与者';
+  }
+
+  @override
+  String contestQuotaProgress(int current, int target) {
+    return '已参与：$current / $target';
+  }
+
+  @override
+  String contestResultsSuffix(String title) {
+    return '$title 结果';
+  }
+
+  @override
+  String get contestActiveCardLabel => '进行中的竞赛';
+
+  @override
+  String get contestStopBtn => '停止 / 结束竞赛';
+
+  @override
+  String get contestParticipantsHeader => '参与者';
+
+  @override
+  String get contestNoParticipantsYet => '暂无参与者。';
+
+  @override
+  String get contestFieldTitle => '竞赛标题';
+
+  @override
+  String get contestFieldDescription => '说明 / 提示';
+
+  @override
+  String get contestFieldType => '竞赛模式';
+
+  @override
+  String get contestFieldLimit => '名额 / 参与上限';
+
+  @override
+  String get contestFieldItemsCount => '目标点击 / 飞镖次数';
+
+  @override
+  String get contestFieldIcon => '目标图标';
+
+  @override
+  String get contestFieldKeyword => '提示关键词（可选）';
+
+  @override
+  String get contestFieldCorrectAnswer => '正确密码 / 答案';
+
+  @override
+  String get contestFieldEmoji => '表情符号';
+
+  @override
+  String get contestFieldButtonText => '按钮文字';
+
+  @override
+  String get contestStartLabel => '开始时间';
+
+  @override
+  String get contestEndLabel => '结束时间';
+
+  @override
+  String get contestStartImmediate => '立即开始';
+
+  @override
+  String get contestEndUnlimited => '不限时间';
+
+  @override
+  String get contestPublishBtn => '发布竞赛';
+
+  @override
+  String get contestPublishedToast => '竞赛已发布！';
+
+  @override
+  String get contestStoppedToast => '竞赛已结束。';
+
+  @override
+  String get contestStatusLive => '进行中';
+
+  @override
+  String get contestStatusPaused => '已暂停';
+
+  @override
+  String get contestToggleLiveToast => '竞赛已上线！';
+
+  @override
+  String get contestTogglePausedToast => '竞赛已暂停。';
+
+  @override
+  String get contestShowOnHome => '在首页显示结果';
+
+  @override
+  String get contestTestToolsTitle => '快速测试竞赛';
+
+  @override
+  String get contestTestDart => '快速飞镖';
+
+  @override
+  String get contestTestClick => '极速点击';
+
+  @override
+  String get contestTestInteraction => '快速互动';
+
+  @override
+  String get contestClearAllBtn => '删除所有竞赛';
+
+  @override
+  String get contestClearAllTitle => '删除所有竞赛';
+
+  @override
+  String get contestClearAllBody => '所有进行中和历史竞赛及参与记录将被永久删除，确定吗？';
+
+  @override
+  String get contestFillRequired => '请填写标题、说明和有效的正数上限。';
+
+  @override
+  String get contestEnterCorrectAnswerErr => '请输入密码模式的正确答案。';
+
+  @override
+  String get contestDeleteConfirm => '删除此竞赛？';
+
+  @override
+  String get contestAnonymousUser => '成员';
 }

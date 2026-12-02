@@ -58,6 +58,7 @@ class AppDrawer extends StatefulWidget {
     this.onOpenVeinAnalysis,
     this.onOpenWaterTracker,
     this.onOpenWidgetsManager,
+    this.onOpenContestHistory,
   });
 
   final AuthUser currentUser;
@@ -100,6 +101,7 @@ class AppDrawer extends StatefulWidget {
   final VoidCallback? onOpenVeinAnalysis;
   final VoidCallback? onOpenWaterTracker;
   final VoidCallback? onOpenWidgetsManager;
+  final VoidCallback? onOpenContestHistory;
 
   @override
   State<AppDrawer> createState() => _AppDrawerState();
@@ -147,6 +149,7 @@ class _AppDrawerState extends State<AppDrawer> {
   VoidCallback? get onOpenVeinAnalysis => widget.onOpenVeinAnalysis;
   VoidCallback? get onOpenWaterTracker => widget.onOpenWaterTracker;
   VoidCallback? get onOpenWidgetsManager => widget.onOpenWidgetsManager;
+  VoidCallback? get onOpenContestHistory => widget.onOpenContestHistory;
 
   @override
   void dispose() {
@@ -927,6 +930,18 @@ class _AppDrawerState extends State<AppDrawer> {
                                   onTap: () => _closeAndRun(
                                     context,
                                     onOpenDoctorSearch!,
+                                  ),
+                                ),
+                              if (onOpenContestHistory != null)
+                                _DrawerTile(
+                                  key: const Key('drawer_contest_history_tile'),
+                                  icon: Icons.emoji_events_outlined,
+                                  label: l10n.contestMenuResults,
+                                  accentColor: const Color(0xFFF59E0B),
+                                  showDotDivider: true,
+                                  onTap: () => _closeAndRun(
+                                    context,
+                                    onOpenContestHistory!,
                                   ),
                                 ),
                             ],

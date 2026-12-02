@@ -1516,5 +1516,195 @@
   "medLeafletDisclaimer": "This AI summary is informational, not medical advice. DailyMed is a US label source and may differ from the leaflet supplied with your medicine. The medicine name is sent to DailyMed for search and label text is processed by an AI service for the summary. Ask a pharmacist or clinician before changing treatment.",
   "medLeafletFailed": "Could not retrieve or explain the leaflet. Check your connection and try again.",
   "medLeafletOpenFailed": "Could not open the official source.",
-  "offlineInternetWarning": "No internet connection. Sign-in, AI, and online features need internet; this notice will clear when you reconnect."
+  "offlineInternetWarning": "No internet connection. Sign-in, AI, and online features need internet; this notice will clear when you reconnect.",
+  "contestMenuResults": "Contest Results",
+  "contestAdminTab": "Contests",
+  "contestAdminTitle": "Contest Management",
+  "contestTabActiveOrCreate": "Publish & Active",
+  "contestTabPast": "Past Contests",
+  "contestDefaultTitle": "Contest",
+  "contestLiveStarted": "Contest Started!",
+  "contestJoinNow": "JOIN NOW",
+  "contestLater": "Later",
+  "contestLiveBadge": "LIVE CONTEST",
+  "contestTypeFirstClick": "Speed Tap",
+  "contestTypeDartThrow": "Dart Throw",
+  "contestTypePassword": "Password / Riddle",
+  "contestTypeInteraction": "Quick Check-in",
+  "contestCatchTarget": "Catch it {count} times!",
+  "@contestCatchTarget": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "contestRemainingCount": "Remaining: {count}",
+  "@contestRemainingCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "contestDartTitle": "DART THROW",
+  "contestRemainingAttempts": "Attempts Left: {count}",
+  "@contestRemainingAttempts": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "contestTotalScore": "Total Score: {score}",
+  "@contestTotalScore": {
+    "placeholders": {
+      "score": {
+        "type": "int"
+      }
+    }
+  },
+  "contestLastThrowScore": "Last Throw: {score} pts",
+  "@contestLastThrowScore": {
+    "placeholders": {
+      "score": {
+        "type": "int"
+      }
+    }
+  },
+  "contestThrowDartBtn": "THROW DART",
+  "contestScoreToast": "Score: {score} pts!",
+  "@contestScoreToast": {
+    "placeholders": {
+      "score": {
+        "type": "int"
+      }
+    }
+  },
+  "contestClueHeader": "CLUE / QUESTION",
+  "contestKeywordLabel": "Keyword: {word}",
+  "@contestKeywordLabel": {
+    "placeholders": {
+      "word": {
+        "type": "String"
+      }
+    }
+  },
+  "contestEnterAnswerPrompt": "Enter the correct password or answer",
+  "contestAnswerHint": "Type your answer here...",
+  "contestSubmitAnswerBtn": "SUBMIT ANSWER",
+  "contestWrongAnswer": "Incorrect answer! Please check and try again.",
+  "contestAttentionHeader": "ATTENTION!",
+  "contestInteractionDefaultDesc": "An interactive contest has started!",
+  "contestInteractionDefaultBtn": "I'm Here!",
+  "contestTapNowHint": "Tap right away to claim your spot!",
+  "contestResultTitle": "Contest Result",
+  "contestCongratsTitle": "CONGRATULATIONS!",
+  "contestYourScore": "Your Score: {score} pts",
+  "@contestYourScore": {
+    "placeholders": {
+      "score": {
+        "type": "int"
+      }
+    }
+  },
+  "contestPointsUnit": "{score} pts",
+  "@contestPointsUnit": {
+    "placeholders": {
+      "score": {
+        "type": "int"
+      }
+    }
+  },
+  "contestRankWinnerBanner": "Awesome! You ranked #{rank} among the top winners!",
+  "@contestRankWinnerBanner": {
+    "placeholders": {
+      "rank": {
+        "type": "int"
+      }
+    }
+  },
+  "contestRankParticipantBanner": "Your rank: #{rank}. Your participation is recorded.",
+  "@contestRankParticipantBanner": {
+    "placeholders": {
+      "rank": {
+        "type": "int"
+      }
+    }
+  },
+  "contestLiveLeaderboard": "Live Leaderboard (Top Winners):",
+  "contestBackToHomeBtn": "DONE / BACK TO HOME",
+  "contestFullTitle": "SORRY...",
+  "contestFullBody": "The participant limit is full or the contest has ended.\nBe even faster next time!",
+  "contestGoBackBtn": "GO BACK",
+  "contestLoginRequired": "Please sign in to join the contest leaderboard.",
+  "contestNoResultsYet": "No contest results yet.",
+  "contestNoCompletedYet": "No completed contest results yet.",
+  "contestTop5Winners": "TOP 5 WINNERS",
+  "contestNoWinnersFound": "No winners recorded.",
+  "contestWinnerBadge": "Winner",
+  "contestParticipantsCount": "{count} Participants",
+  "@contestParticipantsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "contestQuotaProgress": "Joined: {current} / {target}",
+  "@contestQuotaProgress": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "target": {
+        "type": "int"
+      }
+    }
+  },
+  "contestResultsSuffix": "{title} Results",
+  "@contestResultsSuffix": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "contestActiveCardLabel": "Active Contest",
+  "contestStopBtn": "STOP / FINISH CONTEST",
+  "contestParticipantsHeader": "Participants",
+  "contestNoParticipantsYet": "No one has joined yet.",
+  "contestFieldTitle": "Contest Title",
+  "contestFieldDescription": "Description / Clue",
+  "contestFieldType": "Contest Mode",
+  "contestFieldLimit": "Winner / Participant Limit",
+  "contestFieldItemsCount": "Target Taps / Dart Attempts",
+  "contestFieldIcon": "Target Icon",
+  "contestFieldKeyword": "Clue Keyword (Optional)",
+  "contestFieldCorrectAnswer": "Correct Password / Answer",
+  "contestFieldEmoji": "Emoji",
+  "contestFieldButtonText": "Button Text",
+  "contestStartLabel": "Start",
+  "contestEndLabel": "End",
+  "contestStartImmediate": "Immediate",
+  "contestEndUnlimited": "No End Time",
+  "contestPublishBtn": "PUBLISH CONTEST",
+  "contestPublishedToast": "Contest published!",
+  "contestStoppedToast": "Contest finished.",
+  "contestStatusLive": "Live",
+  "contestStatusPaused": "Paused",
+  "contestToggleLiveToast": "Contest is now live!",
+  "contestTogglePausedToast": "Contest paused immediately.",
+  "contestShowOnHome": "Show results on Home",
+  "contestTestToolsTitle": "Quick Test Contests",
+  "contestTestDart": "QUICK DART",
+  "contestTestClick": "QUICK TAP",
+  "contestTestInteraction": "CHECK-IN",
+  "contestClearAllBtn": "DELETE ALL CONTESTS",
+  "contestClearAllTitle": "Delete All Contests",
+  "contestClearAllBody": "All active and past contests and participant records will be permanently deleted. Are you sure?",
+  "contestFillRequired": "Please fill in title, description, and a valid positive limit.",
+  "contestEnterCorrectAnswerErr": "Please enter the correct answer for password mode.",
+  "contestDeleteConfirm": "Delete this contest?",
+  "contestAnonymousUser": "Member"
 }

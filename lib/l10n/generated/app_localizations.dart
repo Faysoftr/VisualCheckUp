@@ -6027,6 +6027,540 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No internet connection. Sign-in, AI, and online features need internet; this notice will clear when you reconnect.'**
   String get offlineInternetWarning;
+
+  /// No description provided for @contestMenuResults.
+  ///
+  /// In en, this message translates to:
+  /// **'Contest Results'**
+  String get contestMenuResults;
+
+  /// No description provided for @contestAdminTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Contests'**
+  String get contestAdminTab;
+
+  /// No description provided for @contestAdminTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Contest Management'**
+  String get contestAdminTitle;
+
+  /// No description provided for @contestTabActiveOrCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Publish & Active'**
+  String get contestTabActiveOrCreate;
+
+  /// No description provided for @contestTabPast.
+  ///
+  /// In en, this message translates to:
+  /// **'Past Contests'**
+  String get contestTabPast;
+
+  /// No description provided for @contestDefaultTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Contest'**
+  String get contestDefaultTitle;
+
+  /// No description provided for @contestLiveStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'Contest Started!'**
+  String get contestLiveStarted;
+
+  /// No description provided for @contestJoinNow.
+  ///
+  /// In en, this message translates to:
+  /// **'JOIN NOW'**
+  String get contestJoinNow;
+
+  /// No description provided for @contestLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Later'**
+  String get contestLater;
+
+  /// No description provided for @contestLiveBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'LIVE CONTEST'**
+  String get contestLiveBadge;
+
+  /// No description provided for @contestTypeFirstClick.
+  ///
+  /// In en, this message translates to:
+  /// **'Speed Tap'**
+  String get contestTypeFirstClick;
+
+  /// No description provided for @contestTypeDartThrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Dart Throw'**
+  String get contestTypeDartThrow;
+
+  /// No description provided for @contestTypePassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Password / Riddle'**
+  String get contestTypePassword;
+
+  /// No description provided for @contestTypeInteraction.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick Check-in'**
+  String get contestTypeInteraction;
+
+  /// No description provided for @contestCatchTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Catch it {count} times!'**
+  String contestCatchTarget(int count);
+
+  /// No description provided for @contestRemainingCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Remaining: {count}'**
+  String contestRemainingCount(int count);
+
+  /// No description provided for @contestDartTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'DART THROW'**
+  String get contestDartTitle;
+
+  /// No description provided for @contestRemainingAttempts.
+  ///
+  /// In en, this message translates to:
+  /// **'Attempts Left: {count}'**
+  String contestRemainingAttempts(int count);
+
+  /// No description provided for @contestTotalScore.
+  ///
+  /// In en, this message translates to:
+  /// **'Total Score: {score}'**
+  String contestTotalScore(int score);
+
+  /// No description provided for @contestLastThrowScore.
+  ///
+  /// In en, this message translates to:
+  /// **'Last Throw: {score} pts'**
+  String contestLastThrowScore(int score);
+
+  /// No description provided for @contestThrowDartBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'THROW DART'**
+  String get contestThrowDartBtn;
+
+  /// No description provided for @contestScoreToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Score: {score} pts!'**
+  String contestScoreToast(int score);
+
+  /// No description provided for @contestClueHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'CLUE / QUESTION'**
+  String get contestClueHeader;
+
+  /// No description provided for @contestKeywordLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Keyword: {word}'**
+  String contestKeywordLabel(String word);
+
+  /// No description provided for @contestEnterAnswerPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the correct password or answer'**
+  String get contestEnterAnswerPrompt;
+
+  /// No description provided for @contestAnswerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Type your answer here...'**
+  String get contestAnswerHint;
+
+  /// No description provided for @contestSubmitAnswerBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'SUBMIT ANSWER'**
+  String get contestSubmitAnswerBtn;
+
+  /// No description provided for @contestWrongAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'Incorrect answer! Please check and try again.'**
+  String get contestWrongAnswer;
+
+  /// No description provided for @contestAttentionHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'ATTENTION!'**
+  String get contestAttentionHeader;
+
+  /// No description provided for @contestInteractionDefaultDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'An interactive contest has started!'**
+  String get contestInteractionDefaultDesc;
+
+  /// No description provided for @contestInteractionDefaultBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'I\'m Here!'**
+  String get contestInteractionDefaultBtn;
+
+  /// No description provided for @contestTapNowHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap right away to claim your spot!'**
+  String get contestTapNowHint;
+
+  /// No description provided for @contestResultTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Contest Result'**
+  String get contestResultTitle;
+
+  /// No description provided for @contestCongratsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'CONGRATULATIONS!'**
+  String get contestCongratsTitle;
+
+  /// No description provided for @contestYourScore.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Score: {score} pts'**
+  String contestYourScore(int score);
+
+  /// No description provided for @contestPointsUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'{score} pts'**
+  String contestPointsUnit(int score);
+
+  /// No description provided for @contestRankWinnerBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Awesome! You ranked #{rank} among the top winners!'**
+  String contestRankWinnerBanner(int rank);
+
+  /// No description provided for @contestRankParticipantBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Your rank: #{rank}. Your participation is recorded.'**
+  String contestRankParticipantBanner(int rank);
+
+  /// No description provided for @contestLiveLeaderboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Live Leaderboard (Top Winners):'**
+  String get contestLiveLeaderboard;
+
+  /// No description provided for @contestBackToHomeBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'DONE / BACK TO HOME'**
+  String get contestBackToHomeBtn;
+
+  /// No description provided for @contestFullTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'SORRY...'**
+  String get contestFullTitle;
+
+  /// No description provided for @contestFullBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The participant limit is full or the contest has ended.\nBe even faster next time!'**
+  String get contestFullBody;
+
+  /// No description provided for @contestGoBackBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'GO BACK'**
+  String get contestGoBackBtn;
+
+  /// No description provided for @contestLoginRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Please sign in to join the contest leaderboard.'**
+  String get contestLoginRequired;
+
+  /// No description provided for @contestNoResultsYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No contest results yet.'**
+  String get contestNoResultsYet;
+
+  /// No description provided for @contestNoCompletedYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No completed contest results yet.'**
+  String get contestNoCompletedYet;
+
+  /// No description provided for @contestTop5Winners.
+  ///
+  /// In en, this message translates to:
+  /// **'TOP 5 WINNERS'**
+  String get contestTop5Winners;
+
+  /// No description provided for @contestNoWinnersFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No winners recorded.'**
+  String get contestNoWinnersFound;
+
+  /// No description provided for @contestWinnerBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Winner'**
+  String get contestWinnerBadge;
+
+  /// No description provided for @contestParticipantsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} Participants'**
+  String contestParticipantsCount(int count);
+
+  /// No description provided for @contestQuotaProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Joined: {current} / {target}'**
+  String contestQuotaProgress(int current, int target);
+
+  /// No description provided for @contestResultsSuffix.
+  ///
+  /// In en, this message translates to:
+  /// **'{title} Results'**
+  String contestResultsSuffix(String title);
+
+  /// No description provided for @contestActiveCardLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Active Contest'**
+  String get contestActiveCardLabel;
+
+  /// No description provided for @contestStopBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'STOP / FINISH CONTEST'**
+  String get contestStopBtn;
+
+  /// No description provided for @contestParticipantsHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'Participants'**
+  String get contestParticipantsHeader;
+
+  /// No description provided for @contestNoParticipantsYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No one has joined yet.'**
+  String get contestNoParticipantsYet;
+
+  /// No description provided for @contestFieldTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Contest Title'**
+  String get contestFieldTitle;
+
+  /// No description provided for @contestFieldDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Description / Clue'**
+  String get contestFieldDescription;
+
+  /// No description provided for @contestFieldType.
+  ///
+  /// In en, this message translates to:
+  /// **'Contest Mode'**
+  String get contestFieldType;
+
+  /// No description provided for @contestFieldLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Winner / Participant Limit'**
+  String get contestFieldLimit;
+
+  /// No description provided for @contestFieldItemsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Target Taps / Dart Attempts'**
+  String get contestFieldItemsCount;
+
+  /// No description provided for @contestFieldIcon.
+  ///
+  /// In en, this message translates to:
+  /// **'Target Icon'**
+  String get contestFieldIcon;
+
+  /// No description provided for @contestFieldKeyword.
+  ///
+  /// In en, this message translates to:
+  /// **'Clue Keyword (Optional)'**
+  String get contestFieldKeyword;
+
+  /// No description provided for @contestFieldCorrectAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'Correct Password / Answer'**
+  String get contestFieldCorrectAnswer;
+
+  /// No description provided for @contestFieldEmoji.
+  ///
+  /// In en, this message translates to:
+  /// **'Emoji'**
+  String get contestFieldEmoji;
+
+  /// No description provided for @contestFieldButtonText.
+  ///
+  /// In en, this message translates to:
+  /// **'Button Text'**
+  String get contestFieldButtonText;
+
+  /// No description provided for @contestStartLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get contestStartLabel;
+
+  /// No description provided for @contestEndLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'End'**
+  String get contestEndLabel;
+
+  /// No description provided for @contestStartImmediate.
+  ///
+  /// In en, this message translates to:
+  /// **'Immediate'**
+  String get contestStartImmediate;
+
+  /// No description provided for @contestEndUnlimited.
+  ///
+  /// In en, this message translates to:
+  /// **'No End Time'**
+  String get contestEndUnlimited;
+
+  /// No description provided for @contestPublishBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'PUBLISH CONTEST'**
+  String get contestPublishBtn;
+
+  /// No description provided for @contestPublishedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Contest published!'**
+  String get contestPublishedToast;
+
+  /// No description provided for @contestStoppedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Contest finished.'**
+  String get contestStoppedToast;
+
+  /// No description provided for @contestStatusLive.
+  ///
+  /// In en, this message translates to:
+  /// **'Live'**
+  String get contestStatusLive;
+
+  /// No description provided for @contestStatusPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused'**
+  String get contestStatusPaused;
+
+  /// No description provided for @contestToggleLiveToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Contest is now live!'**
+  String get contestToggleLiveToast;
+
+  /// No description provided for @contestTogglePausedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Contest paused immediately.'**
+  String get contestTogglePausedToast;
+
+  /// No description provided for @contestShowOnHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Show results on Home'**
+  String get contestShowOnHome;
+
+  /// No description provided for @contestTestToolsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick Test Contests'**
+  String get contestTestToolsTitle;
+
+  /// No description provided for @contestTestDart.
+  ///
+  /// In en, this message translates to:
+  /// **'QUICK DART'**
+  String get contestTestDart;
+
+  /// No description provided for @contestTestClick.
+  ///
+  /// In en, this message translates to:
+  /// **'QUICK TAP'**
+  String get contestTestClick;
+
+  /// No description provided for @contestTestInteraction.
+  ///
+  /// In en, this message translates to:
+  /// **'CHECK-IN'**
+  String get contestTestInteraction;
+
+  /// No description provided for @contestClearAllBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'DELETE ALL CONTESTS'**
+  String get contestClearAllBtn;
+
+  /// No description provided for @contestClearAllTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete All Contests'**
+  String get contestClearAllTitle;
+
+  /// No description provided for @contestClearAllBody.
+  ///
+  /// In en, this message translates to:
+  /// **'All active and past contests and participant records will be permanently deleted. Are you sure?'**
+  String get contestClearAllBody;
+
+  /// No description provided for @contestFillRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Please fill in title, description, and a valid positive limit.'**
+  String get contestFillRequired;
+
+  /// No description provided for @contestEnterCorrectAnswerErr.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter the correct answer for password mode.'**
+  String get contestEnterCorrectAnswerErr;
+
+  /// No description provided for @contestDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this contest?'**
+  String get contestDeleteConfirm;
+
+  /// No description provided for @contestAnonymousUser.
+  ///
+  /// In en, this message translates to:
+  /// **'Member'**
+  String get contestAnonymousUser;
 }
 
 class _AppLocalizationsDelegate

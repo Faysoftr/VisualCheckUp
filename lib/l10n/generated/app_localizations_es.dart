@@ -3238,4 +3238,305 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get offlineInternetWarning =>
       'Sin conexión a internet. El inicio de sesión, la IA y las funciones en línea requieren internet; este aviso desaparecerá al reconectar.';
+
+  @override
+  String get contestMenuResults => 'Resultados de Concursos';
+
+  @override
+  String get contestAdminTab => 'Concursos';
+
+  @override
+  String get contestAdminTitle => 'Gestión de Concursos';
+
+  @override
+  String get contestTabActiveOrCreate => 'Publicar y Activo';
+
+  @override
+  String get contestTabPast => 'Concursos Pasados';
+
+  @override
+  String get contestDefaultTitle => 'Concurso';
+
+  @override
+  String get contestLiveStarted => '¡Concurso Iniciado!';
+
+  @override
+  String get contestJoinNow => 'PARTICIPAR AHORA';
+
+  @override
+  String get contestLater => 'Más tarde';
+
+  @override
+  String get contestLiveBadge => 'CONCURSO EN VIVO';
+
+  @override
+  String get contestTypeFirstClick => 'Toque Rápido';
+
+  @override
+  String get contestTypeDartThrow => 'Lanzamiento de Dardos';
+
+  @override
+  String get contestTypePassword => 'Contraseña / Acertijo';
+
+  @override
+  String get contestTypeInteraction => 'Registro Rápido';
+
+  @override
+  String contestCatchTarget(int count) {
+    return '¡Atrápalo $count veces!';
+  }
+
+  @override
+  String contestRemainingCount(int count) {
+    return 'Restantes: $count';
+  }
+
+  @override
+  String get contestDartTitle => 'LANZAMIENTO DE DARDOS';
+
+  @override
+  String contestRemainingAttempts(int count) {
+    return 'Intentos restantes: $count';
+  }
+
+  @override
+  String contestTotalScore(int score) {
+    return 'Puntuación total: $score';
+  }
+
+  @override
+  String contestLastThrowScore(int score) {
+    return 'Último tiro: $score pts';
+  }
+
+  @override
+  String get contestThrowDartBtn => 'LANZAR DARDO';
+
+  @override
+  String contestScoreToast(int score) {
+    return '¡Puntuación: $score pts!';
+  }
+
+  @override
+  String get contestClueHeader => 'PISTA / PREGUNTA';
+
+  @override
+  String contestKeywordLabel(String word) {
+    return 'Palabra clave: $word';
+  }
+
+  @override
+  String get contestEnterAnswerPrompt =>
+      'Ingresa la contraseña o respuesta correcta';
+
+  @override
+  String get contestAnswerHint => 'Escribe tu respuesta aquí...';
+
+  @override
+  String get contestSubmitAnswerBtn => 'ENVIAR RESPUESTA';
+
+  @override
+  String get contestWrongAnswer =>
+      '¡Respuesta incorrecta! Revísala e inténtalo de nuevo.';
+
+  @override
+  String get contestAttentionHeader => '¡ATENCIÓN!';
+
+  @override
+  String get contestInteractionDefaultDesc =>
+      '¡Ha comenzado un concurso interactivo!';
+
+  @override
+  String get contestInteractionDefaultBtn => '¡Estoy aquí!';
+
+  @override
+  String get contestTapNowHint => '¡Toca ahora para reservar tu lugar!';
+
+  @override
+  String get contestResultTitle => 'Resultado del Concurso';
+
+  @override
+  String get contestCongratsTitle => '¡FELICIDADES!';
+
+  @override
+  String contestYourScore(int score) {
+    return 'Tu puntuación: $score pts';
+  }
+
+  @override
+  String contestPointsUnit(int score) {
+    return '$score pts';
+  }
+
+  @override
+  String contestRankWinnerBanner(int rank) {
+    return '¡Genial! Quedaste en el puesto #$rank entre los ganadores!';
+  }
+
+  @override
+  String contestRankParticipantBanner(int rank) {
+    return 'Tu posición: #$rank. Participación registrada.';
+  }
+
+  @override
+  String get contestLiveLeaderboard => 'Clasificación en vivo (Ganadores):';
+
+  @override
+  String get contestBackToHomeBtn => 'LISTO / VOLVER AL INICIO';
+
+  @override
+  String get contestFullTitle => 'LO SENTIMOS...';
+
+  @override
+  String get contestFullBody =>
+      'El cupo se llenó o el concurso terminó.\n¡Sé más rápido la próxima vez!';
+
+  @override
+  String get contestGoBackBtn => 'VOLVER';
+
+  @override
+  String get contestLoginRequired => 'Inicia sesión para unirte al concurso.';
+
+  @override
+  String get contestNoResultsYet => 'Aún no hay resultados de concursos.';
+
+  @override
+  String get contestNoCompletedYet => 'Aún no hay concursos completados.';
+
+  @override
+  String get contestTop5Winners => 'TOP 5 GANADORES';
+
+  @override
+  String get contestNoWinnersFound => 'No se encontraron ganadores.';
+
+  @override
+  String get contestWinnerBadge => 'Ganador';
+
+  @override
+  String contestParticipantsCount(int count) {
+    return '$count Participantes';
+  }
+
+  @override
+  String contestQuotaProgress(int current, int target) {
+    return 'Participación: $current / $target';
+  }
+
+  @override
+  String contestResultsSuffix(String title) {
+    return 'Resultados de $title';
+  }
+
+  @override
+  String get contestActiveCardLabel => 'Concurso Activo';
+
+  @override
+  String get contestStopBtn => 'DETENER / FINALIZAR CONCURSO';
+
+  @override
+  String get contestParticipantsHeader => 'Participantes';
+
+  @override
+  String get contestNoParticipantsYet => 'Nadie ha participado todavía.';
+
+  @override
+  String get contestFieldTitle => 'Título del concurso';
+
+  @override
+  String get contestFieldDescription => 'Descripción / Pista';
+
+  @override
+  String get contestFieldType => 'Tipo de concurso';
+
+  @override
+  String get contestFieldLimit => 'Límite de participantes';
+
+  @override
+  String get contestFieldItemsCount => 'Toques / Intentos de dardos';
+
+  @override
+  String get contestFieldIcon => 'Icono objetivo';
+
+  @override
+  String get contestFieldKeyword => 'Palabra clave (Opcional)';
+
+  @override
+  String get contestFieldCorrectAnswer => 'Contraseña / Respuesta correcta';
+
+  @override
+  String get contestFieldEmoji => 'Emoji';
+
+  @override
+  String get contestFieldButtonText => 'Texto del botón';
+
+  @override
+  String get contestStartLabel => 'Inicio';
+
+  @override
+  String get contestEndLabel => 'Fin';
+
+  @override
+  String get contestStartImmediate => 'Inmediato';
+
+  @override
+  String get contestEndUnlimited => 'Sin límite';
+
+  @override
+  String get contestPublishBtn => 'PUBLICAR CONCURSO';
+
+  @override
+  String get contestPublishedToast => '¡Concurso publicado!';
+
+  @override
+  String get contestStoppedToast => 'Concurso finalizado.';
+
+  @override
+  String get contestStatusLive => 'En vivo';
+
+  @override
+  String get contestStatusPaused => 'Pausado';
+
+  @override
+  String get contestToggleLiveToast => '¡Concurso activado!';
+
+  @override
+  String get contestTogglePausedToast => 'Concurso pausado.';
+
+  @override
+  String get contestShowOnHome => 'Mostrar resultados en Inicio';
+
+  @override
+  String get contestTestToolsTitle => 'Concursos de prueba rápidos';
+
+  @override
+  String get contestTestDart => 'DARDO RÁPIDO';
+
+  @override
+  String get contestTestClick => 'TOQUE RÁPIDO';
+
+  @override
+  String get contestTestInteraction => 'INTERACCIÓN';
+
+  @override
+  String get contestClearAllBtn => 'ELIMINAR TODOS LOS CONCURSOS';
+
+  @override
+  String get contestClearAllTitle => 'Eliminar todos los concursos';
+
+  @override
+  String get contestClearAllBody =>
+      'Todos los concursos activos y pasados se eliminarán permanentemente. ¿Estás seguro?';
+
+  @override
+  String get contestFillRequired =>
+      'Completa título, descripción y un límite positivo válido.';
+
+  @override
+  String get contestEnterCorrectAnswerErr => 'Ingresa la respuesta correcta.';
+
+  @override
+  String get contestDeleteConfirm => '¿Eliminar este concurso?';
+
+  @override
+  String get contestAnonymousUser => 'Miembro';
 }

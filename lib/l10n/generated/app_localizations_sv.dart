@@ -3241,4 +3241,303 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String get offlineInternetWarning =>
       'Ingen internetanslutning. Inloggning, AI och onlinefunktioner kräver internet; detta meddelande försvinner när du återansluter.';
+
+  @override
+  String get contestMenuResults => 'Tävlingsresultat';
+
+  @override
+  String get contestAdminTab => 'Tävlingar';
+
+  @override
+  String get contestAdminTitle => 'Tävlingshantering';
+
+  @override
+  String get contestTabActiveOrCreate => 'Publicera & Aktiv';
+
+  @override
+  String get contestTabPast => 'Tidigare Tävlingar';
+
+  @override
+  String get contestDefaultTitle => 'Tävling';
+
+  @override
+  String get contestLiveStarted => 'Tävlingen har startat!';
+
+  @override
+  String get contestJoinNow => 'DELTA NU';
+
+  @override
+  String get contestLater => 'Senare';
+
+  @override
+  String get contestLiveBadge => 'LIVE-TÄVLING';
+
+  @override
+  String get contestTypeFirstClick => 'Snabbtryck';
+
+  @override
+  String get contestTypeDartThrow => 'Dartkast';
+
+  @override
+  String get contestTypePassword => 'Lösenord / Gåta';
+
+  @override
+  String get contestTypeInteraction => 'Snabb Incheckning';
+
+  @override
+  String contestCatchTarget(int count) {
+    return 'Fånga den $count gånger!';
+  }
+
+  @override
+  String contestRemainingCount(int count) {
+    return 'Kvar: $count';
+  }
+
+  @override
+  String get contestDartTitle => 'DARTKAST';
+
+  @override
+  String contestRemainingAttempts(int count) {
+    return 'Kvarvarande kast: $count';
+  }
+
+  @override
+  String contestTotalScore(int score) {
+    return 'Totalpoäng: $score';
+  }
+
+  @override
+  String contestLastThrowScore(int score) {
+    return 'Senaste kast: $score p';
+  }
+
+  @override
+  String get contestThrowDartBtn => 'KASTA PIL';
+
+  @override
+  String contestScoreToast(int score) {
+    return 'Poäng: $score p!';
+  }
+
+  @override
+  String get contestClueHeader => 'LEDTRÅD / FRÅGA';
+
+  @override
+  String contestKeywordLabel(String word) {
+    return 'Nyckelord: $word';
+  }
+
+  @override
+  String get contestEnterAnswerPrompt => 'Ange rätt lösenord eller svar';
+
+  @override
+  String get contestAnswerHint => 'Skriv ditt svar här...';
+
+  @override
+  String get contestSubmitAnswerBtn => 'SKICKA SVAR';
+
+  @override
+  String get contestWrongAnswer => 'Fel svar! Kontrollera och försök igen.';
+
+  @override
+  String get contestAttentionHeader => 'OBSERVERA!';
+
+  @override
+  String get contestInteractionDefaultDesc =>
+      'En interaktiv tävling har startat!';
+
+  @override
+  String get contestInteractionDefaultBtn => 'Jag är här!';
+
+  @override
+  String get contestTapNowHint => 'Tryck direkt för att säkra din plats!';
+
+  @override
+  String get contestResultTitle => 'Tävlingsresultat';
+
+  @override
+  String get contestCongratsTitle => 'GRATTIS!';
+
+  @override
+  String contestYourScore(int score) {
+    return 'Din poäng: $score p';
+  }
+
+  @override
+  String contestPointsUnit(int score) {
+    return '$score p';
+  }
+
+  @override
+  String contestRankWinnerBanner(int rank) {
+    return 'Fantastiskt! Du kom på plats #$rank bland vinnarna!';
+  }
+
+  @override
+  String contestRankParticipantBanner(int rank) {
+    return 'Din placering: #$rank. Ditt deltagande är sparat.';
+  }
+
+  @override
+  String get contestLiveLeaderboard => 'Live-topplista (Toppvinnare):';
+
+  @override
+  String get contestBackToHomeBtn => 'KLAR / TILL START';
+
+  @override
+  String get contestFullTitle => 'TYVÄRR...';
+
+  @override
+  String get contestFullBody =>
+      'Platserna är fulla eller tävlingen har avslutats.\nVar ännu snabbare nästa gång!';
+
+  @override
+  String get contestGoBackBtn => 'TILLBAKA';
+
+  @override
+  String get contestLoginRequired => 'Logga in för att delta i tävlingen.';
+
+  @override
+  String get contestNoResultsYet => 'Inga tävlingsresultat ännu.';
+
+  @override
+  String get contestNoCompletedYet => 'Inga avslutade tävlingar ännu.';
+
+  @override
+  String get contestTop5Winners => 'TOPP 5 VINNARE';
+
+  @override
+  String get contestNoWinnersFound => 'Inga vinnare hittades.';
+
+  @override
+  String get contestWinnerBadge => 'Vinnare';
+
+  @override
+  String contestParticipantsCount(int count) {
+    return '$count Deltagare';
+  }
+
+  @override
+  String contestQuotaProgress(int current, int target) {
+    return 'Deltagare: $current / $target';
+  }
+
+  @override
+  String contestResultsSuffix(String title) {
+    return '$title Resultat';
+  }
+
+  @override
+  String get contestActiveCardLabel => 'Aktiv Tävling';
+
+  @override
+  String get contestStopBtn => 'STOPPA / AVSLUTA TÄVLING';
+
+  @override
+  String get contestParticipantsHeader => 'Deltagare';
+
+  @override
+  String get contestNoParticipantsYet => 'Ingen har deltagit än.';
+
+  @override
+  String get contestFieldTitle => 'Tävlingstitel';
+
+  @override
+  String get contestFieldDescription => 'Beskrivning / Ledtråd';
+
+  @override
+  String get contestFieldType => 'Tävlingsläge';
+
+  @override
+  String get contestFieldLimit => 'Deltagargräns';
+
+  @override
+  String get contestFieldItemsCount => 'Tryck / Dartförsök';
+
+  @override
+  String get contestFieldIcon => 'Målikon';
+
+  @override
+  String get contestFieldKeyword => 'Nyckelord (Valfritt)';
+
+  @override
+  String get contestFieldCorrectAnswer => 'Rätt lösenord / svar';
+
+  @override
+  String get contestFieldEmoji => 'Emoji';
+
+  @override
+  String get contestFieldButtonText => 'Knapptext';
+
+  @override
+  String get contestStartLabel => 'Start';
+
+  @override
+  String get contestEndLabel => 'Slut';
+
+  @override
+  String get contestStartImmediate => 'Direkt';
+
+  @override
+  String get contestEndUnlimited => 'Ingen slutdatum';
+
+  @override
+  String get contestPublishBtn => 'PUBLICERA TÄVLING';
+
+  @override
+  String get contestPublishedToast => 'Tävling publicerad!';
+
+  @override
+  String get contestStoppedToast => 'Tävling avslutad.';
+
+  @override
+  String get contestStatusLive => 'Aktiv';
+
+  @override
+  String get contestStatusPaused => 'Pausad';
+
+  @override
+  String get contestToggleLiveToast => 'Tävlingen är nu live!';
+
+  @override
+  String get contestTogglePausedToast => 'Tävlingen pausades.';
+
+  @override
+  String get contestShowOnHome => 'Visa resultat på startsidan';
+
+  @override
+  String get contestTestToolsTitle => 'Snabba testtävlingar';
+
+  @override
+  String get contestTestDart => 'SNABB DART';
+
+  @override
+  String get contestTestClick => 'SNABBTRYCK';
+
+  @override
+  String get contestTestInteraction => 'INCHECKNING';
+
+  @override
+  String get contestClearAllBtn => 'RADERA ALLA TÄVLINGAR';
+
+  @override
+  String get contestClearAllTitle => 'Radera alla tävlingar';
+
+  @override
+  String get contestClearAllBody =>
+      'Alla aktiva och tidigare tävlingar raderas permanent. Är du säker?';
+
+  @override
+  String get contestFillRequired =>
+      'Fyll i titel, beskrivning och en giltig positiv gräns.';
+
+  @override
+  String get contestEnterCorrectAnswerErr => 'Ange rätt svar.';
+
+  @override
+  String get contestDeleteConfirm => 'Radera denna tävling?';
+
+  @override
+  String get contestAnonymousUser => 'Medlem';
 }

@@ -3201,4 +3201,302 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get offlineInternetWarning =>
       'لا يوجد اتصال بالإنترنت. تسجيل الدخول والذكاء الاصطناعي والميزات عبر الإنترنت تتطلب اتصالاً؛ سيزول هذا التنبيه عند عودة الاتصال.';
+
+  @override
+  String get contestMenuResults => 'نتائج المسابقات';
+
+  @override
+  String get contestAdminTab => 'المسابقات';
+
+  @override
+  String get contestAdminTitle => 'إدارة المسابقات';
+
+  @override
+  String get contestTabActiveOrCreate => 'نشر والنشطة';
+
+  @override
+  String get contestTabPast => 'المسابقات السابقة';
+
+  @override
+  String get contestDefaultTitle => 'مسابقة';
+
+  @override
+  String get contestLiveStarted => 'بدأت المسابقة!';
+
+  @override
+  String get contestJoinNow => 'شارك الآن';
+
+  @override
+  String get contestLater => 'لاحقاً';
+
+  @override
+  String get contestLiveBadge => 'مسابقة مباشرة';
+
+  @override
+  String get contestTypeFirstClick => 'النقر السريع';
+
+  @override
+  String get contestTypeDartThrow => 'رمي السهام';
+
+  @override
+  String get contestTypePassword => 'كلمة السر / لغز';
+
+  @override
+  String get contestTypeInteraction => 'تفاعل سريع';
+
+  @override
+  String contestCatchTarget(int count) {
+    return 'اصطده $count مرات!';
+  }
+
+  @override
+  String contestRemainingCount(int count) {
+    return 'المتبقي: $count';
+  }
+
+  @override
+  String get contestDartTitle => 'رمي السهام';
+
+  @override
+  String contestRemainingAttempts(int count) {
+    return 'المحاولات المتبقية: $count';
+  }
+
+  @override
+  String contestTotalScore(int score) {
+    return 'مجموع النقاط: $score';
+  }
+
+  @override
+  String contestLastThrowScore(int score) {
+    return 'آخر رمية: $score نقطة';
+  }
+
+  @override
+  String get contestThrowDartBtn => 'ارمِ السهم';
+
+  @override
+  String contestScoreToast(int score) {
+    return 'النتيجة: $score نقطة!';
+  }
+
+  @override
+  String get contestClueHeader => 'تلميح / سؤال';
+
+  @override
+  String contestKeywordLabel(String word) {
+    return 'الكلمة المفتاحية: $word';
+  }
+
+  @override
+  String get contestEnterAnswerPrompt => 'أدخل كلمة السر أو الإجابة الصحيحة';
+
+  @override
+  String get contestAnswerHint => 'اكتب إجابتك هنا...';
+
+  @override
+  String get contestSubmitAnswerBtn => 'إرسال الإجابة';
+
+  @override
+  String get contestWrongAnswer => 'إجابة خاطئة! تحقق وحاول مرة أخرى.';
+
+  @override
+  String get contestAttentionHeader => 'انتبه!';
+
+  @override
+  String get contestInteractionDefaultDesc => 'بدأت مسابقة تفاعلية!';
+
+  @override
+  String get contestInteractionDefaultBtn => 'أنا هنا!';
+
+  @override
+  String get contestTapNowHint => 'اضغط فوراً لحجز مكانك!';
+
+  @override
+  String get contestResultTitle => 'نتيجة المسابقة';
+
+  @override
+  String get contestCongratsTitle => 'تهانينا!';
+
+  @override
+  String contestYourScore(int score) {
+    return 'نقاطك: $score نقطة';
+  }
+
+  @override
+  String contestPointsUnit(int score) {
+    return '$score نقطة';
+  }
+
+  @override
+  String contestRankWinnerBanner(int rank) {
+    return 'رائع! حصلت على المركز #$rank بين الفائزين!';
+  }
+
+  @override
+  String contestRankParticipantBanner(int rank) {
+    return 'ترتيبك: #$rank. تم تسجيل مشاركتك.';
+  }
+
+  @override
+  String get contestLiveLeaderboard => 'لوحة الصدارة المباشرة:';
+
+  @override
+  String get contestBackToHomeBtn => 'تم / العودة للرئيسية';
+
+  @override
+  String get contestFullTitle => 'للأسف...';
+
+  @override
+  String get contestFullBody =>
+      'اكتمل العدد أو انتهت المسابقة.\nكن أسرع في المرة القادمة!';
+
+  @override
+  String get contestGoBackBtn => 'رجوع';
+
+  @override
+  String get contestLoginRequired => 'يرجى تسجيل الدخول للمشاركة في المسابقة.';
+
+  @override
+  String get contestNoResultsYet => 'لا توجد نتائج مسابقات بعد.';
+
+  @override
+  String get contestNoCompletedYet => 'لا توجد مسابقات مكتملة بعد.';
+
+  @override
+  String get contestTop5Winners => 'أفضل 5 فائزين';
+
+  @override
+  String get contestNoWinnersFound => 'لم يتم العثور على فائزين.';
+
+  @override
+  String get contestWinnerBadge => 'فائز';
+
+  @override
+  String contestParticipantsCount(int count) {
+    return '$count مشارك';
+  }
+
+  @override
+  String contestQuotaProgress(int current, int target) {
+    return 'المشاركة: $current / $target';
+  }
+
+  @override
+  String contestResultsSuffix(String title) {
+    return 'نتائج $title';
+  }
+
+  @override
+  String get contestActiveCardLabel => 'مسابقة نشطة';
+
+  @override
+  String get contestStopBtn => 'إيقاف / إنهاء المسابقة';
+
+  @override
+  String get contestParticipantsHeader => 'المشاركون';
+
+  @override
+  String get contestNoParticipantsYet => 'لم يشارك أحد بعد.';
+
+  @override
+  String get contestFieldTitle => 'عنوان المسابقة';
+
+  @override
+  String get contestFieldDescription => 'الوصف / التلميح';
+
+  @override
+  String get contestFieldType => 'نوع المسابقة';
+
+  @override
+  String get contestFieldLimit => 'حد المشاركين';
+
+  @override
+  String get contestFieldItemsCount => 'عدد النقرات / محاولات السهام';
+
+  @override
+  String get contestFieldIcon => 'أيقونة الهدف';
+
+  @override
+  String get contestFieldKeyword => 'كلمة مفتاحية (اختياري)';
+
+  @override
+  String get contestFieldCorrectAnswer => 'الإجابة / كلمة السر الصحيحة';
+
+  @override
+  String get contestFieldEmoji => 'إيموجي';
+
+  @override
+  String get contestFieldButtonText => 'نص الزر';
+
+  @override
+  String get contestStartLabel => 'البداية';
+
+  @override
+  String get contestEndLabel => 'النهاية';
+
+  @override
+  String get contestStartImmediate => 'فوري';
+
+  @override
+  String get contestEndUnlimited => 'بدون حد زمني';
+
+  @override
+  String get contestPublishBtn => 'نشر المسابقة';
+
+  @override
+  String get contestPublishedToast => 'تم نشر المسابقة!';
+
+  @override
+  String get contestStoppedToast => 'تم إنهاء المسابقة.';
+
+  @override
+  String get contestStatusLive => 'مباشر';
+
+  @override
+  String get contestStatusPaused => 'متوقف';
+
+  @override
+  String get contestToggleLiveToast => 'المسابقة متاحة الآن!';
+
+  @override
+  String get contestTogglePausedToast => 'تم إيقاف المسابقة مؤقتاً.';
+
+  @override
+  String get contestShowOnHome => 'عرض النتائج في الرئيسية';
+
+  @override
+  String get contestTestToolsTitle => 'مسابقات اختبار سريعة';
+
+  @override
+  String get contestTestDart => 'سهام سريعة';
+
+  @override
+  String get contestTestClick => 'نقر سريع';
+
+  @override
+  String get contestTestInteraction => 'تفاعل';
+
+  @override
+  String get contestClearAllBtn => 'حذف جميع المسابقات';
+
+  @override
+  String get contestClearAllTitle => 'حذف جميع المسابقات';
+
+  @override
+  String get contestClearAllBody =>
+      'سيتم حذف جميع المسابقات النشطة والسابقة نهائياً. هل أنت متأكد؟';
+
+  @override
+  String get contestFillRequired =>
+      'يرجى إدخال العنوان والوصف وحد مشاركين صالح.';
+
+  @override
+  String get contestEnterCorrectAnswerErr => 'يرجى إدخال الإجابة الصحيحة.';
+
+  @override
+  String get contestDeleteConfirm => 'حذف هذه المسابقة؟';
+
+  @override
+  String get contestAnonymousUser => 'عضو';
 }

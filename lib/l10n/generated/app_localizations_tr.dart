@@ -3246,4 +3246,307 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get offlineInternetWarning =>
       'İnternet bağlantısı yok. Giriş, yapay zekâ ve çevrimiçi özellikler internet gerektirir; yeniden bağlandığınızda bu uyarı kalkar.';
+
+  @override
+  String get contestMenuResults => 'Yarışma Sonuçları';
+
+  @override
+  String get contestAdminTab => 'Yarışmalar';
+
+  @override
+  String get contestAdminTitle => 'Yarışma Yönetimi';
+
+  @override
+  String get contestTabActiveOrCreate => 'Yayınla & Aktif';
+
+  @override
+  String get contestTabPast => 'Geçmiş Yarışmalar';
+
+  @override
+  String get contestDefaultTitle => 'Yarışma';
+
+  @override
+  String get contestLiveStarted => 'Yarışma Başladı!';
+
+  @override
+  String get contestJoinNow => 'HEMEN KATIL';
+
+  @override
+  String get contestLater => 'Sonra';
+
+  @override
+  String get contestLiveBadge => 'CANLI YARIŞMA';
+
+  @override
+  String get contestTypeFirstClick => 'Hızlı Yakalama';
+
+  @override
+  String get contestTypeDartThrow => 'Dart Atışı';
+
+  @override
+  String get contestTypePassword => 'Şifre / Bilmece';
+
+  @override
+  String get contestTypeInteraction => 'Etkileşim';
+
+  @override
+  String contestCatchTarget(int count) {
+    return '$count Kez Yakala!';
+  }
+
+  @override
+  String contestRemainingCount(int count) {
+    return 'Kalan: $count';
+  }
+
+  @override
+  String get contestDartTitle => 'DART ATIŞI';
+
+  @override
+  String contestRemainingAttempts(int count) {
+    return 'Kalan Hak: $count';
+  }
+
+  @override
+  String contestTotalScore(int score) {
+    return 'Toplam Skor: $score';
+  }
+
+  @override
+  String contestLastThrowScore(int score) {
+    return 'Son Atış: $score Puan';
+  }
+
+  @override
+  String get contestThrowDartBtn => 'DART AT';
+
+  @override
+  String contestScoreToast(int score) {
+    return 'Skor: $score puan!';
+  }
+
+  @override
+  String get contestClueHeader => 'İPUCU / SORU';
+
+  @override
+  String contestKeywordLabel(String word) {
+    return 'Anahtar Kelime: $word';
+  }
+
+  @override
+  String get contestEnterAnswerPrompt => 'Doğru şifreyi veya cevabı girin';
+
+  @override
+  String get contestAnswerHint => 'Cevabı buraya yazın...';
+
+  @override
+  String get contestSubmitAnswerBtn => 'CEVABI GÖNDER';
+
+  @override
+  String get contestWrongAnswer =>
+      'Hatalı cevap! Lütfen kontrol edip tekrar deneyin.';
+
+  @override
+  String get contestAttentionHeader => 'DİKKAT!';
+
+  @override
+  String get contestInteractionDefaultDesc =>
+      'Bir etkileşim yarışması başladı!';
+
+  @override
+  String get contestInteractionDefaultBtn => 'Burdayım!';
+
+  @override
+  String get contestTapNowHint => 'Hemen tıkla ve yerini al!';
+
+  @override
+  String get contestResultTitle => 'Yarışma Sonucu';
+
+  @override
+  String get contestCongratsTitle => 'TEBRİKLER!';
+
+  @override
+  String contestYourScore(int score) {
+    return 'Skorun: $score Puan';
+  }
+
+  @override
+  String contestPointsUnit(int score) {
+    return '$score Puan';
+  }
+
+  @override
+  String contestRankWinnerBanner(int rank) {
+    return 'Harika! İlk $rank. sırada kazananlar arasındasın!';
+  }
+
+  @override
+  String contestRankParticipantBanner(int rank) {
+    return 'Sıralaman: $rank. Katılımın kaydedildi.';
+  }
+
+  @override
+  String get contestLiveLeaderboard => 'Canlı Sıralama (İlk Kazananlar):';
+
+  @override
+  String get contestBackToHomeBtn => 'TAMAM / ANA EKRANA DÖN';
+
+  @override
+  String get contestFullTitle => 'MAALESEF...';
+
+  @override
+  String get contestFullBody =>
+      'Kontenjan doldu veya yarışma sona erdi.\nBir sonrakinde elini daha çabuk tut!';
+
+  @override
+  String get contestGoBackBtn => 'GERİ DÖN';
+
+  @override
+  String get contestLoginRequired =>
+      'Yarışma sıralamasına katılmak için giriş yapmalısınız.';
+
+  @override
+  String get contestNoResultsYet => 'Henüz yarışma sonucu bulunmuyor.';
+
+  @override
+  String get contestNoCompletedYet =>
+      'Henüz tamamlanmış yarışma sonucu bulunmuyor.';
+
+  @override
+  String get contestTop5Winners => 'İLK 5 KAZANAN';
+
+  @override
+  String get contestNoWinnersFound => 'Kazanan bulunamadı.';
+
+  @override
+  String get contestWinnerBadge => 'Kazanan';
+
+  @override
+  String contestParticipantsCount(int count) {
+    return '$count Katılımcı';
+  }
+
+  @override
+  String contestQuotaProgress(int current, int target) {
+    return 'Katılım: $current / $target';
+  }
+
+  @override
+  String contestResultsSuffix(String title) {
+    return '$title Sonuçları';
+  }
+
+  @override
+  String get contestActiveCardLabel => 'Aktif Yarışma';
+
+  @override
+  String get contestStopBtn => 'YARIŞMAYI DURDUR / BİTİR';
+
+  @override
+  String get contestParticipantsHeader => 'Katılımcılar';
+
+  @override
+  String get contestNoParticipantsYet => 'Henüz kimse katılmadı.';
+
+  @override
+  String get contestFieldTitle => 'Yarışma Başlığı';
+
+  @override
+  String get contestFieldDescription => 'Açıklama / İpucu';
+
+  @override
+  String get contestFieldType => 'Yarışma Türü';
+
+  @override
+  String get contestFieldLimit => 'Kazanan / Katılımcı Limiti';
+
+  @override
+  String get contestFieldItemsCount => 'Tıklama / Dart Hak Sayısı';
+
+  @override
+  String get contestFieldIcon => 'Hedef İkonu';
+
+  @override
+  String get contestFieldKeyword => 'Anahtar Kelime (İsteğe bağlı)';
+
+  @override
+  String get contestFieldCorrectAnswer => 'Doğru Şifre / Cevap';
+
+  @override
+  String get contestFieldEmoji => 'Emoji';
+
+  @override
+  String get contestFieldButtonText => 'Buton Metni';
+
+  @override
+  String get contestStartLabel => 'Başlangıç';
+
+  @override
+  String get contestEndLabel => 'Bitiş';
+
+  @override
+  String get contestStartImmediate => 'Hemen';
+
+  @override
+  String get contestEndUnlimited => 'Süresiz';
+
+  @override
+  String get contestPublishBtn => 'YARIŞMAYI YAYINA AL';
+
+  @override
+  String get contestPublishedToast => 'Yarışma yayına alındı!';
+
+  @override
+  String get contestStoppedToast => 'Yarışma bitirildi.';
+
+  @override
+  String get contestStatusLive => 'Yayında';
+
+  @override
+  String get contestStatusPaused => 'Durduruldu';
+
+  @override
+  String get contestToggleLiveToast => 'Yarışma anında yayına alındı!';
+
+  @override
+  String get contestTogglePausedToast => 'Yarışma yayından kaldırıldı.';
+
+  @override
+  String get contestShowOnHome => 'Sonuçları ana sayfada göster';
+
+  @override
+  String get contestTestToolsTitle => 'Hızlı Test Yarışmaları';
+
+  @override
+  String get contestTestDart => 'HIZLI DART';
+
+  @override
+  String get contestTestClick => 'HIZLI TIKLAMA';
+
+  @override
+  String get contestTestInteraction => 'ETKİLEŞİM';
+
+  @override
+  String get contestClearAllBtn => 'TÜM YARIŞMALARI SİL';
+
+  @override
+  String get contestClearAllTitle => 'Tüm Yarışmaları Sil';
+
+  @override
+  String get contestClearAllBody =>
+      'Geçmiş ve aktif tüm yarışmalar ile katılımcı kayıtları kalıcı olarak silinecek. Emin misiniz?';
+
+  @override
+  String get contestFillRequired =>
+      'Lütfen başlık, açıklama ve geçerli bir pozitif limit girin.';
+
+  @override
+  String get contestEnterCorrectAnswerErr =>
+      'Şifre modu için doğru cevabı girin.';
+
+  @override
+  String get contestDeleteConfirm => 'Bu yarışma silinsin mi?';
+
+  @override
+  String get contestAnonymousUser => 'Üye';
 }
