@@ -5,11 +5,31 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:visualcheckup/app.dart';
+import 'package:visualcheckup/core/services/camera_permission_service.dart';
 import 'package:visualcheckup/features/auth/domain/auth_user.dart';
+import 'package:visualcheckup/features/checkup/data/history_repository.dart';
 import 'package:visualcheckup/features/checkup/domain/analysis_result.dart';
 import 'package:visualcheckup/features/checkup/domain/check_category.dart';
+import 'package:visualcheckup/features/checkup/presentation/screens/camera_check_screen.dart';
 import 'package:visualcheckup/features/skin/data/skin_condition_analyzer.dart';
 import 'package:visualcheckup/features/skin/domain/skin_check_context.dart';
+import 'package:visualcheckup/features/skin/presentation/screens/skin_check_screen.dart';
+import 'package:visualcheckup/l10n/generated/app_localizations.dart';
+
+class _TestDeniedCameraService implements CameraPermissionService {
+  const _TestDeniedCameraService();
+
+  @override
+  Future<CameraPermissionState> checkCamera() async =>
+      CameraPermissionState.denied;
+
+  @override
+  Future<CameraPermissionState> requestCamera() async =>
+      CameraPermissionState.denied;
+
+  @override
+  Future<bool> openSettings() async => false;
+}
 
 Uint8List _buildSyntheticSkinImage({
   required (int, int, int) outerRgb,
@@ -421,6 +441,64 @@ void main() {
             find.text('Darbe olmadan kendiliğinden çıktı'),
             findsOneWidget,
           );
+        },
+      );
+
+      testWidgets(
+        'SkinCheckScreen defaults facialSpot scans to front camera and non-facial mole scans to rear camera',
+        (tester) async {
+          SharedPreferences.setMockInitialValues({});
+          final historyRepo = HistoryRepository();
+
+          Widget wrapSkin(SkinConcernType? concern) {
+            return MaterialApp(
+              key: ValueKey(concern),
+              locale: const Locale('tr'),
+              supportedLocales: AppLocalizations.supportedLocales,
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              home: SkinCheckScreen(
+                historyRepository: historyRepo,
+                permissionService: const _TestDeniedCameraService(),
+                initialConcern: concern,
+              ),
+            );
+          }
+
+          // 1. Facial spot concern -> preferFrontCamera == true
+          await tester.pumpWidget(wrapSkin(SkinConcernType.facialSpot));
+          await tester.pumpAndSettle();
+          final startBtn = find.byIcon(Icons.camera_alt_outlined);
+          await tester.scrollUntilVisible(
+            startBtn,
+            250,
+            scrollable: find.byType(Scrollable).first,
+          );
+          await tester.tap(startBtn);
+          await tester.pumpAndSettle();
+
+          final facialCamera = tester.widget<CameraCheckScreen>(
+            find.byType(CameraCheckScreen),
+          );
+          expect(facialCamera.category, CheckCategory.skinCondition);
+          expect(facialCamera.preferFrontCamera, isTrue);
+
+          // 2. Non-facial mole risk concern -> preferFrontCamera == false
+          await tester.pumpWidget(wrapSkin(SkinConcernType.skinCancerRisk));
+          await tester.pumpAndSettle();
+          final startBtn2 = find.byIcon(Icons.camera_alt_outlined);
+          await tester.scrollUntilVisible(
+            startBtn2,
+            250,
+            scrollable: find.byType(Scrollable).first,
+          );
+          await tester.tap(startBtn2);
+          await tester.pumpAndSettle();
+
+          final moleCamera = tester.widget<CameraCheckScreen>(
+            find.byType(CameraCheckScreen),
+          );
+          expect(moleCamera.category, CheckCategory.skinCondition);
+          expect(moleCamera.preferFrontCamera, isFalse);
         },
       );
     },

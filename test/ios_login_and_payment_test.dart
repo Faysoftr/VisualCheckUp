@@ -181,5 +181,48 @@ void main() {
 
       expect(find.textContaining('Satın Alındı'), findsNothing);
     });
+
+    testWidgets('ProPaywallScreen renders with zero overflow on narrow 360dp Turkish viewport', (tester) async {
+      tester.view.physicalSize = const Size(360, 780);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      final subRepo = SubscriptionRepository(useFirebase: false);
+
+      await tester.pumpWidget(
+        _wrap(
+          ProPaywallScreen(
+            repository: subRepo,
+            userId: 'user_paywall_360',
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.byKey(const Key('pro_plan_yearly_tile')), findsOneWidget);
+
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('pro_plan_monthly_tile')),
+        200,
+        scrollable: find.byType(Scrollable),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.byKey(const Key('pro_plan_monthly_tile')), findsOneWidget);
+
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('pro_terms_eula_link')),
+        200,
+        scrollable: find.byType(Scrollable),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.byKey(const Key('pro_privacy_policy_link')), findsOneWidget);
+      expect(find.byKey(const Key('pro_terms_eula_link')), findsOneWidget);
+    });
   });
 }

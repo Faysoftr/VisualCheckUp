@@ -158,14 +158,18 @@ class _ProPaywallScreenState extends State<ProPaywallScreen> {
                               color: Color(0xFFFBBF24),
                             ),
                             const SizedBox(width: 6),
-                            Text(
-                              _current.isPro
-                                  ? l10n.proActiveBadge
-                                  : l10n.proMenuTitle,
-                              style: const TextStyle(
-                                color: Color(0xFFFDE68A),
-                                fontWeight: FontWeight.w800,
-                                fontSize: 12,
+                            Flexible(
+                              child: Text(
+                                _current.isPro
+                                    ? l10n.proActiveBadge
+                                    : l10n.proMenuTitle,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: Color(0xFFFDE68A),
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 12,
+                                ),
                               ),
                             ),
                           ],
@@ -291,8 +295,9 @@ class _ProPaywallScreenState extends State<ProPaywallScreen> {
                   ),
                 ),
                 const SizedBox(height: 12),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     TextButton(
                       key: const Key('pro_privacy_policy_link'),
@@ -433,7 +438,10 @@ class _PlanOptionTile extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       Text(
                         title,
@@ -441,8 +449,7 @@ class _PlanOptionTile extends StatelessWidget {
                           fontWeight: FontWeight.w800,
                         ),
                       ),
-                      if (badge != null) ...[
-                        const SizedBox(width: 8),
+                      if (badge != null)
                         Container(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 8,
@@ -461,7 +468,6 @@ class _PlanOptionTile extends StatelessWidget {
                             ),
                           ),
                         ),
-                      ],
                     ],
                   ),
                   const SizedBox(height: 3),
@@ -474,8 +480,10 @@ class _PlanOptionTile extends StatelessWidget {
                 ],
               ),
             ),
+            const SizedBox(width: 8),
             Text(
               priceText,
+              textAlign: TextAlign.end,
               style: theme.textTheme.titleMedium?.copyWith(
                 color: AppTheme.primaryTeal,
                 fontWeight: FontWeight.w900,

@@ -85,6 +85,10 @@ class _SkinCheckScreenState extends State<SkinCheckScreen> {
       skinContext: skinContext,
     );
 
+    final preferFront =
+        _concernType == SkinConcernType.facialSpot ||
+        _selectedBodyArea == _BodyAreaKey.faceNeck;
+
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => CameraCheckScreen(
@@ -92,6 +96,7 @@ class _SkinCheckScreenState extends State<SkinCheckScreen> {
           analyzer: analyzer,
           historyRepository: widget.historyRepository,
           permissionService: widget.permissionService,
+          preferFrontCamera: preferFront,
         ),
       ),
     );

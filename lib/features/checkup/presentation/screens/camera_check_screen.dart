@@ -35,6 +35,7 @@ class CameraCheckScreen extends StatefulWidget {
     this.autoPickFromGallery = false,
     this.minScanDuration = const Duration(milliseconds: 2200),
     this.galleryImageBytesProvider,
+    this.preferFrontCamera,
   });
 
   final CheckCategory category;
@@ -45,6 +46,7 @@ class CameraCheckScreen extends StatefulWidget {
   final bool autoPickFromGallery;
   final Duration minScanDuration;
   final Future<Uint8List?> Function()? galleryImageBytesProvider;
+  final bool? preferFrontCamera;
 
   @override
   State<CameraCheckScreen> createState() => _CameraCheckScreenState();
@@ -158,7 +160,9 @@ class _CameraCheckScreenState extends State<CameraCheckScreen>
         return;
       }
 
-      final preferredLens = widget.category.prefersFrontCamera
+      final useFront =
+          widget.preferFrontCamera ?? widget.category.prefersFrontCamera;
+      final preferredLens = useFront
           ? CameraLensDirection.front
           : CameraLensDirection.back;
 
@@ -288,7 +292,14 @@ class _CameraCheckScreenState extends State<CameraCheckScreen>
 
   Future<void> _switchCamera() async {
     if (_cameras.length < 2 || _isProcessing) return;
-    final nextIndex = (_selectedCameraIndex + 1) % _cameras.length;
+    final currentLens = _cameras[_selectedCameraIndex].lensDirection;
+    final targetLens = currentLens == CameraLensDirection.front
+        ? CameraLensDirection.back
+        : CameraLensDirection.front;
+    var nextIndex = _cameras.indexWhere((c) => c.lensDirection == targetLens);
+    if (nextIndex == -1 || nextIndex == _selectedCameraIndex) {
+      nextIndex = (_selectedCameraIndex + 1) % _cameras.length;
+    }
     setState(() => _isInitializing = true);
     await _startController(nextIndex);
   }
@@ -1052,9 +1063,9 @@ class _CameraCheckScreenState extends State<CameraCheckScreen>
                     : Icons.flash_off_rounded,
               ),
             ),
-          if (_cameras.length > 1 &&
-              widget.category != CheckCategory.skinCondition)
+          if (_cameras.length > 1)
             IconButton(
+              key: const Key('camera_switch_button'),
               onPressed: _switchCamera,
               icon: const Icon(Icons.cameraswitch_outlined),
             ),
@@ -1784,7 +1795,20 @@ class _CameraCheckScreenState extends State<CameraCheckScreen>
                             ),
                           ),
                         ),
-                        const SizedBox(width: 48),
+                        _cameras.length > 1
+                            ? IconButton.filledTonal(
+                                key: const Key('camera_switch_bottom_button'),
+                                onPressed: _isProcessing ? null : _switchCamera,
+                                tooltip:
+                                    Localizations.localeOf(
+                                          context,
+                                        ).languageCode ==
+                                        'tr'
+                                    ? 'Kamerayı Değiştir (Ön / Arka)'
+                                    : 'Switch Camera (Front / Back)',
+                                icon: const Icon(Icons.cameraswitch_outlined),
+                              )
+                            : const SizedBox(width: 48),
                       ],
                     ),
                   ),
