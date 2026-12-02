@@ -212,6 +212,20 @@ class CalibratedSample {
   final Color? whiteRefColor;
   final WhiteBalanceGains? gains;
   final String? lightingNote;
+
+  CalibratedSample copyWith({Color? calibratedColor, LabColor? lab}) {
+    return CalibratedSample(
+      rawColor: rawColor,
+      calibratedColor: calibratedColor ?? this.calibratedColor,
+      lab: lab ?? this.lab,
+      lightingCast: lightingCast,
+      whiteBalanceApplied: whiteBalanceApplied,
+      glareFilteredRatio: glareFilteredRatio,
+      whiteRefColor: whiteRefColor,
+      gains: gains,
+      lightingNote: lightingNote,
+    );
+  }
 }
 
 class NormalizedBox {
@@ -523,6 +537,51 @@ class ColorCalibrator {
       }
     }
     return out;
+  }
+
+  /// Computes glare- and shadow-filtered mean RGB strictly across pixels
+  /// belonging to the segmented anatomical [mask] (on the matching grid size).
+  static (int, int, int)? sampleMaskedMeanRgb(
+    img.Image gridImg,
+    List<bool> mask, {
+    WhiteBalanceGains? gains,
+    int minPixels = 40,
+    double minLuminance = 45.0,
+    double maxLuminance = 248.0,
+  }) {
+    final w = gridImg.width;
+    final h = gridImg.height;
+    if (mask.length < w * h) return null;
+
+    var sumR = 0.0;
+    var sumG = 0.0;
+    var sumB = 0.0;
+    var count = 0;
+
+    for (var y = 0; y < h; y++) {
+      for (var x = 0; x < w; x++) {
+        if (!mask[y * w + x]) continue;
+        final p = gridImg.getPixel(x, y);
+        var ri = p.r.round().clamp(0, 255);
+        var gi = p.g.round().clamp(0, 255);
+        var bi = p.b.round().clamp(0, 255);
+        if (gains != null) {
+          (ri, gi, bi) = gains.applyToRgb(ri, gi, bi);
+        }
+        final l = 0.299 * ri + 0.587 * gi + 0.114 * bi;
+        if (l < minLuminance || l > maxLuminance) continue;
+        sumR += ri;
+        sumG += gi;
+        sumB += bi;
+        count++;
+      }
+    }
+    if (count < minPixels) return null;
+    return (
+      (sumR / count).round().clamp(0, 255),
+      (sumG / count).round().clamp(0, 255),
+      (sumB / count).round().clamp(0, 255),
+    );
   }
 
   /// Evaluates ambient lighting quality, color temperature balance, and glare.

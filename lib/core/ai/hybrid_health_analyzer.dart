@@ -61,7 +61,7 @@ class HybridHealthAnalyzer implements HealthAnalyzer {
       preserveWhiteRefStrip: options.useWhiteReference,
     );
 
-    final sample = await ColorCalibrator.sampleImageAsync(
+    var sample = await ColorCalibrator.sampleImageAsync(
       image: decoded,
       useWhiteReference: options.useWhiteReference,
     );
@@ -73,6 +73,20 @@ class HybridHealthAnalyzer implements HealthAnalyzer {
         issue: preprocessed.qualityIssue,
         dominantColorValue: sample.calibratedColor.toARGB32(),
         languageCode: options.languageCode,
+      );
+    }
+
+    final maskedSample = OrganIsolatorService.sampleMaskedColor(
+      decoded: decoded,
+      category: category,
+      eyeScanMode: options.eyeScanMode,
+      gains: sample.gains,
+    );
+    final tongueSeg = maskedSample?.tongueSeg;
+    if (maskedSample != null && maskedSample.r >= 0) {
+      sample = sample.copyWith(
+        calibratedColor: maskedSample.color,
+        lab: maskedSample.lab,
       );
     }
 
@@ -110,6 +124,7 @@ class HybridHealthAnalyzer implements HealthAnalyzer {
       image: decoded,
       category: category,
       gains: sample.gains,
+      eyeScanMode: options.eyeScanMode,
     );
 
     final request = AiVisionPromptBuilder.build(
@@ -170,11 +185,13 @@ class HybridHealthAnalyzer implements HealthAnalyzer {
           structural: structural,
           options: options,
         );
-        final tongueSeg = OrganIsolatorService.segmentTongue(
-          img.bakeOrientation(decoded),
-        );
+        final resolvedTongueSeg =
+            tongueSeg ??
+            OrganIsolatorService.segmentTongue(
+              img.bakeOrientation(decoded),
+            );
         final assessment = TongueVisualAssessment.fromMeasured(
-          segmentation: tongueSeg,
+          segmentation: resolvedTongueSeg,
           structural: structural,
           lab: sample.lab,
           hsvSaturation: HSVColor.fromColor(sample.calibratedColor).saturation,

@@ -41,33 +41,30 @@ class ColorHealthAnalyzer implements HealthAnalyzer {
     var measuredLab = sample.lab;
     TongueSegmentation? tongueSeg;
 
-    // For tongue photos, sample dominant color strictly from the segmented
-    // tongue mask so surrounding grey/white clothes, dark mouth shadows, and
-    // facial skin never contaminate the tongue color reading.
-    if (category == CheckCategory.tongue) {
-      final baked = img.bakeOrientation(decoded);
-      final seg = OrganIsolatorService.segmentTongue(baked);
-      tongueSeg = seg;
-      if (!seg.usedFallbackShield && seg.pixelCount >= 400) {
-        final maskedRgb = _sampleMaskedMeanRgb(
-          seg.gridImage,
-          seg.mask,
-          gains: sample.gains,
-        );
-        if (maskedRgb != null) {
-          r = maskedRgb.$1;
-          g = maskedRgb.$2;
-          b = maskedRgb.$3;
-          c = Color.fromARGB(255, r, g, b);
-          measuredLab = LabColor.fromRgb(r, g, b);
-        }
-      }
+    // Sample dominant color strictly from the segmented anatomical mask for
+    // tongue, eye (sclera / lower-eyelid conjunctiva), and nail plate so
+    // surrounding clothes, iris/pupil, facial/finger skin, and background shadows
+    // never contaminate the CIE L*a*b* and HSV measurement.
+    final maskedSample = OrganIsolatorService.sampleMaskedColor(
+      decoded: decoded,
+      category: category,
+      eyeScanMode: options.eyeScanMode,
+      gains: sample.gains,
+    );
+    tongueSeg = maskedSample?.tongueSeg;
+    if (maskedSample != null && maskedSample.r >= 0) {
+      r = maskedSample.r;
+      g = maskedSample.g;
+      b = maskedSample.b;
+      c = maskedSample.color;
+      measuredLab = maskedSample.lab;
     }
 
     final structural = StructuralFeatureAnalyzer.analyze(
       image: decoded,
       category: category,
       gains: sample.gains,
+      eyeScanMode: options.eyeScanMode,
     );
 
     AnalysisResult result;
@@ -160,46 +157,6 @@ class ColorHealthAnalyzer implements HealthAnalyzer {
     );
 
     return result;
-  }
-
-  /// Computes glare- and shadow-filtered mean RGB strictly across pixels
-  /// belonging to the segmented anatomical mask.
-  static (int, int, int)? _sampleMaskedMeanRgb(
-    img.Image gridImg,
-    List<bool> mask, {
-    WhiteBalanceGains? gains,
-  }) {
-    final w = gridImg.width;
-    final h = gridImg.height;
-    var sumR = 0.0;
-    var sumG = 0.0;
-    var sumB = 0.0;
-    var count = 0;
-
-    for (var y = 0; y < h; y++) {
-      for (var x = 0; x < w; x++) {
-        if (!mask[y * w + x]) continue;
-        final p = gridImg.getPixel(x, y);
-        var ri = p.r.round().clamp(0, 255);
-        var gi = p.g.round().clamp(0, 255);
-        var bi = p.b.round().clamp(0, 255);
-        if (gains != null) {
-          (ri, gi, bi) = gains.applyToRgb(ri, gi, bi);
-        }
-        final l = 0.299 * ri + 0.587 * gi + 0.114 * bi;
-        if (l < 48.0 || l > 246.0) continue;
-        sumR += ri;
-        sumG += gi;
-        sumB += bi;
-        count++;
-      }
-    }
-    if (count < 40) return null;
-    return (
-      (sumR / count).round().clamp(0, 255),
-      (sumG / count).round().clamp(0, 255),
-      (sumB / count).round().clamp(0, 255),
-    );
   }
 
   AnalysisResult analyzeRgb({

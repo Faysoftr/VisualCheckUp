@@ -5,6 +5,7 @@ import 'package:image/image.dart' as img;
 import 'package:visualcheckup/core/color/color_calibrator.dart';
 import 'package:visualcheckup/core/color/organ_isolator.dart';
 import 'package:visualcheckup/features/checkup/domain/check_category.dart';
+import 'package:visualcheckup/features/checkup/domain/health_analyzer.dart';
 
 /// 0-token on-device 2D spatial & structural feature metrics extracted from
 /// the target region of interest (ROI).
@@ -183,9 +184,15 @@ class StructuralFeatureAnalyzer {
     required img.Image image,
     required CheckCategory category,
     WhiteBalanceGains? gains,
+    EyeScanMode eyeScanMode = EyeScanMode.sclera,
   }) {
     return Isolate.run(
-      () => analyze(image: image, category: category, gains: gains),
+      () => analyze(
+        image: image,
+        category: category,
+        gains: gains,
+        eyeScanMode: eyeScanMode,
+      ),
     );
   }
 
@@ -195,6 +202,7 @@ class StructuralFeatureAnalyzer {
     required img.Image image,
     required CheckCategory category,
     WhiteBalanceGains? gains,
+    EyeScanMode eyeScanMode = EyeScanMode.sclera,
   }) {
     if (image.width < 12 || image.height < 12) {
       return const StructuralFeatures();
@@ -205,6 +213,56 @@ class StructuralFeatureAnalyzer {
       final seg = OrganIsolatorService.segmentTongue(baked);
       if (!seg.usedFallbackShield && seg.pixelCount >= 400) {
         return _analyzeSegmentedTongue(seg, gains: gains);
+      }
+    } else if (category == CheckCategory.eye) {
+      final baked = img.bakeOrientation(image);
+      final seg = OrganIsolatorService.segmentEye(
+        baked,
+        eyeScanMode: eyeScanMode,
+      );
+      if (!seg.usedFallback && seg.pixelCount >= 120) {
+        var gridImg = seg.gridImage;
+        if (gains != null) {
+          gridImg = ColorCalibrator.applyGainsToImage(gridImg, gains);
+        }
+        return _analyzeEye(gridImg, mask: seg.mask);
+      }
+    } else if (category == CheckCategory.nail) {
+      final baked = img.bakeOrientation(image);
+      final seg = OrganIsolatorService.segmentNail(baked);
+      final bw = seg.maxX - seg.minX + 1;
+      final bh = seg.maxY - seg.minY + 1;
+      if (!seg.usedFallback && seg.pixelCount >= 400 && bw >= 24 && bh >= 24) {
+        final croppedNail = img.copyCrop(
+          seg.gridImage,
+          x: seg.minX,
+          y: seg.minY,
+          width: bw,
+          height: bh,
+        );
+        var roi = img.copyResize(
+          croppedNail,
+          width: _gridSize,
+          height: _gridSize,
+          interpolation: img.Interpolation.linear,
+        );
+        if (gains != null) {
+          roi = ColorCalibrator.applyGainsToImage(roi, gains);
+        }
+        return _analyzeNail(
+          roi,
+          mask: _resampleMask(
+            seg.mask,
+            srcW: seg.gridImage.width,
+            srcH: seg.gridImage.height,
+            cropX: seg.minX,
+            cropY: seg.minY,
+            cropW: bw,
+            cropH: bh,
+            dstW: roi.width,
+            dstH: roi.height,
+          ),
+        );
       }
     }
 
@@ -872,9 +930,41 @@ class StructuralFeatureAnalyzer {
     );
   }
 
-  static StructuralFeatures _analyzeEye(img.Image roi) {
+  /// Nearest-neighbor resample of a source-grid boolean mask into a [dstW]x[dstH]
+  /// destination grid, first cropping to the [cropX]/[cropY]/[cropW]/[cropH] bounding
+  /// box (in source pixel coordinates). Used to align a segmentation mask with a
+  /// downsampled tight-crop ROI (e.g. the nail plate).
+  static List<bool> _resampleMask(
+    List<bool> mask, {
+    required int srcW,
+    required int srcH,
+    required int cropX,
+    required int cropY,
+    required int cropW,
+    required int cropH,
+    required int dstW,
+    required int dstH,
+  }) {
+    final out = List<bool>.filled(dstW * dstH, false);
+    if (mask.length < srcW * srcH || cropW <= 0 || cropH <= 0) {
+      return out;
+    }
+    for (var dy = 0; dy < dstH; dy++) {
+      final sy = cropY + ((dy * cropH) ~/ dstH);
+      for (var dx = 0; dx < dstW; dx++) {
+        final sx = cropX + ((dx * cropW) ~/ dstW);
+        if (sx >= 0 && sx < srcW && sy >= 0 && sy < srcH) {
+          out[dy * dstW + dx] = mask[sy * srcW + sx];
+        }
+      }
+    }
+    return out;
+  }
+
+  static StructuralFeatures _analyzeEye(img.Image roi, {List<bool>? mask}) {
     final w = roi.width;
     final h = roi.height;
+    final hasMask = mask != null && mask.length >= w * h;
     var scleraPixels = 0;
     var redVesselPixels = 0;
     var yellowPatchPixels = 0;
@@ -886,6 +976,8 @@ class StructuralFeatureAnalyzer {
 
     for (var y = 1; y < h - 1; y++) {
       for (var x = 1; x < w - 1; x++) {
+        final idx = y * w + x;
+        if (hasMask && !mask[idx]) continue;
         final p = roi.getPixel(x, y);
         final ri = p.r.round().clamp(0, 255);
         final gi = p.g.round().clamp(0, 255);
@@ -946,7 +1038,9 @@ class StructuralFeatureAnalyzer {
     var compactHemorrhagePixels = 0;
     for (var y = 2; y < h - 2; y++) {
       for (var x = 2; x < w - 2; x++) {
-        if (!denseRedMask[y * w + x]) continue;
+        final idx = y * w + x;
+        if (hasMask && !mask[idx]) continue;
+        if (!denseRedMask[idx]) continue;
         var neighbors = 0;
         for (var dy = -1; dy <= 1; dy++) {
           for (var dx = -1; dx <= 1; dx++) {
@@ -980,9 +1074,10 @@ class StructuralFeatureAnalyzer {
     );
   }
 
-  static StructuralFeatures _analyzeNail(img.Image roi) {
+  static StructuralFeatures _analyzeNail(img.Image roi, {List<bool>? mask}) {
     final w = roi.width;
     final h = roi.height;
+    final hasMask = mask != null && mask.length >= w * h;
     final luma = List<double>.filled(w * h, 0);
     final satList = List<double>.filled(w * h, 0);
     final redExcessGrid = List<double>.filled(w * h, 0);
@@ -992,6 +1087,8 @@ class StructuralFeatureAnalyzer {
 
     for (var y = 0; y < h; y++) {
       for (var x = 0; x < w; x++) {
+        final idx = y * w + x;
+        if (hasMask && !mask[idx]) continue;
         final p = roi.getPixel(x, y);
         final ri = p.r.round().clamp(0, 255);
         final gi = p.g.round().clamp(0, 255);
@@ -1003,7 +1100,6 @@ class StructuralFeatureAnalyzer {
         final maxC = math.max(r, math.max(g, b));
         final minC = math.min(r, math.min(g, b));
         final s = maxC > 0 ? (maxC - minC) / maxC : 0.0;
-        final idx = y * w + x;
         luma[idx] = l;
         satList[idx] = s;
         redExcessGrid[idx] = r - ((g + b) * 0.5);
@@ -1041,6 +1137,7 @@ class StructuralFeatureAnalyzer {
     for (var y = 2; y < h - 2; y++) {
       for (var x = 2; x < w - 2; x++) {
         final idx = y * w + x;
+        if (hasMask && !mask[idx]) continue;
         final l = luma[idx];
         final s = satList[idx];
         if (l < 30 || isGlare[idx]) continue;
@@ -1051,10 +1148,26 @@ class StructuralFeatureAnalyzer {
             l >= 195 && l < 242 && s <= 0.14 && (l - medianL) >= 26.0;
         if (isWhiteContrast) {
           var brightNeighbors = 0;
-          if (luma[idx - 1] >= 190 && !isGlare[idx - 1]) brightNeighbors++;
-          if (luma[idx + 1] >= 190 && !isGlare[idx + 1]) brightNeighbors++;
-          if (luma[idx - w] >= 190 && !isGlare[idx - w]) brightNeighbors++;
-          if (luma[idx + w] >= 190 && !isGlare[idx + w]) brightNeighbors++;
+          if ((!hasMask || mask[idx - 1]) &&
+              luma[idx - 1] >= 190 &&
+              !isGlare[idx - 1]) {
+            brightNeighbors++;
+          }
+          if ((!hasMask || mask[idx + 1]) &&
+              luma[idx + 1] >= 190 &&
+              !isGlare[idx + 1]) {
+            brightNeighbors++;
+          }
+          if ((!hasMask || mask[idx - w]) &&
+              luma[idx - w] >= 190 &&
+              !isGlare[idx - w]) {
+            brightNeighbors++;
+          }
+          if ((!hasMask || mask[idx + w]) &&
+              luma[idx + w] >= 190 &&
+              !isGlare[idx + w]) {
+            brightNeighbors++;
+          }
           if (brightNeighbors >= 2) {
             whiteSpotPixels++;
           }
@@ -1063,7 +1176,13 @@ class StructuralFeatureAnalyzer {
         // Splinter hemorrhage micro-streak: dark reddish pixel markedly darker
         // than horizontal left/right neighbors while continuing vertically.
         final re = redExcessGrid[idx];
-        if (medianL >= 115 && l < medianL - 35 && re >= 28.0) {
+        final inMaskNeighbors =
+            !hasMask ||
+            (mask[idx - 2] && mask[idx + 2] && mask[idx - w] && mask[idx + w]);
+        if (inMaskNeighbors &&
+            medianL >= 115 &&
+            l < medianL - 35 &&
+            re >= 28.0) {
           final hContrast = ((luma[idx - 2] + luma[idx + 2]) * 0.5) - l;
           final vContinuity =
               (luma[idx - w] - l).abs() <= 24.0 &&
@@ -1088,6 +1207,7 @@ class StructuralFeatureAnalyzer {
       final colReVals = <double>[];
       for (var y = yStart; y < yEnd; y++) {
         final idx = y * w + x;
+        if (hasMask && !mask[idx]) continue;
         if (!isGlare[idx]) {
           colVals.add(luma[idx]);
           colReVals.add(redExcessGrid[idx]);
@@ -1157,10 +1277,14 @@ class StructuralFeatureAnalyzer {
     for (var y = 6; y < h - 6; y++) {
       final rowVals = <double>[];
       for (var x = xStart; x < xEnd; x++) {
-        rowVals.add(luma[y * w + x]);
+        final idx = y * w + x;
+        if (hasMask && !mask[idx]) continue;
+        rowVals.add(luma[idx]);
       }
-      rowVals.sort();
-      rowMedians.add(rowVals[rowVals.length ~/ 2]);
+      if (rowVals.isNotEmpty) {
+        rowVals.sort();
+        rowMedians.add(rowVals[rowVals.length ~/ 2]);
+      }
     }
 
     var transverseGrooveScore = 0.0;
@@ -1193,6 +1317,7 @@ class StructuralFeatureAnalyzer {
     for (var y = (h * 0.15).round(); y < (h * 0.65).round(); y++) {
       for (var x = xStart; x < xEnd; x++) {
         final idx = y * w + x;
+        if (hasMask && !mask[idx]) continue;
         proxL += luma[idx];
         proxS += satList[idx];
         proxN++;
@@ -1201,6 +1326,7 @@ class StructuralFeatureAnalyzer {
     for (var y = (h * 0.72).round(); y < (h * 0.92).round(); y++) {
       for (var x = xStart; x < xEnd; x++) {
         final idx = y * w + x;
+        if (hasMask && !mask[idx]) continue;
         distL += luma[idx];
         distS += satList[idx];
         distN++;
@@ -1225,7 +1351,7 @@ class StructuralFeatureAnalyzer {
     }
 
     // 5. Surface cracks, peeling, splitting (high-frequency edge energy)
-    final roughness = _computeEdgeRoughness(roi);
+    final roughness = _computeEdgeRoughness(roi, mask: mask);
 
     return StructuralFeatures(
       whiteLineSpotRatio: platePixels > 0
@@ -1245,9 +1371,10 @@ class StructuralFeatureAnalyzer {
   /// Computes normalized high-frequency Sobel gradient energy (0..1) to detect
   /// nail cracks, peeling/splitting edges, deep transverse ridges, or rough
   /// surface texture.
-  static double _computeEdgeRoughness(img.Image roi) {
+  static double _computeEdgeRoughness(img.Image roi, {List<bool>? mask}) {
     final w = roi.width;
     final h = roi.height;
+    final hasMask = mask != null && mask.length >= w * h;
     final luma = List<double>.filled(w * h, 0);
     for (var y = 0; y < h; y++) {
       for (var x = 0; x < w; x++) {
@@ -1260,6 +1387,18 @@ class StructuralFeatureAnalyzer {
     var count = 0;
     for (var y = 1; y < h - 1; y++) {
       for (var x = 1; x < w - 1; x++) {
+        if (hasMask) {
+          var allInMask = true;
+          for (var dy = -1; dy <= 1 && allInMask; dy++) {
+            for (var dx = -1; dx <= 1; dx++) {
+              if (!mask[(y + dy) * w + (x + dx)]) {
+                allInMask = false;
+                break;
+              }
+            }
+          }
+          if (!allInMask) continue;
+        }
         final gx =
             -luma[(y - 1) * w + (x - 1)] +
             luma[(y - 1) * w + (x + 1)] -

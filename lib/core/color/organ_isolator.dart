@@ -1,8 +1,10 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:flutter/painting.dart';
 import 'package:image/image.dart' as img;
 import 'package:visualcheckup/core/ai/litert_tongue_models.dart';
+import 'package:visualcheckup/core/color/color_calibrator.dart';
 import 'package:visualcheckup/features/checkup/domain/check_category.dart';
 import 'package:visualcheckup/features/checkup/domain/health_analyzer.dart';
 
@@ -61,6 +63,37 @@ class TongueSegmentation {
       width * height > 0 ? pixelCount / (width * height) : 0.0;
 }
 
+/// Pixel-level anatomical mask on a normalized 160x160 centered square grid for
+/// non-tongue organs (eye sclera / palpebral conjunctiva and nail plate).
+class OrganSegmentationMask {
+  const OrganSegmentationMask({
+    required this.gridImage,
+    required this.mask,
+    required this.width,
+    required this.height,
+    required this.minX,
+    required this.minY,
+    required this.maxX,
+    required this.maxY,
+    required this.pixelCount,
+    required this.usedFallback,
+  });
+
+  final img.Image gridImage;
+  final List<bool> mask;
+  final int width;
+  final int height;
+  final int minX;
+  final int minY;
+  final int maxX;
+  final int maxY;
+  final int pixelCount;
+  final bool usedFallback;
+
+  double get coverageRatio =>
+      width * height > 0 ? pixelCount / (width * height) : 0.0;
+}
+
 /// Pure-Dart on-device anatomical isolator that segments & tightly crops the
 /// target organ (tongue without face/neck/teeth, nail without hand/fingers,
 /// eye without face/forehead, lesion inside dermatoscope lens, etc.) onto a
@@ -113,6 +146,89 @@ class OrganIsolatorService {
           labelEn: _labelEn(category, eyeScanMode),
         );
     }
+  }
+
+  /// Extracts glare- and shadow-filtered mean RGB + CIE L*a*b* strictly from
+  /// the segmented organ mask for [CheckCategory.tongue], [CheckCategory.eye],
+  /// and [CheckCategory.nail], preventing surrounding skin, iris, teeth, or
+  /// background clutter from contaminating colorimetric readings.
+  static ({
+    int r,
+    int g,
+    int b,
+    Color color,
+    LabColor lab,
+    TongueSegmentation? tongueSeg,
+  })? sampleMaskedColor({
+    required img.Image decoded,
+    required CheckCategory category,
+    EyeScanMode eyeScanMode = EyeScanMode.sclera,
+    WhiteBalanceGains? gains,
+  }) {
+    if (category != CheckCategory.tongue &&
+        category != CheckCategory.eye &&
+        category != CheckCategory.nail) {
+      return null;
+    }
+
+    final baked = img.bakeOrientation(decoded);
+    TongueSegmentation? tongueSeg;
+    (int, int, int)? maskedRgb;
+
+    if (category == CheckCategory.tongue) {
+      final seg = segmentTongue(baked);
+      tongueSeg = seg;
+      if (!seg.usedFallbackShield && seg.pixelCount >= 400) {
+        maskedRgb = ColorCalibrator.sampleMaskedMeanRgb(
+          seg.gridImage,
+          seg.mask,
+          gains: gains,
+          minLuminance: 48.0,
+          maxLuminance: 246.0,
+        );
+      }
+    } else if (category == CheckCategory.eye) {
+      final seg = segmentEye(baked, eyeScanMode: eyeScanMode);
+      if (!seg.usedFallback && seg.pixelCount >= 120) {
+        maskedRgb = ColorCalibrator.sampleMaskedMeanRgb(
+          seg.gridImage,
+          seg.mask,
+          gains: gains,
+          minPixels: 30,
+        );
+      }
+    } else {
+      final seg = segmentNail(baked);
+      if (!seg.usedFallback && seg.pixelCount >= 400) {
+        maskedRgb = ColorCalibrator.sampleMaskedMeanRgb(
+          seg.gridImage,
+          seg.mask,
+          gains: gains,
+        );
+      }
+    }
+
+    if (maskedRgb == null) {
+      return tongueSeg == null
+          ? null
+          : (
+              r: -1,
+              g: -1,
+              b: -1,
+              color: const Color(0x00000000),
+              lab: const LabColor(l: 0, a: 0, b: 0),
+              tongueSeg: tongueSeg,
+            );
+    }
+
+    return (
+      r: maskedRgb.$1,
+      g: maskedRgb.$2,
+      b: maskedRgb.$3,
+      color: Color.fromARGB(255, maskedRgb.$1, maskedRgb.$2, maskedRgb.$3),
+      lab: LabColor.fromRgb(maskedRgb.$1, maskedRgb.$2, maskedRgb.$3),
+      tongueSeg: tongueSeg,
+    );
   }
 
   static String _labelTr(CheckCategory category, EyeScanMode eyeScanMode) {
@@ -564,6 +680,29 @@ class OrganIsolatorService {
     }
 
     // Build clean anatomical nail-plate arch mask (~46% width x 56% height)
+    final arch = _buildNailSuperellipseMask(grid, cx: cx, cy: cy);
+
+    return _renderMaskedCrop(
+      src: src,
+      mask: arch.mask,
+      maskW: grid,
+      maskH: grid,
+      minX: arch.left,
+      minY: arch.top,
+      maxX: arch.right,
+      maxY: arch.bottom,
+      padFraction: 0.08,
+      labelTr: 'Tırnak Plağı İzole Edildi',
+      labelEn: 'Nail Plate Isolated',
+    );
+  }
+
+  static ({List<bool> mask, int left, int top, int right, int bottom, int pixelCount})
+      _buildNailSuperellipseMask(
+    int grid, {
+    required double cx,
+    required double cy,
+  }) {
     final nailW = grid * 0.46;
     final nailH = grid * 0.56;
     final left = (cx - nailW * 0.5).round().clamp(8, grid - 40);
@@ -576,6 +715,7 @@ class OrganIsolatorService {
     final ry = (bottom - top) * 0.5;
     final mcx = (left + right) * 0.5;
     final mcy = (top + bottom) * 0.5;
+    var count = 0;
     // Superellipse (squircle arch, n=2.8) closely matches a fingernail plate silhouette
     for (var y = top; y <= bottom; y++) {
       for (var x = left; x <= right; x++) {
@@ -584,22 +724,200 @@ class OrganIsolatorService {
         final superEllipse = math.pow(nx, 2.8) + math.pow(ny, 2.8);
         if (superEllipse <= 1.0) {
           mask[idxOf(x, y, grid)] = true;
+          count++;
+        }
+      }
+    }
+    return (
+      mask: mask,
+      left: left,
+      top: top,
+      right: right,
+      bottom: bottom,
+      pixelCount: count,
+    );
+  }
+
+  /// Segments the fingernail plate on a normalized 160x160 grid using
+  /// border-seeded exterior region growing so surrounding hand/finger skin and
+  /// table background are excluded from CIE L*a*b* and structural sampling.
+  static OrganSegmentationMask segmentNail(img.Image src) {
+    const grid = 160;
+    final small = _centeredSquareGrid(src, grid);
+    final totalPixels = grid * grid;
+
+    final isExterior = List<bool>.filled(totalPixels, false);
+    final seedR = Int16List(totalPixels);
+    final seedG = Int16List(totalPixels);
+    final seedB = Int16List(totalPixels);
+    final queue = <int>[];
+
+    void enqueueSeed(int x, int y, int sr, int sg, int sb) {
+      final idx = idxOf(x, y, grid);
+      if (isExterior[idx]) return;
+      isExterior[idx] = true;
+      seedR[idx] = sr;
+      seedG[idx] = sg;
+      seedB[idx] = sb;
+      queue.add(idx);
+    }
+
+    for (var x = 0; x < grid; x++) {
+      final topP = small.getPixel(x, 0);
+      enqueueSeed(
+        x,
+        0,
+        topP.r.round().clamp(0, 255),
+        topP.g.round().clamp(0, 255),
+        topP.b.round().clamp(0, 255),
+      );
+      final botP = small.getPixel(x, grid - 1);
+      enqueueSeed(
+        x,
+        grid - 1,
+        botP.r.round().clamp(0, 255),
+        botP.g.round().clamp(0, 255),
+        botP.b.round().clamp(0, 255),
+      );
+    }
+    for (var y = 1; y < grid - 1; y++) {
+      final leftP = small.getPixel(0, y);
+      enqueueSeed(
+        0,
+        y,
+        leftP.r.round().clamp(0, 255),
+        leftP.g.round().clamp(0, 255),
+        leftP.b.round().clamp(0, 255),
+      );
+      final rightP = small.getPixel(grid - 1, y);
+      enqueueSeed(
+        grid - 1,
+        y,
+        rightP.r.round().clamp(0, 255),
+        rightP.g.round().clamp(0, 255),
+        rightP.b.round().clamp(0, 255),
+      );
+    }
+
+    var head = 0;
+    const dirs = <(int, int)>[(-1, 0), (1, 0), (0, -1), (0, 1)];
+    while (head < queue.length) {
+      final cur = queue[head++];
+      final ux = cur % grid;
+      final uy = cur ~/ grid;
+      final up = small.getPixel(ux, uy);
+      final ur = up.r.round().clamp(0, 255);
+      final ug = up.g.round().clamp(0, 255);
+      final ub = up.b.round().clamp(0, 255);
+      final sr = seedR[cur];
+      final sg = seedG[cur];
+      final sb = seedB[cur];
+
+      for (final d in dirs) {
+        final nx = ux + d.$1;
+        final ny = uy + d.$2;
+        if (nx < 0 || nx >= grid || ny < 0 || ny >= grid) continue;
+        final ni = idxOf(nx, ny, grid);
+        if (isExterior[ni]) continue;
+
+        final np = small.getPixel(nx, ny);
+        final nr = np.r.round().clamp(0, 255);
+        final ng = np.g.round().clamp(0, 255);
+        final nb = np.b.round().clamp(0, 255);
+        final nl = 0.299 * nr + 0.587 * ng + 0.114 * nb;
+
+        final localDiff = (nr - ur).abs() + (ng - ug).abs() + (nb - ub).abs();
+        final seedDiff = (nr - sr).abs() + (ng - sg).abs() + (nb - sb).abs();
+        if ((localDiff <= 24 && seedDiff <= 48) || nl < 48.0) {
+          enqueueSeed(nx, ny, sr, sg, sb);
         }
       }
     }
 
-    return _renderMaskedCrop(
-      src: src,
-      mask: mask,
-      maskW: grid,
-      maskH: grid,
-      minX: left,
-      minY: top,
-      maxX: right,
-      maxY: bottom,
-      padFraction: 0.08,
-      labelTr: 'Tırnak Plağı İzole Edildi',
-      labelEn: 'Nail Plate Isolated',
+    // Close-up / uniform nail surface guard: if exterior background floods into
+    // the central 16x16 core, the frame is already filled by the nail plate.
+    var coreExteriorCount = 0;
+    for (var y = 72; y <= 87; y++) {
+      for (var x = 72; x <= 87; x++) {
+        if (isExterior[idxOf(x, y, grid)]) coreExteriorCount++;
+      }
+    }
+    if (coreExteriorCount / 256.0 >= 0.35) {
+      final fb = _buildNailSuperellipseMask(
+        grid,
+        cx: grid * 0.50,
+        cy: grid * 0.50,
+      );
+      return OrganSegmentationMask(
+        gridImage: small,
+        mask: fb.mask,
+        width: grid,
+        height: grid,
+        minX: fb.left,
+        minY: fb.top,
+        maxX: fb.right,
+        maxY: fb.bottom,
+        pixelCount: fb.pixelCount,
+        usedFallback: true,
+      );
+    }
+
+    final fgCand = List<bool>.filled(totalPixels, false);
+    for (var y = 12; y < grid - 12; y++) {
+      for (var x = 12; x < grid - 12; x++) {
+        final idx = idxOf(x, y, grid);
+        if (!isExterior[idx]) {
+          fgCand[idx] = true;
+        }
+      }
+    }
+
+    final comp = _selectCentralComponent(
+      fgCand,
+      grid,
+      grid,
+      anchorX: grid ~/ 2,
+      anchorY: grid ~/ 2,
+    );
+    final bounds = _computeMaskBounds(comp.mask, grid, grid);
+    if (bounds != null &&
+        comp.pixelCount >= 400 &&
+        comp.pixelCount <= (totalPixels * 0.65)) {
+      final bw = bounds.$3 - bounds.$1 + 1;
+      final bh = bounds.$4 - bounds.$2 + 1;
+      final aspect = bw / math.max(1, bh);
+      if (bw >= 24 && bh >= 24 && aspect >= 0.45 && aspect <= 2.20) {
+        return OrganSegmentationMask(
+          gridImage: small,
+          mask: comp.mask,
+          width: grid,
+          height: grid,
+          minX: bounds.$1,
+          minY: bounds.$2,
+          maxX: bounds.$3,
+          maxY: bounds.$4,
+          pixelCount: comp.pixelCount,
+          usedFallback: false,
+        );
+      }
+    }
+
+    final fb = _buildNailSuperellipseMask(
+      grid,
+      cx: grid * 0.50,
+      cy: grid * 0.50,
+    );
+    return OrganSegmentationMask(
+      gridImage: small,
+      mask: fb.mask,
+      width: grid,
+      height: grid,
+      minX: fb.left,
+      minY: fb.top,
+      maxX: fb.right,
+      maxY: fb.bottom,
+      pixelCount: fb.pixelCount,
+      usedFallback: true,
     );
   }
 
@@ -607,17 +925,23 @@ class OrganIsolatorService {
   // 3. EYE ISOLATION (Removes forehead, nose, cheek, hair & face)
   // ---------------------------------------------------------------------------
 
-  static IsolatedOrganResult _isolateEye(
-    img.Image src,
+  static ({
+    List<bool> apertureMask,
+    double cx,
+    double cy,
+    int left,
+    int top,
+    int right,
+    int bottom,
+    ({double cx, double cy, double radius})? irisCircle,
+  }) _computeEyeAperture(
+    img.Image small,
     EyeScanMode eyeScanMode,
   ) {
     const grid = 160;
-    // Operate in the 1:1 centered square so portrait/landscape aspect ratios
-    // never distort or vertically shift the eye alignment relative to the reticle.
-    final small = _centeredSquareGrid(src, grid);
-
     var cx = grid * 0.50;
     var cy = grid * 0.50;
+    ({double cx, double cy, double radius})? irisCircle;
 
     if (eyeScanMode == EyeScanMode.palpebralConjunctiva) {
       var sumX = 0.0;
@@ -669,11 +993,18 @@ class OrganIsolatorService {
         anchorX: grid ~/ 2,
         anchorY: grid ~/ 2,
       );
-      if (irisComp.pixelCount >= 18 && irisComp.pixelCount <= 1100) {
+      if (irisComp.pixelCount >= 18 && irisComp.pixelCount <= 1600) {
         final b = _computeMaskBounds(irisComp.mask, grid, grid);
         if (b != null) {
-          cx = ((b.$1 + b.$3) * 0.5).clamp(grid * 0.42, grid * 0.58);
-          cy = ((b.$2 + b.$4) * 0.5).clamp(grid * 0.42, grid * 0.56);
+          final icx = (b.$1 + b.$3) * 0.5;
+          final icy = (b.$2 + b.$4) * 0.5;
+          cx = icx.clamp(grid * 0.42, grid * 0.58);
+          cy = icy.clamp(grid * 0.42, grid * 0.56);
+          irisCircle = (
+            cx: icx,
+            cy: icy,
+            radius: math.max(b.$3 - b.$1, b.$4 - b.$2) * 0.58 + 3.0,
+          );
         }
       }
     }
@@ -698,15 +1029,139 @@ class OrganIsolatorService {
       }
     }
 
+    return (
+      apertureMask: mask,
+      cx: cx,
+      cy: cy,
+      left: left,
+      top: top,
+      right: right,
+      bottom: bottom,
+      irisCircle: irisCircle,
+    );
+  }
+
+  /// Segments the diagnostic eye tissue on a normalized 160x160 grid:
+  /// - [EyeScanMode.sclera]: excludes dark/colored iris/pupil and warm facial
+  ///   skin, preserving white, jaundiced yellow, and bloodshot/hemorrhagic sclera.
+  /// - [EyeScanMode.palpebralConjunctiva]: preserves mucosal eyelid tissue
+  ///   while excluding warm tan cheek skin and dark eyelashes.
+  static OrganSegmentationMask segmentEye(
+    img.Image src, {
+    EyeScanMode eyeScanMode = EyeScanMode.sclera,
+  }) {
+    const grid = 160;
+    final small = _centeredSquareGrid(src, grid);
+    final aperture = _computeEyeAperture(small, eyeScanMode);
+    final iris = aperture.irisCircle;
+    final refinedMask = List<bool>.filled(grid * grid, false);
+    var refinedCount = 0;
+
+    for (var y = aperture.top; y <= aperture.bottom; y++) {
+      for (var x = aperture.left; x <= aperture.right; x++) {
+        final idx = idxOf(x, y, grid);
+        if (!aperture.apertureMask[idx]) continue;
+
+        final p = small.getPixel(x, y);
+        final r = p.r.toDouble();
+        final g = p.g.toDouble();
+        final b = p.b.toDouble();
+        final l = 0.299 * r + 0.587 * g + 0.114 * b;
+
+        if (eyeScanMode == EyeScanMode.sclera) {
+          if (iris != null) {
+            final dx = x - iris.cx;
+            final dy = y - iris.cy;
+            final dist = math.sqrt(dx * dx + dy * dy);
+            if (dist <= iris.radius) continue;
+            final ringLimit = math.max(iris.radius + 8.0, 24.0);
+            if (dist <= ringLimit && ((b - r) >= 14.0 || (g - r) >= 14.0)) {
+              continue;
+            }
+          }
+          final isDenseCrimson =
+              l >= 45 && r >= 140 && (r - g) >= 70.0 && (r - b) >= 70.0;
+          final isYellowSclera =
+              r >= 145 &&
+              g >= 130 &&
+              ((r + g) * 0.5 - b) >= 24.0 &&
+              (r - g).abs() <= 38.0;
+          final isWarmFacialSkin =
+              l < 225 && (r - g) >= 22.0 && (g - b) >= 16.0;
+          if (isDenseCrimson ||
+              isYellowSclera ||
+              (l >= 85 && l <= 250 && !isWarmFacialSkin)) {
+            refinedMask[idx] = true;
+            refinedCount++;
+          }
+        } else {
+          if (l >= 65 &&
+              l <= 245 &&
+              r >= g - 4.0 &&
+              (g - b) <= 20.0 &&
+              (b - r) <= 8.0) {
+            refinedMask[idx] = true;
+            refinedCount++;
+          }
+        }
+      }
+    }
+
+    if (refinedCount >= 120) {
+      final bounds = _computeMaskBounds(refinedMask, grid, grid);
+      if (bounds != null) {
+        return OrganSegmentationMask(
+          gridImage: small,
+          mask: refinedMask,
+          width: grid,
+          height: grid,
+          minX: bounds.$1,
+          minY: bounds.$2,
+          maxX: bounds.$3,
+          maxY: bounds.$4,
+          pixelCount: refinedCount,
+          usedFallback: false,
+        );
+      }
+    }
+
+    var fallbackCount = 0;
+    for (final v in aperture.apertureMask) {
+      if (v) fallbackCount++;
+    }
+    return OrganSegmentationMask(
+      gridImage: small,
+      mask: aperture.apertureMask,
+      width: grid,
+      height: grid,
+      minX: aperture.left,
+      minY: aperture.top,
+      maxX: aperture.right,
+      maxY: aperture.bottom,
+      pixelCount: fallbackCount,
+      usedFallback: true,
+    );
+  }
+
+  static IsolatedOrganResult _isolateEye(
+    img.Image src,
+    EyeScanMode eyeScanMode,
+  ) {
+    const grid = 160;
+    // Operate in the 1:1 centered square so portrait/landscape aspect ratios
+    // never distort or vertically shift the eye alignment relative to the reticle.
+    final small = _centeredSquareGrid(src, grid);
+    final aperture = _computeEyeAperture(small, eyeScanMode);
+
     return _renderMaskedCrop(
       src: src,
-      mask: mask,
+      mask: aperture.apertureMask,
       maskW: grid,
       maskH: grid,
-      minX: left,
-      minY: top,
-      maxX: right,
-      maxY: bottom,
+      minX: aperture.left,
+      minY: aperture.top,
+      maxX: aperture.right,
+      maxY: aperture.bottom,
       padFraction: 0.08,
       labelTr: _labelTr(CheckCategory.eye, eyeScanMode),
       labelEn: _labelEn(CheckCategory.eye, eyeScanMode),
