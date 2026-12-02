@@ -10,6 +10,7 @@ import 'package:visualcheckup/features/checkup/data/module_reference_catalog.dar
 import 'package:visualcheckup/features/checkup/domain/analysis_result.dart';
 import 'package:visualcheckup/features/checkup/domain/category_baseline.dart';
 import 'package:visualcheckup/features/checkup/domain/module_reference.dart';
+import 'package:visualcheckup/features/checkup/domain/tongue_visual_assessment.dart';
 import 'package:visualcheckup/features/checkup/presentation/widgets/clinical_visual_illustration.dart';
 import 'package:visualcheckup/features/checkup/presentation/widgets/doctor_summary_sheet.dart';
 import 'package:visualcheckup/features/checkup/presentation/widgets/module_reference_sheet.dart';
@@ -483,6 +484,13 @@ class _ResultScreenState extends State<ResultScreen> {
                 result.category,
                 focusSelfTests: true,
               ),
+            ),
+          ],
+
+          if (result.tongueAssessment != null) ...[
+            const SizedBox(height: 12),
+            _TongueStructuredAssessmentCard(
+              assessment: result.tongueAssessment!,
             ),
           ],
 
@@ -1296,6 +1304,292 @@ class _ClinicalBiomarkersCard extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _TongueStructuredAssessmentCard extends StatelessWidget {
+  const _TongueStructuredAssessmentCard({required this.assessment});
+
+  final TongueVisualAssessment assessment;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final isTr =
+        Localizations.localeOf(context).languageCode.toLowerCase() == 'tr';
+
+    final segPct = (assessment.segmentationConfidence * 100).round();
+    final visPct = (assessment.visualFindingConfidence * 100).round();
+    final clinicalColor = switch (assessment.clinicalStatus) {
+      ClinicalEvaluationStatus.pediatricPromptEvaluation =>
+        const Color(0xFFC93B3B),
+      ClinicalEvaluationStatus.contextProvidedNeedsExam =>
+        const Color(0xFFD9822B),
+      ClinicalEvaluationStatus.insufficientClinicalData =>
+        colorScheme.secondary,
+    };
+
+    final attributes = <(String, String)>[
+      (isTr ? 'Taban Rengi' : 'Base Color', assessment.baseColor.label(isTr)),
+      (
+        isTr ? 'Pas Yoğunluğu' : 'Coating Level',
+        assessment.coatingLevel.label(isTr),
+      ),
+      (
+        isTr ? 'Pas Rengi' : 'Coating Color',
+        assessment.coatingColor.label(isTr),
+      ),
+      (isTr ? 'Yüzey Dokusu' : 'Texture', assessment.texture.label(isTr)),
+      (
+        isTr ? 'Çatlak (Fissür)' : 'Fissures',
+        assessment.fissuresPresent
+            ? (isTr ? 'Var' : 'Present')
+            : (isTr ? 'Yok' : 'Absent'),
+      ),
+      (
+        isTr ? 'Görünür Lezyon' : 'Visible Lesions',
+        assessment.lesionStatus.label(isTr),
+      ),
+    ];
+
+    return Card(
+      key: const Key('tongue_structured_assessment_card'),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(
+                  Icons.biotech_outlined,
+                  size: 20,
+                  color: colorScheme.primary,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    isTr
+                        ? 'Yapılandırılmış Dil Değerlendirmesi'
+                        : 'Structured Tongue Assessment',
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: colorScheme.primaryContainer.withValues(alpha: 0.6),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text(
+                    assessment.pipelineVersion,
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                      color: colorScheme.onPrimaryContainer,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            // 3-Axis Decoupled Confidence Breakdown
+            Row(
+              children: [
+                Expanded(
+                  child: _ConfidenceAxisTile(
+                    label: isTr
+                        ? 'Segmentasyon Güveni'
+                        : 'Segmentation Conf.',
+                    value: '%$segPct',
+                    progress: assessment.segmentationConfidence,
+                    accent: const Color(0xFF0E8F85),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _ConfidenceAxisTile(
+                    label: isTr
+                        ? 'Görsel Bulgu Güveni'
+                        : 'Visual Finding Conf.',
+                    value: '%$visPct',
+                    progress: assessment.visualFindingConfidence,
+                    accent: colorScheme.primary,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(11),
+              decoration: BoxDecoration(
+                color: clinicalColor.withValues(alpha: 0.10),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: clinicalColor.withValues(alpha: 0.35),
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.verified_user_outlined,
+                        size: 15,
+                        color: clinicalColor,
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          '${isTr ? 'Klinik Değerlendirme' : 'Clinical Evaluation'}: ${assessment.clinicalStatus.label(isTr)}',
+                          style: theme.textTheme.labelMedium?.copyWith(
+                            fontWeight: FontWeight.w800,
+                            color: clinicalColor,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    assessment.clinicalStatus.explanation(isTr),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      fontSize: 11.5,
+                      height: 1.35,
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: attributes.map((pair) {
+                return Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 7,
+                  ),
+                  decoration: BoxDecoration(
+                    color: colorScheme.surfaceContainerHighest.withValues(
+                      alpha: 0.55,
+                    ),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: colorScheme.outlineVariant.withValues(alpha: 0.7),
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        pair.$1,
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: colorScheme.onSurfaceVariant,
+                          fontSize: 10.5,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        pair.$2,
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }).toList(),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              isTr
+                  ? 'Motor: ${assessment.segmentationBackend} • ${assessment.featureBackend}'
+                  : 'Engines: ${assessment.segmentationBackend} • ${assessment.featureBackend}',
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: colorScheme.onSurfaceVariant,
+                fontSize: 10.5,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ConfidenceAxisTile extends StatelessWidget {
+  const _ConfidenceAxisTile({
+    required this.label,
+    required this.value,
+    required this.progress,
+    required this.accent,
+  });
+
+  final String label;
+  final String value;
+  final double progress;
+  final Color accent;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.45),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                    fontSize: 10.5,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 4),
+              Text(
+                value,
+                style: theme.textTheme.labelMedium?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  color: accent,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: LinearProgressIndicator(
+              value: progress.clamp(0.0, 1.0),
+              minHeight: 5,
+              color: accent,
+              backgroundColor: accent.withValues(alpha: 0.16),
+            ),
+          ),
+        ],
       ),
     );
   }

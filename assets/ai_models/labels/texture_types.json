@@ -1,0 +1,13 @@
+{
+  "version": "1.0.0",
+  "textures": [
+    { "id": "smooth", "tr": "Düzgün / Olağan", "en": "Smooth / Regular" },
+    { "id": "rough", "tr": "Pütürlü / Belirgin Papilla", "en": "Rough / Prominent Papillae" },
+    { "id": "fissured", "tr": "Çatlaklı / Fissürlü", "en": "Fissured / Grooved" }
+  ],
+  "visible_lesions": [
+    { "id": "noneVisible", "tr": "Belirgin Lezyon Saptanmadı", "en": "No Prominent Lesion Detected" },
+    { "id": "patchy", "tr": "Bölgesel Yama / Renk Farkı", "en": "Localized Patch / Color Shift" },
+    { "id": "uncertain", "tr": "Belirsiz — Yakın Muayene Gerekir", "en": "Uncertain — Direct Exam Needed" }
+  ]
+}

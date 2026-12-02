@@ -1,0 +1,16 @@
+torch>=2.3.0
+torchvision>=0.18.0
+timm>=1.0.9
+segmentation-models-pytorch>=0.3.4
+albumentations>=1.4.14
+opencv-python-headless>=4.10.0
+numpy>=1.26.4
+Pillow>=10.4.0
+scikit-learn>=1.5.1
+tqdm>=4.66.4
+onnx>=1.16.2
+onnxscript>=0.1.0
+# Optional LiteRT direct PyTorch converter (Linux/Colab):
+# ai-edge-torch>=0.2.0
+# Optional SAM 2 for semi-automated mask generation:
+# git+https://github.com/facebookresearch/sam2.git

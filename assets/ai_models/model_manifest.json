@@ -1,0 +1,54 @@
+{
+  "schema_version": "1.0.0",
+  "pipeline_version": "tongue-v2.1-zonal-hybrid",
+  "runtime": "litert",
+  "models": {
+    "tongue_quality": {
+      "asset_path": "assets/ai_models/tongue_quality.tflite",
+      "architecture": "MobileNetV3-Small",
+      "input_size": [224, 224, 3],
+      "classes": [
+        "acceptable",
+        "blurry",
+        "too_dark",
+        "overexposed",
+        "tongue_cropped",
+        "tongue_not_extended",
+        "excessive_glare"
+      ],
+      "installed": false,
+      "fallback": "ImagePreprocessor (Laplacian blur + luminance + glare gate)"
+    },
+    "tongue_segmentation": {
+      "asset_path": "assets/ai_models/tongue_segmentation.tflite",
+      "architecture": "U-Net + MobileNetV3-Large",
+      "input_size": [256, 256, 3],
+      "output_size": [256, 256, 1],
+      "threshold": 0.5,
+      "installed": false,
+      "fallback": "OrganIsolatorService.segmentTongue (exterior-moat + oral-arch mask)"
+    },
+    "tongue_features": {
+      "asset_path": "assets/ai_models/tongue_features.tflite",
+      "architecture": "EfficientNet-B0 Multi-Task",
+      "input_size": [224, 224, 3],
+      "heads": [
+        "base_color",
+        "coating_level",
+        "coating_color",
+        "texture",
+        "fissures",
+        "visible_lesions"
+      ],
+      "installed": false,
+      "fallback": "StructuralFeatureAnalyzer + ColorHealthAnalyzer (zonal CIE Lab & EI)"
+    },
+    "tongue_lesion_detection": {
+      "asset_path": "assets/ai_models/tongue_lesion_detection.tflite",
+      "architecture": "YOLOv8n-seg",
+      "input_size": [320, 320, 3],
+      "installed": false,
+      "fallback": "Zonal patch & geographic-tongue detector"
+    }
+  }
+}

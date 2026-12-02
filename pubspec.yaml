@@ -93,6 +93,8 @@ flutter:
   assets:
     - assets/images/
     - assets/fonts/
+    - assets/ai_models/
+    - assets/ai_models/labels/
 
   # To add assets to your application, add an assets section, like this:
   # assets:

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:visualcheckup/features/checkup/domain/check_category.dart';
+import 'package:visualcheckup/features/checkup/domain/tongue_visual_assessment.dart';
 
 enum RiskLevel {
   normal,
@@ -69,6 +70,7 @@ class AnalysisResult {
     this.imagePath,
     this.matchedFindingIds = const [],
     this.clinicalMetrics = const {},
+    this.tongueAssessment,
   });
 
   final String id;
@@ -98,6 +100,11 @@ class AnalysisResult {
   /// and exported to Doctor Visit Reports.
   final Map<String, String> clinicalMetrics;
 
+  /// Optional structured multi-attribute tongue report with 3-axis confidence
+  /// (segmentation, visual finding, clinical evaluation status) and auditable
+  /// model/pipeline version metadata.
+  final TongueVisualAssessment? tongueAssessment;
+
   Color get dominantColor => Color(dominantColorValue);
 
   AnalysisResult copyWith({
@@ -115,6 +122,7 @@ class AnalysisResult {
     String? imagePath,
     List<String>? matchedFindingIds,
     Map<String, String>? clinicalMetrics,
+    TongueVisualAssessment? tongueAssessment,
   }) {
     return AnalysisResult(
       id: id,
@@ -137,6 +145,7 @@ class AnalysisResult {
       imagePath: imagePath ?? this.imagePath,
       matchedFindingIds: matchedFindingIds ?? this.matchedFindingIds,
       clinicalMetrics: clinicalMetrics ?? this.clinicalMetrics,
+      tongueAssessment: tongueAssessment ?? this.tongueAssessment,
     );
   }
 
@@ -161,6 +170,8 @@ class AnalysisResult {
       if (imagePath != null) 'imagePath': imagePath,
       if (matchedFindingIds.isNotEmpty) 'matchedFindingIds': matchedFindingIds,
       if (clinicalMetrics.isNotEmpty) 'clinicalMetrics': clinicalMetrics,
+      if (tongueAssessment != null)
+        'tongueAssessment': tongueAssessment!.toJson(),
     };
   }
 
@@ -172,6 +183,7 @@ class AnalysisResult {
         metrics[entry.key.toString()] = entry.value.toString();
       }
     }
+    final rawTongue = json['tongueAssessment'];
     return AnalysisResult(
       id: json['id'] as String,
       category: CheckCategoryX.fromId(json['category'] as String),
@@ -196,6 +208,9 @@ class AnalysisResult {
               .toList() ??
           const [],
       clinicalMetrics: metrics,
+      tongueAssessment: rawTongue is Map<String, dynamic>
+          ? TongueVisualAssessment.fromJson(rawTongue)
+          : null,
     );
   }
 }

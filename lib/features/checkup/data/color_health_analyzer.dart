@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:image/image.dart' as img;
 import 'package:visualcheckup/core/ai/hybrid_health_analyzer.dart';
+import 'package:visualcheckup/core/ai/litert_tongue_models.dart';
 import 'package:visualcheckup/core/color/color_calibrator.dart';
 import 'package:visualcheckup/core/color/organ_isolator.dart';
 import 'package:visualcheckup/core/color/structural_feature_analyzer.dart';
@@ -11,6 +12,7 @@ import 'package:visualcheckup/features/checkup/domain/category_baseline.dart';
 import 'package:visualcheckup/features/checkup/domain/check_category.dart';
 import 'package:visualcheckup/features/checkup/domain/health_analyzer.dart';
 import 'package:visualcheckup/features/checkup/domain/tongue_check_context.dart';
+import 'package:visualcheckup/features/checkup/domain/tongue_visual_assessment.dart';
 
 /// On-device CIE L*a*b* + HSV color analyzer with optional white-reference
 /// chromatic adaptation (Von Kries), glare/shadow filtering, lighting-cast
@@ -37,6 +39,7 @@ class ColorHealthAnalyzer implements HealthAnalyzer {
     var g = (c.g * 255).round().clamp(0, 255);
     var b = (c.b * 255).round().clamp(0, 255);
     var measuredLab = sample.lab;
+    TongueSegmentation? tongueSeg;
 
     // For tongue photos, sample dominant color strictly from the segmented
     // tongue mask so surrounding grey/white clothes, dark mouth shadows, and
@@ -44,6 +47,7 @@ class ColorHealthAnalyzer implements HealthAnalyzer {
     if (category == CheckCategory.tongue) {
       final baked = img.bakeOrientation(decoded);
       final seg = OrganIsolatorService.segmentTongue(baked);
+      tongueSeg = seg;
       if (!seg.usedFallbackShield && seg.pixelCount >= 400) {
         final maskedRgb = _sampleMaskedMeanRgb(
           seg.gridImage,
@@ -131,12 +135,28 @@ class ColorHealthAnalyzer implements HealthAnalyzer {
       ),
     };
 
+    TongueVisualAssessment? tongueAssessment;
+    if (category == CheckCategory.tongue) {
+      tongueAssessment = TongueVisualAssessment.fromMeasured(
+        segmentation: tongueSeg,
+        structural: structural,
+        lab: measuredLab,
+        hsvSaturation: HSVColor.fromColor(c).saturation,
+        whiteBalanceApplied: sample.whiteBalanceApplied,
+        lightingCast: sample.lightingCast,
+        tongueContext: options.tongueContext,
+        segmentationBackend: LiteRtTongueModelRegistry.activeSegmentationBackendId,
+        featureBackend: 'zonal-colorimetry-v2',
+      );
+    }
+
     result = result.copyWith(
       confidence: adjustedConfidence,
       whiteBalanceCalibrated: sample.whiteBalanceApplied,
       lightingNote: sample.lightingNote,
       observations: [...result.observations, ...extraObservations],
       clinicalMetrics: mergedMetrics,
+      tongueAssessment: tongueAssessment,
     );
 
     return result;

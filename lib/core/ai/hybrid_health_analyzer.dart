@@ -1,15 +1,19 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/painting.dart';
 import 'package:image/image.dart' as img;
 import 'package:crypto/crypto.dart';
 import 'package:visualcheckup/core/ai/ai_vision_contract.dart';
 import 'package:visualcheckup/core/ai/image_preprocessor.dart';
+import 'package:visualcheckup/core/ai/litert_tongue_models.dart';
 import 'package:visualcheckup/core/color/color_calibrator.dart';
+import 'package:visualcheckup/core/color/organ_isolator.dart';
 import 'package:visualcheckup/core/color/structural_feature_analyzer.dart';
 import 'package:visualcheckup/features/checkup/data/history_repository.dart';
 import 'package:visualcheckup/features/checkup/domain/analysis_result.dart';
 import 'package:visualcheckup/features/checkup/domain/check_category.dart';
 import 'package:visualcheckup/features/checkup/domain/health_analyzer.dart';
+import 'package:visualcheckup/features/checkup/domain/tongue_visual_assessment.dart';
 import 'package:visualcheckup/features/skin/domain/skin_check_context.dart';
 
 /// Token-efficient hybrid analyzer pipeline:
@@ -160,12 +164,28 @@ class HybridHealthAnalyzer implements HealthAnalyzer {
         clinicalMetrics: aiClinicalMetrics,
       );
       var safeResult = _applySkinSafetyFloor(parsed, options.languageCode);
-      if (category == CheckCategory.tongue) {
+      if (category == CheckCategory.tongue && safeResult.confidence > 0.0) {
         safeResult = _applyTongueSafetyFloor(
           safeResult,
           structural: structural,
           options: options,
         );
+        final tongueSeg = OrganIsolatorService.segmentTongue(
+          img.bakeOrientation(decoded),
+        );
+        final assessment = TongueVisualAssessment.fromMeasured(
+          segmentation: tongueSeg,
+          structural: structural,
+          lab: sample.lab,
+          hsvSaturation: HSVColor.fromColor(sample.calibratedColor).saturation,
+          whiteBalanceApplied: sample.whiteBalanceApplied,
+          lightingCast: sample.lightingCast,
+          tongueContext: options.tongueContext,
+          segmentationBackend:
+              LiteRtTongueModelRegistry.activeSegmentationBackendId,
+          featureBackend: 'hybrid-gemini-flash+zonal-v2',
+        );
+        safeResult = safeResult.copyWith(tongueAssessment: assessment);
       }
       if (cache != null) {
         await cache.saveCachedAiResult(cacheFingerprint, safeResult);

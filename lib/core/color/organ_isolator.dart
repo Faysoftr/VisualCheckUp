@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:image/image.dart' as img;
+import 'package:visualcheckup/core/ai/litert_tongue_models.dart';
 import 'package:visualcheckup/features/checkup/domain/check_category.dart';
 import 'package:visualcheckup/features/checkup/domain/health_analyzer.dart';
 
@@ -153,6 +154,13 @@ class OrganIsolatorService {
   static TongueSegmentation segmentTongue(img.Image src) {
     const grid = 160;
     final small = _centeredSquareGrid(src, grid);
+    final neuralSeg = LiteRtTongueModelRegistry.activeSegmentationBackend
+        ?.segment(small);
+    if (neuralSeg != null &&
+        !neuralSeg.usedFallbackShield &&
+        neuralSeg.pixelCount >= 400) {
+      return neuralSeg;
+    }
     final totalPixels = grid * grid;
 
     // 1. Border-connected exterior background prior (GrabCut-style):

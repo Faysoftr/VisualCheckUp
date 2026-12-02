@@ -2,19 +2,26 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:visualcheckup/core/ai/ai_vision_contract.dart';
 import 'package:visualcheckup/core/ai/hybrid_health_analyzer.dart';
 import 'package:visualcheckup/core/ai/image_preprocessor.dart';
+import 'package:visualcheckup/core/ai/litert_tongue_models.dart';
 import 'package:visualcheckup/core/color/organ_isolator.dart';
 import 'package:visualcheckup/core/color/structural_feature_analyzer.dart';
 import 'package:visualcheckup/features/checkup/data/color_health_analyzer.dart';
+import 'package:visualcheckup/features/checkup/data/doctor_report_builder.dart';
 import 'package:visualcheckup/features/checkup/domain/analysis_result.dart';
 import 'package:visualcheckup/features/checkup/domain/check_category.dart';
 import 'package:visualcheckup/features/checkup/domain/health_analyzer.dart';
 import 'package:visualcheckup/features/checkup/domain/tongue_check_context.dart';
+import 'package:visualcheckup/features/checkup/domain/tongue_visual_assessment.dart';
+import 'package:visualcheckup/features/checkup/presentation/screens/result_screen.dart';
+import 'package:visualcheckup/l10n/generated/app_localizations.dart';
 
 class _FalseNormalVisionAiClient implements VisionAiClient {
   AiVisionRequest? lastRequest;
@@ -250,7 +257,162 @@ void main() {
           res.matchedFindingIds,
           isNot(contains('tongue_fissured_grooves')),
         );
+        expect(res.tongueAssessment, isNotNull);
+        expect(res.tongueAssessment!.baseColor, TongueBaseColor.red);
+        expect(
+          res.tongueAssessment!.coatingLevel,
+          isNot(TongueCoatingLevel.none),
+        );
+      },
+    );
+
+    test(
+      'LiteRtTongueModelRegistry loads 4-slot manifest, post-processes probability mask, and plugs into OrganIsolatorService',
+      () async {
+        final manifest = await LiteRtTongueModelRegistry.loadManifest();
+        expect(
+          manifest.keys,
+          containsAll([
+            'tongue_quality',
+            'tongue_segmentation',
+            'tongue_features',
+            'tongue_lesion_detection',
+          ]),
+        );
+
+        // Build a 64x64 synthetic U-Net probability map with a main centered
+        // tongue ellipse + a small disconnected noise speck in the top-left corner.
+        const mw = 64;
+        const mh = 64;
+        final probs = List<double>.filled(mw * mh, 0.02);
+        for (var y = 16; y < 52; y++) {
+          for (var x = 20; x < 44; x++) {
+            probs[y * mw + x] = 0.94;
+          }
+        }
+        // Small noise island in upper-left corner (should be stripped)
+        for (var y = 2; y < 5; y++) {
+          for (var x = 2; x < 5; x++) {
+            probs[y * mw + x] = 0.95;
+          }
+        }
+
+        final grid160 = img.Image(width: 160, height: 160);
+        final seg = LiteRtTongueModelRegistry.postProcessProbabilityMask(
+          gridImage160: grid160,
+          probabilityMap: probs,
+          maskWidth: mw,
+          maskHeight: mh,
+        );
+        expect(seg, isNotNull);
+        expect(seg!.usedFallbackShield, isFalse);
+        expect(seg.mask[2 * 160 + 2], isFalse); // noise speck removed
+        expect(seg.mask[80 * 160 + 80], isTrue); // center tongue retained
+
+        // Register a mock LiteRT segmentation backend and confirm
+        // OrganIsolatorService + ColorHealthAnalyzer pick it up cleanly.
+        addTearDown(
+          () => LiteRtTongueModelRegistry.registerSegmentationBackend(null),
+        );
+        LiteRtTongueModelRegistry.registerSegmentationBackend(
+          _MockLiteRtTongueBackend(probs, mw, mh),
+        );
+
+        final bytes = _buildCoatedRedTongueWithGreyShirtPhoto();
+        final res = await ColorHealthAnalyzer().analyzeImage(
+          category: CheckCategory.tongue,
+          imageBytes: bytes,
+        );
+        expect(res.tongueAssessment, isNotNull);
+        expect(
+          res.tongueAssessment!.segmentationBackend,
+          'litert-unet-mobilenetv3-test',
+        );
+        expect(res.tongueAssessment!.segmentationConfidence, greaterThan(0.85));
+
+        // JSON round-trip preserves TongueVisualAssessment cleanly
+        final roundTripped = AnalysisResult.fromJson(res.toJson());
+        expect(roundTripped.tongueAssessment, isNotNull);
+        expect(
+          roundTripped.tongueAssessment!.pipelineVersion,
+          TongueVisualAssessment.currentPipelineVersion,
+        );
+        expect(
+          roundTripped.tongueAssessment!.segmentationBackend,
+          'litert-unet-mobilenetv3-test',
+        );
+
+        // DoctorVisitReport shareable text includes 3-axis confidence & attributes
+        final shareText = DoctorReportBuilder.build(
+          currentResult: res,
+        ).toShareableText();
+        expect(shareText, contains('Yapılandırılmış Dil Görsel Özeti'));
+        expect(shareText, contains('Segmentasyon Güveni'));
+        expect(shareText, contains('Görsel Bulgu Güveni'));
+        expect(shareText, contains('Klinik Değerlendirme'));
+      },
+    );
+
+    testWidgets(
+      'ResultScreen renders structured 3-axis confidence & 6-attribute tongue card',
+      (tester) async {
+        final bytes = _buildCoatedRedTongueWithGreyShirtPhoto();
+        final res = await ColorHealthAnalyzer().analyzeImage(
+          category: CheckCategory.tongue,
+          imageBytes: bytes,
+          options: const AnalysisOptions(
+            tongueContext: TongueCheckContext(isChild: true, hasFever: true),
+          ),
+        );
+
+        await tester.pumpWidget(
+          MaterialApp(
+            locale: const Locale('tr'),
+            localizationsDelegates: const [
+              AppLocalizations.delegate,
+              GlobalMaterialLocalizations.delegate,
+              GlobalWidgetsLocalizations.delegate,
+              GlobalCupertinoLocalizations.delegate,
+            ],
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: ResultScreen(result: res),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final cardFinder = find.byKey(
+          const Key('tongue_structured_assessment_card'),
+        );
+        await tester.scrollUntilVisible(cardFinder, 250);
+        expect(cardFinder, findsOneWidget);
+        expect(find.text('Yapılandırılmış Dil Değerlendirmesi'), findsOneWidget);
+        expect(find.text('Segmentasyon Güveni'), findsOneWidget);
+        expect(find.text('Görsel Bulgu Güveni'), findsOneWidget);
+        expect(find.text('Taban Rengi'), findsOneWidget);
+        expect(find.text('Pas Yoğunluğu'), findsOneWidget);
+        expect(find.text('Çatlak (Fissür)'), findsOneWidget);
       },
     );
   });
+}
+
+class _MockLiteRtTongueBackend implements TongueSegmentationBackend {
+  _MockLiteRtTongueBackend(this._probs, this._w, this._h);
+
+  final List<double> _probs;
+  final int _w;
+  final int _h;
+
+  @override
+  String get backendId => 'litert-unet-mobilenetv3-test';
+
+  @override
+  TongueSegmentation? segment(img.Image centeredSquare160) {
+    return LiteRtTongueModelRegistry.postProcessProbabilityMask(
+      gridImage160: centeredSquare160,
+      probabilityMap: _probs,
+      maskWidth: _w,
+      maskHeight: _h,
+    );
+  }
 }

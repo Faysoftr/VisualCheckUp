@@ -2,6 +2,7 @@ import 'package:intl/intl.dart';
 import 'package:visualcheckup/core/constants/medical_disclaimer.dart';
 import 'package:visualcheckup/features/checkup/domain/analysis_result.dart';
 import 'package:visualcheckup/features/checkup/domain/check_category.dart';
+import 'package:visualcheckup/features/checkup/domain/tongue_visual_assessment.dart';
 
 /// Structured non-diagnostic observation summary designed to help users share
 /// chronological visual observations and questions during a doctor visit.
@@ -40,6 +41,28 @@ class DoctorVisitReport {
       buffer.writeln(
         'Kişisel Normal Kıyas: ${currentResult.baselineComparisonNote}',
       );
+    }
+
+    if (currentResult.tongueAssessment != null) {
+      final ta = currentResult.tongueAssessment!;
+      buffer
+        ..writeln('\nYapılandırılmış Dil Görsel Özeti (${ta.pipelineVersion}):')
+        ..writeln('- Taban Rengi: ${ta.baseColor.label(true)}')
+        ..writeln(
+          '- Pas / Kaplama: ${ta.coatingLevel.label(true)} (${ta.coatingColor.label(true)})',
+        )
+        ..writeln('- Yüzey Dokusu: ${ta.texture.label(true)}')
+        ..writeln('- Çatlak (Fissür): ${ta.fissuresPresent ? 'Var' : 'Yok'}')
+        ..writeln('- Görünür Lezyon: ${ta.lesionStatus.label(true)}')
+        ..writeln(
+          '- Segmentasyon Güveni: %${(ta.segmentationConfidence * 100).round()} (${ta.segmentationBackend})',
+        )
+        ..writeln(
+          '- Görsel Bulgu Güveni: %${(ta.visualFindingConfidence * 100).round()} (${ta.featureBackend})',
+        )
+        ..writeln(
+          '- Klinik Değerlendirme: ${ta.clinicalStatus.label(true)}',
+        );
     }
 
     if (currentResult.clinicalMetrics.isNotEmpty) {

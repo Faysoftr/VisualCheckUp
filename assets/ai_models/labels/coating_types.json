@@ -1,0 +1,14 @@
+{
+  "version": "1.0.0",
+  "coating_levels": [
+    { "id": "none", "tr": "Yok / Temiz", "en": "None / Clean" },
+    { "id": "thin", "tr": "İnce Pas Tabakası", "en": "Thin Coating" },
+    { "id": "thick", "tr": "Belirgin / Kalın Pas", "en": "Thick / Prominent Coating" }
+  ],
+  "coating_colors": [
+    { "id": "none", "tr": "Yok", "en": "None" },
+    { "id": "white", "tr": "Beyazımsı", "en": "Whitish" },
+    { "id": "yellow", "tr": "Sarımsı", "en": "Yellowish" },
+    { "id": "other", "tr": "Diğer / Koyu", "en": "Other / Dark" }
+  ]
+}

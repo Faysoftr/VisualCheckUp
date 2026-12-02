@@ -1,0 +1,9 @@
+{
+  "version": "1.0.0",
+  "labels": [
+    { "id": "pink", "tr": "Olağan Pembe", "en": "Normal Pink" },
+    { "id": "red", "tr": "Kırmızı / Hiperemik", "en": "Red / Erythematous" },
+    { "id": "pale", "tr": "Soluk", "en": "Pale" },
+    { "id": "purplish", "tr": "Morumsu / Siyanotik Ton", "en": "Purplish / Dusky" }
+  ]
+}
