@@ -1072,5 +1072,11 @@
   "contestFillRequired": "براہ کرم عنوان، تفصیل اور درست حد درج کریں۔",
   "contestEnterCorrectAnswerErr": "براہ کرم درست جواب درج کریں۔",
   "contestDeleteConfirm": "یہ مقابلہ حذف کریں؟",
-  "contestAnonymousUser": "رکن"
+  "contestAnonymousUser": "رکن",
+  "contestPublishPopupBtn": "پاپ اپ کے طور پر شائع کریں",
+  "contestPublishedAsPopupToast": "مقابلے کے نتائج پاپ اپ اعلان کے طور پر شائع کر دیے گئے!",
+  "contestAddHomeCardBtn": "ہوم کارڈ کے طور پر شامل کریں",
+  "contestRemoveHomeCardBtn": "ہوم کارڈ ہٹائیں",
+  "contestHomeCardAddedToast": "مقابلے کے نتائج ہوم اسکرین پر کارڈ کے طور پر شامل کر دیے گئے۔",
+  "contestHomeCardRemovedToast": "مقابلے کے نتائج ہوم اسکرین سے ہٹا دیے گئے۔"
 }

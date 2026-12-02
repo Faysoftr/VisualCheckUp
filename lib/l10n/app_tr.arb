@@ -1072,5 +1072,11 @@
   "contestFillRequired": "Lütfen başlık, açıklama ve geçerli bir pozitif limit girin.",
   "contestEnterCorrectAnswerErr": "Şifre modu için doğru cevabı girin.",
   "contestDeleteConfirm": "Bu yarışma silinsin mi?",
-  "contestAnonymousUser": "Üye"
+  "contestAnonymousUser": "Üye",
+  "contestPublishPopupBtn": "Popup Duyuru Yayınla",
+  "contestPublishedAsPopupToast": "Yarışma sonuçları popup duyuru olarak yayınlandı!",
+  "contestAddHomeCardBtn": "Ana Sayfaya Kart Ekle",
+  "contestRemoveHomeCardBtn": "Ana Sayfa Kartını Kaldır",
+  "contestHomeCardAddedToast": "Yarışma sonuçları ana sayfaya kart olarak eklendi.",
+  "contestHomeCardRemovedToast": "Yarışma sonuçları ana sayfadan kaldırıldı."
 }

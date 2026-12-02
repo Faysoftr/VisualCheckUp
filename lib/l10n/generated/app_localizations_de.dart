@@ -3478,7 +3478,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get contestFieldButtonText => 'Schaltflächentext';
 
   @override
-  String get contestStartLabel => 'Start';
+  String get contestStartLabel => 'Startzeit';
 
   @override
   String get contestEndLabel => 'Ende';
@@ -3499,7 +3499,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get contestStoppedToast => 'Wettbewerb beendet.';
 
   @override
-  String get contestStatusLive => 'Live';
+  String get contestStatusLive => 'Aktiv';
 
   @override
   String get contestStatusPaused => 'Pausiert';
@@ -3523,7 +3523,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get contestTestClick => 'SCHNELLKLICK';
 
   @override
-  String get contestTestInteraction => 'CHECK-IN';
+  String get contestTestInteraction => 'SCHNELL-CHECK-IN';
 
   @override
   String get contestClearAllBtn => 'ALLE WETTBEWERBE LÖSCHEN';
@@ -3548,4 +3548,25 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get contestAnonymousUser => 'Mitglied';
+
+  @override
+  String get contestPublishPopupBtn => 'Als Popup veröffentlichen';
+
+  @override
+  String get contestPublishedAsPopupToast =>
+      'Wettbewerbsergebnisse als Popup-Ankündigung veröffentlicht!';
+
+  @override
+  String get contestAddHomeCardBtn => 'Als Startseiten-Karte hinzufügen';
+
+  @override
+  String get contestRemoveHomeCardBtn => 'Startseiten-Karte entfernen';
+
+  @override
+  String get contestHomeCardAddedToast =>
+      'Wettbewerbsergebnisse als Karte zur Startseite hinzugefügt.';
+
+  @override
+  String get contestHomeCardRemovedToast =>
+      'Wettbewerbsergebnisse von der Startseite entfernt.';
 }

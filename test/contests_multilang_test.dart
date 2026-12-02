@@ -2,13 +2,20 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:visualcheckup/core/theme/theme_controller.dart';
 import 'package:visualcheckup/features/admin/data/admin_repository.dart';
 import 'package:visualcheckup/features/admin/presentation/screens/admin_panel_screen.dart';
+import 'package:visualcheckup/features/admin/presentation/widgets/global_announcement_and_promo_banners.dart';
 import 'package:visualcheckup/features/auth/domain/auth_user.dart';
+import 'package:visualcheckup/features/checkup/data/color_health_analyzer.dart';
+import 'package:visualcheckup/features/checkup/data/history_repository.dart';
+import 'package:visualcheckup/features/checkup/presentation/screens/home_screen.dart';
+import 'package:visualcheckup/features/checkup/presentation/widgets/home_social_showcase.dart';
 import 'package:visualcheckup/features/contests/data/contest_repository.dart';
 import 'package:visualcheckup/features/contests/domain/contest_models.dart';
 import 'package:visualcheckup/features/contests/presentation/screens/contest_gameplay_screen.dart';
 import 'package:visualcheckup/features/contests/presentation/screens/contest_history_screen.dart';
+import 'package:visualcheckup/features/contests/presentation/widgets/admin_contests_tab.dart';
 import 'package:visualcheckup/features/contests/presentation/widgets/dart_board_painter.dart';
 import 'package:visualcheckup/features/contests/presentation/widgets/home_contest_widgets.dart';
 import 'package:visualcheckup/l10n/generated/app_localizations.dart';
@@ -282,6 +289,271 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('شارك الآن'), findsOneWidget);
       expect(find.text('لاحقاً'), findsOneWidget);
+    });
+
+    testWidgets(
+      '1-click Publish as Popup creates popup announcement and GlobalAnnouncementBanner displays modal dialog',
+      (tester) async {
+        final contestRepo = ContestRepository(useFirebase: false);
+        final adminRepo = AdminRepository(useFirebase: false);
+
+        final dartContest = await contestRepo.publishContest(
+          ContestModel(
+            id: 'dart_popup_1',
+            title: 'Haftalık Dart Turnuvası',
+            description: 'En yüksek puan kazanır',
+            type: ContestType.dartThrow,
+            isEnabled: false,
+            targetCount: 5,
+            itemsCount: 3,
+            publishTime: DateTime(2026, 12, 2, 10),
+          ),
+        );
+        await contestRepo.toggleContestEnabled(dartContest.id, false);
+        await contestRepo.joinContest(
+          contestId: dartContest.id,
+          userId: 'u_1',
+          userName: 'Fatih',
+          score: 140,
+        );
+        await contestRepo.joinContest(
+          contestId: dartContest.id,
+          userId: 'u_2',
+          userName: 'Elif',
+          score: 110,
+        );
+        // Because toggleContestEnabled(false) paused it, join via paused fallback isn't allowed;
+        // instead enable, join, then pause — let's ensure enabled during join:
+        final liveDart = await contestRepo.publishContest(
+          ContestModel(
+            id: 'dart_popup_live',
+            title: 'Dart Şampiyonası',
+            description: '3 ok at',
+            type: ContestType.dartThrow,
+            isEnabled: true,
+            targetCount: 5,
+            itemsCount: 3,
+            publishTime: DateTime(2026, 12, 2, 11),
+          ),
+        );
+        await contestRepo.joinContest(
+          contestId: liveDart.id,
+          userId: 'u_1',
+          userName: 'Fatih',
+          score: 145,
+        );
+        await contestRepo.joinContest(
+          contestId: liveDart.id,
+          userId: 'u_2',
+          userName: 'Zeynep',
+          score: 115,
+        );
+
+        await tester.pumpWidget(
+          _wrapLocalized(
+            AdminPanelScreen(
+              repository: adminRepo,
+              contestRepository: contestRepo,
+              initialTabIndex: 6,
+            ),
+            locale: const Locale('tr'),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final popupBtn = find.byKey(
+          Key('admin_contest_publish_popup_${liveDart.id}'),
+        );
+        await tester.ensureVisible(popupBtn);
+        await tester.pumpAndSettle();
+        await tester.tap(popupBtn);
+        await tester.pumpAndSettle();
+        // Allow celebration SnackBar to clear
+        await tester.pump(const Duration(seconds: 5));
+
+        final announcements = await adminRepo.loadAnnouncements(activeOnly: true);
+        expect(announcements, isNotEmpty);
+        final saved = announcements.first;
+        expect(saved.showAsPopup, isTrue);
+        expect(saved.message, contains('Fatih'));
+        expect(saved.message, contains('145'));
+
+        // Mount GlobalAnnouncementBanner and verify popup AlertDialog appears automatically
+        await tester.pumpWidget(
+          _wrapLocalized(
+            Scaffold(
+              body: GlobalAnnouncementBanner(repository: adminRepo),
+            ),
+            locale: const Locale('tr'),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(const Key('global_announcement_popup_dialog')),
+          findsOneWidget,
+        );
+        expect(find.textContaining('Dart Şampiyonası'), findsWidgets);
+        await tester.tap(
+          find.byKey(const Key('global_announcement_popup_close_btn')),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const Key('global_announcement_popup_dialog')),
+          findsNothing,
+        );
+      },
+    );
+
+    testWidgets(
+      '1-click Add as Home Card places results directly below Daily Health Tip card on HomeScreen for any contest mode',
+      (tester) async {
+        SharedPreferences.setMockInitialValues({
+          'visualcheckup_disclaimer_v1': true,
+        });
+        tester.view.physicalSize = const Size(430, 932);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+
+        final contestRepo = ContestRepository(useFirebase: false);
+        final adminRepo = AdminRepository(useFirebase: false);
+
+        final dartContest = await contestRepo.publishContest(
+          ContestModel(
+            id: 'dart_home_1',
+            title: 'Dart Puan Yarışı',
+            description: '3 atış',
+            type: ContestType.dartThrow,
+            isEnabled: true,
+            targetCount: 5,
+            itemsCount: 3,
+            publishTime: DateTime(2026, 12, 2, 12),
+          ),
+        );
+        await contestRepo.joinContest(
+          contestId: dartContest.id,
+          userId: 'u_1',
+          userName: 'Murat',
+          score: 160,
+        );
+        await contestRepo.toggleContestEnabled(dartContest.id, false);
+
+        final clickContest = await contestRepo.publishContest(
+          ContestModel(
+            id: 'click_home_2',
+            title: 'Hızlı Yakalama Etabı',
+            description: 'İlk tıklayan kazanır',
+            type: ContestType.firstClick,
+            isEnabled: true,
+            targetCount: 5,
+            itemsCount: 3,
+            publishTime: DateTime(2026, 12, 2, 11),
+          ),
+        );
+        await contestRepo.joinContest(
+          contestId: clickContest.id,
+          userId: 'u_2',
+          userName: 'Selin',
+          score: 95,
+        );
+        await contestRepo.toggleContestEnabled(clickContest.id, false);
+
+        // Toggle both as Home cards inside AdminContestsTab
+        await tester.pumpWidget(
+          _wrapLocalized(
+            AdminPanelScreen(
+              repository: adminRepo,
+              contestRepository: contestRepo,
+              initialTabIndex: 6,
+            ),
+            locale: const Locale('tr'),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        for (final id in [dartContest.id, clickContest.id]) {
+          final cardToggle = find.byKey(Key('admin_contest_toggle_card_$id'));
+          for (var step = 0; step < 8 && cardToggle.evaluate().isEmpty; step++) {
+            await tester.drag(
+              find.byType(AdminContestsTab),
+              const Offset(0, -400),
+            );
+            await tester.pumpAndSettle();
+          }
+          expect(cardToggle, findsOneWidget);
+          await tester.ensureVisible(cardToggle);
+          await tester.pumpAndSettle();
+          await tester.tap(cardToggle);
+          await tester.pump();
+          ScaffoldMessenger.of(
+            tester.element(find.byType(AdminContestsTab)),
+          ).clearSnackBars();
+          await tester.pumpAndSettle();
+        }
+        await tester.pump(const Duration(seconds: 5));
+
+        final themeCtrl = ThemeController();
+        await themeCtrl.load();
+
+        await tester.pumpWidget(
+          _wrapLocalized(
+            HomeScreen(
+              analyzer: ColorHealthAnalyzer(),
+              historyRepository: HistoryRepository(),
+              adminRepository: adminRepo,
+              contestRepository: contestRepo,
+              currentUser: const AuthUser(
+                id: 'viewer_1',
+                displayName: 'Deniz',
+                provider: AuthProviderType.guest,
+              ),
+              themeController: themeCtrl,
+              autoShowFeatureWizard: false,
+              onSignOut: () {},
+              onDeleteAccount: () {},
+            ),
+            locale: const Locale('tr'),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final dailyTipFinder = find.byType(SfbDailyHealthTipCard);
+        final resultsSectionFinder = find.byKey(
+          const Key('home_contest_results_section'),
+        );
+        expect(dailyTipFinder, findsOneWidget);
+        expect(resultsSectionFinder, findsOneWidget);
+        expect(
+          find.byKey(Key('home_contest_result_card_${dartContest.id}')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(Key('home_contest_result_card_${clickContest.id}')),
+          findsOneWidget,
+        );
+
+        // Must appear STRICTLY BELOW the Daily Health Tip card
+        expect(
+          tester.getTopLeft(resultsSectionFinder).dy,
+          greaterThan(tester.getTopLeft(dailyTipFinder).dy),
+        );
+      },
+    );
+
+    test('All 15 supported locales resolve contest popup and card strings non-empty', () {
+      expect(AppLocalizations.supportedLocales.length, 15);
+      for (final locale in AppLocalizations.supportedLocales) {
+        final l10n = lookupAppLocalizations(locale);
+        expect(l10n.contestPublishPopupBtn, isNotEmpty);
+        expect(l10n.contestPublishedAsPopupToast, isNotEmpty);
+        expect(l10n.contestAddHomeCardBtn, isNotEmpty);
+        expect(l10n.contestRemoveHomeCardBtn, isNotEmpty);
+        expect(l10n.contestHomeCardAddedToast, isNotEmpty);
+        expect(l10n.contestHomeCardRemovedToast, isNotEmpty);
+      }
     });
   });
 }

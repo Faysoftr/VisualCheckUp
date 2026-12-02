@@ -3516,4 +3516,25 @@ class AppLocalizationsBn extends AppLocalizations {
 
   @override
   String get contestAnonymousUser => 'সদস্য';
+
+  @override
+  String get contestPublishPopupBtn => 'পপআপ হিসেবে প্রকাশ করুন';
+
+  @override
+  String get contestPublishedAsPopupToast =>
+      'প্রতিযোগিতার ফলাফল পপআপ ঘোষণা হিসেবে প্রকাশিত হয়েছে!';
+
+  @override
+  String get contestAddHomeCardBtn => 'হোম কার্ড হিসেবে যোগ করুন';
+
+  @override
+  String get contestRemoveHomeCardBtn => 'হোম কার্ড সরান';
+
+  @override
+  String get contestHomeCardAddedToast =>
+      'প্রতিযোগিতার ফলাফল হোমে কার্ড হিসেবে যোগ করা হয়েছে।';
+
+  @override
+  String get contestHomeCardRemovedToast =>
+      'প্রতিযোগিতার ফলাফল হোম থেকে সরানো হয়েছে।';
 }

@@ -3471,7 +3471,7 @@ class AppLocalizationsSv extends AppLocalizations {
   String get contestFieldButtonText => 'Knapptext';
 
   @override
-  String get contestStartLabel => 'Start';
+  String get contestStartLabel => 'Starttid';
 
   @override
   String get contestEndLabel => 'Slut';
@@ -3540,4 +3540,25 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get contestAnonymousUser => 'Medlem';
+
+  @override
+  String get contestPublishPopupBtn => 'Publicera som Popup';
+
+  @override
+  String get contestPublishedAsPopupToast =>
+      'Tävlingsresultat publicerade som popup-meddelande!';
+
+  @override
+  String get contestAddHomeCardBtn => 'Lägg till som startkort';
+
+  @override
+  String get contestRemoveHomeCardBtn => 'Ta bort startkort';
+
+  @override
+  String get contestHomeCardAddedToast =>
+      'Tävlingsresultat tillagda som kort på startsidan.';
+
+  @override
+  String get contestHomeCardRemovedToast =>
+      'Tävlingsresultat borttagna från startsidan.';
 }

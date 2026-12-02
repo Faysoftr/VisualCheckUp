@@ -3353,7 +3353,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String contestPointsUnit(int score) {
-    return '$score pts';
+    return '$score pts.';
   }
 
   @override
@@ -3527,4 +3527,25 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get contestAnonymousUser => 'Membro';
+
+  @override
+  String get contestPublishPopupBtn => 'Publicar como Popup';
+
+  @override
+  String get contestPublishedAsPopupToast =>
+      'Resultados publicados como aviso popup!';
+
+  @override
+  String get contestAddHomeCardBtn => 'Adicionar card na Home';
+
+  @override
+  String get contestRemoveHomeCardBtn => 'Remover card da Home';
+
+  @override
+  String get contestHomeCardAddedToast =>
+      'Resultados adicionados como card na tela inicial.';
+
+  @override
+  String get contestHomeCardRemovedToast =>
+      'Resultados removidos da tela inicial.';
 }

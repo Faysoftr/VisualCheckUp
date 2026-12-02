@@ -3266,7 +3266,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get contestJoinNow => 'DOE NU MEE';
 
   @override
-  String get contestLater => 'Later';
+  String get contestLater => 'Later sluiten';
 
   @override
   String get contestLiveBadge => 'LIVE WEDSTRIJD';
@@ -3473,7 +3473,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get contestFieldButtonText => 'Knoptekst';
 
   @override
-  String get contestStartLabel => 'Start';
+  String get contestStartLabel => 'Starttijd';
 
   @override
   String get contestEndLabel => 'Einde';
@@ -3494,7 +3494,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get contestStoppedToast => 'Wedstrijd beëindigd.';
 
   @override
-  String get contestStatusLive => 'Live';
+  String get contestStatusLive => 'Actief';
 
   @override
   String get contestStatusPaused => 'Gepauzeerd';
@@ -3518,7 +3518,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get contestTestClick => 'SNEL TIK';
 
   @override
-  String get contestTestInteraction => 'CHECK-IN';
+  String get contestTestInteraction => 'SNELLE CHECK-IN';
 
   @override
   String get contestClearAllBtn => 'ALLE WEDSTRIJDEN VERWIJDEREN';
@@ -3542,4 +3542,25 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get contestAnonymousUser => 'Lid';
+
+  @override
+  String get contestPublishPopupBtn => 'Als pop-up publiceren';
+
+  @override
+  String get contestPublishedAsPopupToast =>
+      'Wedstrijdresultaten gepubliceerd als pop-upmelding!';
+
+  @override
+  String get contestAddHomeCardBtn => 'Als startkaart toevoegen';
+
+  @override
+  String get contestRemoveHomeCardBtn => 'Startkaart verwijderen';
+
+  @override
+  String get contestHomeCardAddedToast =>
+      'Wedstrijdresultaten als kaart aan startpagina toegevoegd.';
+
+  @override
+  String get contestHomeCardRemovedToast =>
+      'Wedstrijdresultaten van startpagina verwijderd.';
 }

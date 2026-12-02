@@ -1050,7 +1050,7 @@
   "contestFieldCorrectAnswer": "Rätt lösenord / svar",
   "contestFieldEmoji": "Emoji",
   "contestFieldButtonText": "Knapptext",
-  "contestStartLabel": "Start",
+  "contestStartLabel": "Starttid",
   "contestEndLabel": "Slut",
   "contestStartImmediate": "Direkt",
   "contestEndUnlimited": "Ingen slutdatum",
@@ -1072,5 +1072,11 @@
   "contestFillRequired": "Fyll i titel, beskrivning och en giltig positiv gräns.",
   "contestEnterCorrectAnswerErr": "Ange rätt svar.",
   "contestDeleteConfirm": "Radera denna tävling?",
-  "contestAnonymousUser": "Medlem"
+  "contestAnonymousUser": "Medlem",
+  "contestPublishPopupBtn": "Publicera som Popup",
+  "contestPublishedAsPopupToast": "Tävlingsresultat publicerade som popup-meddelande!",
+  "contestAddHomeCardBtn": "Lägg till som startkort",
+  "contestRemoveHomeCardBtn": "Ta bort startkort",
+  "contestHomeCardAddedToast": "Tävlingsresultat tillagda som kort på startsidan.",
+  "contestHomeCardRemovedToast": "Tävlingsresultat borttagna från startsidan."
 }

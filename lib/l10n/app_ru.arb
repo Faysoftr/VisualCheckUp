@@ -1072,5 +1072,11 @@
   "contestFillRequired": "Заполните название, описание и положительный лимит.",
   "contestEnterCorrectAnswerErr": "Введите правильный ответ.",
   "contestDeleteConfirm": "Удалить этот конкурс?",
-  "contestAnonymousUser": "Участник"
+  "contestAnonymousUser": "Участник",
+  "contestPublishPopupBtn": "Опубликовать как Popup",
+  "contestPublishedAsPopupToast": "Итоги конкурса опубликованы как всплывающее объявление!",
+  "contestAddHomeCardBtn": "Добавить карточку на главную",
+  "contestRemoveHomeCardBtn": "Убрать карточку с главной",
+  "contestHomeCardAddedToast": "Итоги конкурса добавлены карточкой на главный экран.",
+  "contestHomeCardRemovedToast": "Карточка итогов конкурса убрана с главного экрана."
 }

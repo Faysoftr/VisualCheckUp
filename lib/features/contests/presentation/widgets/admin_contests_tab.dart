@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:visualcheckup/core/l10n/l10n_extensions.dart';
+import 'package:visualcheckup/features/admin/data/admin_repository.dart';
+import 'package:visualcheckup/features/admin/domain/admin_models.dart';
 import 'package:visualcheckup/features/contests/data/contest_repository.dart';
 import 'package:visualcheckup/features/contests/domain/contest_models.dart';
 import 'package:visualcheckup/features/contests/presentation/screens/contest_gameplay_screen.dart';
@@ -11,9 +13,14 @@ import 'package:visualcheckup/features/contests/presentation/screens/contest_his
 /// pause/resume & stop, live participants leaderboard, `showResultsOnHome`
 /// toggle, quick test creators, and past contests management in all 15 languages.
 class AdminContestsTab extends StatefulWidget {
-  const AdminContestsTab({super.key, required this.repository});
+  const AdminContestsTab({
+    super.key,
+    required this.repository,
+    this.adminRepository,
+  });
 
   final ContestRepository repository;
+  final AdminRepository? adminRepository;
 
   @override
   State<AdminContestsTab> createState() => _AdminContestsTabState();
@@ -38,6 +45,10 @@ class _AdminContestsTabState extends State<AdminContestsTab> {
   bool _publishing = false;
   List<ContestModel> _contests = const [];
   Map<String, List<ContestParticipant>> _participantsById = const {};
+
+  AdminRepository get _adminRepository =>
+      widget.adminRepository ??
+      AdminRepository(useFirebase: widget.repository.useFirebase);
 
   static const List<String> _logoOptions = [
     'star',
@@ -247,6 +258,100 @@ class _AdminContestsTabState extends State<AdminContestsTab> {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(msg), behavior: SnackBarBehavior.floating),
+    );
+  }
+
+  Future<void> _publishResultsAsPopup(ContestModel contest) async {
+    final l10n = context.l10n;
+    final participants =
+        _participantsById[contest.id] ??
+        await widget.repository.loadParticipants(contest.id);
+    if (!mounted) return;
+    final contestTitle = contest.title.isNotEmpty
+        ? contest.title
+        : l10n.contestDefaultTitle;
+    final title = '🏆 ${l10n.contestResultsSuffix(contestTitle)}';
+
+    final String message;
+    if (participants.isEmpty) {
+      message = l10n.contestNoWinnersFound;
+    } else {
+      const medals = ['🥇', '🥈', '🥉'];
+      final lines = <String>[];
+      final topCount = participants.length > 5 ? 5 : participants.length;
+      for (var i = 0; i < topCount; i++) {
+        final p = participants[i];
+        final rank = i < 3 ? medals[i] : '${i + 1}.';
+        final name = p.userName.isNotEmpty
+            ? p.userName
+            : l10n.contestAnonymousUser;
+        final scorePart = p.score != null
+            ? ' — ${l10n.contestPointsUnit(p.score!)}'
+            : '';
+        lines.add('$rank $name$scorePart');
+      }
+      message = lines.join('\n');
+    }
+
+    await _adminRepository.saveAnnouncement(
+      GlobalAnnouncement(
+        id: 'contest_popup_${contest.id}_${DateTime.now().millisecondsSinceEpoch}',
+        title: title,
+        message: message,
+        type: AnnouncementType.campaign,
+        effectShape: 'Konfeti',
+        colorHex: '#F59E0B',
+        showAsPopup: true,
+        isActive: true,
+        createdAt: DateTime.now(),
+      ),
+    );
+    if (!mounted) return;
+    _toast(l10n.contestPublishedAsPopupToast);
+  }
+
+  Future<void> _toggleHomeResultsCard(ContestModel contest) async {
+    final l10n = context.l10n;
+    final next = !contest.showResultsOnHome;
+    await widget.repository.toggleShowResultsOnHome(contest.id, next);
+    if (!mounted) return;
+    _toast(
+      next ? l10n.contestHomeCardAddedToast : l10n.contestHomeCardRemovedToast,
+    );
+    await _refresh();
+  }
+
+  Widget _buildResultsShareActions(BuildContext context, ContestModel contest) {
+    final l10n = context.l10n;
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        FilledButton.tonalIcon(
+          key: Key('admin_contest_publish_popup_${contest.id}'),
+          onPressed: () => _publishResultsAsPopup(contest),
+          icon: const Icon(Icons.campaign_rounded, size: 18),
+          label: Text(l10n.contestPublishPopupBtn),
+        ),
+        OutlinedButton.icon(
+          key: Key('admin_contest_toggle_card_${contest.id}'),
+          onPressed: () => _toggleHomeResultsCard(contest),
+          icon: Icon(
+            contest.showResultsOnHome
+                ? Icons.check_circle_rounded
+                : Icons.dashboard_customize_rounded,
+            size: 18,
+            color: contest.showResultsOnHome
+                ? const Color(0xFF16A34A)
+                : null,
+          ),
+          label: Text(
+            contest.showResultsOnHome
+                ? l10n.contestRemoveHomeCardBtn
+                : l10n.contestAddHomeCardBtn,
+          ),
+        ),
+      ],
     );
   }
 
@@ -485,6 +590,8 @@ class _AdminContestsTabState extends State<AdminContestsTab> {
             ],
           ),
         ),
+        const SizedBox(height: 10),
+        _buildResultsShareActions(context, contest),
         const SizedBox(height: 14),
         Text(
           '${l10n.contestParticipantsHeader} (${participants.length})',
@@ -835,21 +942,8 @@ class _AdminContestsTabState extends State<AdminContestsTab> {
                 color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
-            SwitchListTile.adaptive(
-              contentPadding: EdgeInsets.zero,
-              dense: true,
-              title: Text(
-                l10n.contestShowOnHome,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              value: contest.showResultsOnHome,
-              onChanged: (v) async {
-                await widget.repository.toggleShowResultsOnHome(contest.id, v);
-                await _refresh();
-              },
-            ),
+            const SizedBox(height: 10),
+            _buildResultsShareActions(context, contest),
           ],
         ),
       ),

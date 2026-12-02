@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:visualcheckup/core/l10n/l10n_extensions.dart';
 import 'package:visualcheckup/core/theme/visual_announcement_effect_service.dart';
 import 'package:visualcheckup/features/admin/data/admin_repository.dart';
 import 'package:visualcheckup/features/admin/domain/admin_models.dart';
@@ -29,11 +30,19 @@ class GlobalAnnouncementBanner extends StatefulWidget {
 class _GlobalAnnouncementBannerState extends State<GlobalAnnouncementBanner> {
   GlobalAnnouncement? _announcement;
   bool _dismissed = false;
+  bool _showingPopup = false;
 
   @override
   void initState() {
     super.initState();
+    AdminRepository.announcementsRevisionNotifier.addListener(_load);
     _load();
+  }
+
+  @override
+  void dispose() {
+    AdminRepository.announcementsRevisionNotifier.removeListener(_load);
+    super.dispose();
   }
 
   Future<void> _load() async {
@@ -41,7 +50,11 @@ class _GlobalAnnouncementBannerState extends State<GlobalAnnouncementBanner> {
     final active = await repo.loadAnnouncements(activeOnly: true);
     if (!mounted) return;
     final latest = active.isEmpty ? null : active.first;
-    setState(() => _announcement = latest);
+    final changed = latest?.id != _announcement?.id;
+    setState(() {
+      _announcement = latest;
+      if (changed) _dismissed = false;
+    });
 
     if (latest != null) {
       try {
@@ -53,10 +66,68 @@ class _GlobalAnnouncementBannerState extends State<GlobalAnnouncementBanner> {
             WidgetsBinding.instance.addPostFrameCallback((_) {
               if (!mounted) return;
               _triggerCelebrationEffect(latest);
+              if (latest.showAsPopup) {
+                _showAnnouncementPopupDialog(latest);
+              }
             });
           }
         }
       } catch (_) {}
+    }
+  }
+
+  Future<void> _showAnnouncementPopupDialog(GlobalAnnouncement ann) async {
+    if (_showingPopup || !mounted) return;
+    _showingPopup = true;
+    final accent = ann.customColor ?? ann.type.accentColor;
+    final l10n = context.l10n;
+    try {
+      await showDialog<void>(
+        context: context,
+        builder: (dialogCtx) => AlertDialog(
+          key: const Key('global_announcement_popup_dialog'),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(24),
+            side: BorderSide(color: accent.withValues(alpha: 0.45), width: 1.5),
+          ),
+          icon: Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: accent.withValues(alpha: 0.14),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(ann.type.icon, color: accent, size: 32),
+          ),
+          title: Text(
+            ann.title,
+            textAlign: TextAlign.center,
+            style: Theme.of(dialogCtx).textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w900,
+              color: accent,
+            ),
+          ),
+          content: SingleChildScrollView(
+            child: Text(
+              ann.message,
+              style: Theme.of(dialogCtx).textTheme.bodyMedium?.copyWith(
+                height: 1.5,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          actionsAlignment: MainAxisAlignment.center,
+          actions: [
+            FilledButton(
+              key: const Key('global_announcement_popup_close_btn'),
+              style: FilledButton.styleFrom(backgroundColor: accent),
+              onPressed: () => Navigator.of(dialogCtx).pop(),
+              child: Text(l10n.atlasCloseBtn),
+            ),
+          ],
+        ),
+      );
+    } finally {
+      _showingPopup = false;
     }
   }
 

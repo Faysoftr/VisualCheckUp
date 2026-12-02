@@ -1706,5 +1706,11 @@
   "contestFillRequired": "Please fill in title, description, and a valid positive limit.",
   "contestEnterCorrectAnswerErr": "Please enter the correct answer for password mode.",
   "contestDeleteConfirm": "Delete this contest?",
-  "contestAnonymousUser": "Member"
+  "contestAnonymousUser": "Member",
+  "contestPublishPopupBtn": "Publish as Popup",
+  "contestPublishedAsPopupToast": "Contest results published as a popup announcement!",
+  "contestAddHomeCardBtn": "Add as Home Card",
+  "contestRemoveHomeCardBtn": "Remove Home Card",
+  "contestHomeCardAddedToast": "Contest results added as a card on Home.",
+  "contestHomeCardRemovedToast": "Contest results removed from Home."
 }

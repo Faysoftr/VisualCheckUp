@@ -1072,5 +1072,11 @@
   "contestFillRequired": "请填写标题、说明和有效的正数上限。",
   "contestEnterCorrectAnswerErr": "请输入密码模式的正确答案。",
   "contestDeleteConfirm": "删除此竞赛？",
-  "contestAnonymousUser": "成员"
+  "contestAnonymousUser": "成员",
+  "contestPublishPopupBtn": "发布为弹窗公告",
+  "contestPublishedAsPopupToast": "竞赛结果已作为弹窗公告发布！",
+  "contestAddHomeCardBtn": "添加为首页卡片",
+  "contestRemoveHomeCardBtn": "移除首页卡片",
+  "contestHomeCardAddedToast": "竞赛结果已作为卡片添加到首页。",
+  "contestHomeCardRemovedToast": "竞赛结果已从首页移除。"
 }

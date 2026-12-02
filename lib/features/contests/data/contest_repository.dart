@@ -167,13 +167,19 @@ class ContestRepository {
     String userId,
   ) async {
     if (userId.isEmpty) return null;
+    final authUid = _canUseFirestore
+        ? fb.FirebaseAuth.instance.currentUser?.uid
+        : null;
+    final effectiveUid = (authUid != null && authUid.isNotEmpty)
+        ? authUid
+        : userId;
     if (_canUseFirestore) {
       try {
         final doc = await _db
             .collection('contests')
             .doc(contestId)
             .collection('participants')
-            .doc(userId)
+            .doc(effectiveUid)
             .get();
         if (doc.exists && doc.data() != null) {
           return ContestParticipant.fromMap(doc.data()!, fallbackId: doc.id);
@@ -182,7 +188,7 @@ class ContestRepository {
     }
     final localAll = await _loadAllLocalParticipants();
     for (final p in localAll[contestId] ?? const <ContestParticipant>[]) {
-      if (p.userId == userId) return p;
+      if (p.userId == userId || p.userId == effectiveUid) return p;
     }
     return null;
   }
@@ -239,7 +245,9 @@ class ContestRepository {
             .collection('contests')
             .doc(id)
             .set(published.toFirestoreMap());
-      } catch (_) {}
+      } catch (e) {
+        debugPrint('[Contests] publishContest Firestore error: $e');
+      }
     }
 
     _bumpRevision();
@@ -350,11 +358,17 @@ class ContestRepository {
     int? score,
   }) async {
     if (_canUseFirestore) {
+      final authUid = fb.FirebaseAuth.instance.currentUser?.uid;
+      final participantUid = (authUid != null && authUid.isNotEmpty)
+          ? authUid
+          : userId;
+      var missingRemoteContest = false;
       try {
         final result = await _db.runTransaction<ContestJoinResult>((tx) async {
           final contestRef = _db.collection('contests').doc(contestId);
           final contestSnap = await tx.get(contestRef);
           if (!contestSnap.exists || contestSnap.data() == null) {
+            missingRemoteContest = true;
             return const ContestJoinResult(
               outcome: ContestJoinOutcome.fullOrClosed,
             );
@@ -365,7 +379,9 @@ class ContestRepository {
           final target = (data['targetCount'] as num?)?.toInt() ?? 0;
           final isEnabled = data['isEnabled'] == true;
 
-          final partRef = contestRef.collection('participants').doc(userId);
+          final partRef = contestRef
+              .collection('participants')
+              .doc(participantUid);
           final partSnap = await tx.get(partRef);
           if (partSnap.exists) {
             final savedScore = (partSnap.data()?['score'] as num?)?.toInt();
@@ -387,9 +403,9 @@ class ContestRepository {
           }
           tx.update(contestRef, updateData);
           tx.set(partRef, {
-            'userId': userId,
+            'userId': participantUid,
             'userName': userName,
-            if (score != null) 'score': score,
+            'score': ?score,
             'timestamp': FieldValue.serverTimestamp(),
           });
 
@@ -399,15 +415,26 @@ class ContestRepository {
           );
         });
 
-        await _mirrorLocalJoin(
-          contestId: contestId,
-          userId: userId,
-          userName: userName,
-          score: score,
-          outcome: result.outcome,
-        );
-        _bumpRevision();
-        return result;
+        if (missingRemoteContest) {
+          final locals = await _loadLocalContests();
+          if (locals.any((c) => c.id == contestId)) {
+            missingRemoteContest = false;
+            // Fall through to local transactional join path for locally-only contests.
+          } else {
+            return result;
+          }
+        } else {
+          await _mirrorLocalJoin(
+            contestId: contestId,
+            userId: userId,
+            alternateUserId: participantUid != userId ? participantUid : null,
+            userName: userName,
+            score: score,
+            outcome: result.outcome,
+          );
+          _bumpRevision();
+          return result;
+        }
       } catch (e) {
         return ContestJoinResult(
           outcome: ContestJoinOutcome.error,
@@ -468,6 +495,7 @@ class ContestRepository {
   Future<void> _mirrorLocalJoin({
     required String contestId,
     required String userId,
+    String? alternateUserId,
     required String userName,
     required int? score,
     required ContestJoinOutcome outcome,
@@ -486,10 +514,11 @@ class ContestRepository {
     }
     final allParts = await _loadAllLocalParticipants();
     final list = List<ContestParticipant>.from(allParts[contestId] ?? const []);
-    list.removeWhere((p) => p.userId == userId);
+    final storedUid = alternateUserId ?? userId;
+    list.removeWhere((p) => p.userId == userId || p.userId == storedUid);
     list.add(
       ContestParticipant(
-        userId: userId,
+        userId: storedUid,
         userName: userName,
         score: score,
         timestamp: DateTime.now(),

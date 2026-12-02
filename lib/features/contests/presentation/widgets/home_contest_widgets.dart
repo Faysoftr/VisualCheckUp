@@ -307,12 +307,21 @@ class HomeContestResultsSection extends StatelessWidget {
     final theme = Theme.of(context);
     final l10n = context.l10n;
 
+    const medals = ['🥇', '🥈', '🥉'];
     return Column(
+      key: const Key('home_contest_results_section'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         for (final contest in contests) ...[
           Card(
+            key: Key('home_contest_result_card_${contest.id}'),
             margin: const EdgeInsets.only(bottom: 12),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(18),
+              side: BorderSide(
+                color: const Color(0xFFD9822B).withValues(alpha: 0.35),
+              ),
+            ),
             child: Padding(
               padding: const EdgeInsets.all(14),
               child: Column(
@@ -320,10 +329,17 @@ class HomeContestResultsSection extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      const Icon(
-                        Icons.emoji_events_rounded,
-                        color: Colors.amber,
-                        size: 20,
+                      Container(
+                        padding: const EdgeInsets.all(6),
+                        decoration: BoxDecoration(
+                          color: Colors.amber.withValues(alpha: 0.16),
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          resolveContestIcon(contest),
+                          color: const Color(0xFFD9822B),
+                          size: 18,
+                        ),
                       ),
                       const SizedBox(width: 8),
                       Expanded(
@@ -363,16 +379,19 @@ class HomeContestResultsSection extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(vertical: 3),
                         child: Row(
                           children: [
-                            Text(
-                              '${i + 1}.',
-                              style: TextStyle(
-                                fontWeight: FontWeight.w800,
-                                color: i == 0
-                                    ? const Color(0xFFD9822B)
-                                    : theme.colorScheme.primary,
+                            SizedBox(
+                              width: 24,
+                              child: Text(
+                                i < 3 ? medals[i] : '${i + 1}.',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                  color: i == 0
+                                      ? const Color(0xFFD9822B)
+                                      : theme.colorScheme.primary,
+                                ),
                               ),
                             ),
-                            const SizedBox(width: 8),
+                            const SizedBox(width: 6),
                             Expanded(
                               child: Text(
                                 winnersByContest[contest.id]![i]

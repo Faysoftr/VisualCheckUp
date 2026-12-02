@@ -3524,4 +3524,25 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get contestAnonymousUser => 'Участник';
+
+  @override
+  String get contestPublishPopupBtn => 'Опубликовать как Popup';
+
+  @override
+  String get contestPublishedAsPopupToast =>
+      'Итоги конкурса опубликованы как всплывающее объявление!';
+
+  @override
+  String get contestAddHomeCardBtn => 'Добавить карточку на главную';
+
+  @override
+  String get contestRemoveHomeCardBtn => 'Убрать карточку с главной';
+
+  @override
+  String get contestHomeCardAddedToast =>
+      'Итоги конкурса добавлены карточкой на главный экран.';
+
+  @override
+  String get contestHomeCardRemovedToast =>
+      'Карточка итогов конкурса убрана с главного экрана.';
 }

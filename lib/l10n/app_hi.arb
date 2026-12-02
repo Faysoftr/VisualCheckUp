@@ -1072,5 +1072,11 @@
   "contestFillRequired": "कृपया शीर्षक, विवरण और वैध सीमा दर्ज करें।",
   "contestEnterCorrectAnswerErr": "कृपया सही उत्तर दर्ज करें।",
   "contestDeleteConfirm": "क्या इस प्रतियोगिता को हटाएं?",
-  "contestAnonymousUser": "सदस्य"
+  "contestAnonymousUser": "सदस्य",
+  "contestPublishPopupBtn": "पॉपअप के रूप में प्रकाशित करें",
+  "contestPublishedAsPopupToast": "प्रतियोगिता के परिणाम पॉपअप घोषणा के रूप में प्रकाशित किए गए!",
+  "contestAddHomeCardBtn": "होम कार्ड के रूप में जोड़ें",
+  "contestRemoveHomeCardBtn": "होम कार्ड हटाएं",
+  "contestHomeCardAddedToast": "प्रतियोगिता परिणाम होम स्क्रीन पर कार्ड के रूप में जोड़े गए।",
+  "contestHomeCardRemovedToast": "प्रतियोगिता परिणाम होम स्क्रीन से हटाए गए।"
 }

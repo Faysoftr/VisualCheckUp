@@ -1019,7 +1019,7 @@
   "contestResultTitle": "Résultat du Concours",
   "contestCongratsTitle": "FÉLICITATIONS !",
   "contestYourScore": "Votre score : {score} pts",
-  "contestPointsUnit": "{score} pts",
+  "contestPointsUnit": "{score} pts.",
   "contestRankWinnerBanner": "Bravo ! Vous êtes classé #{rank} parmi les gagnants !",
   "contestRankParticipantBanner": "Votre rang : #{rank}. Participation enregistrée.",
   "contestLiveLeaderboard": "Classement en direct (Gagnants) :",
@@ -1038,7 +1038,7 @@
   "contestResultsSuffix": "Résultats : {title}",
   "contestActiveCardLabel": "Concours Actif",
   "contestStopBtn": "ARRÊTER / TERMINER",
-  "contestParticipantsHeader": "Participants",
+  "contestParticipantsHeader": "Participants inscrits",
   "contestNoParticipantsYet": "Aucun participant pour le moment.",
   "contestFieldTitle": "Titre du concours",
   "contestFieldDescription": "Description / Indice",
@@ -1072,5 +1072,11 @@
   "contestFillRequired": "Veuillez remplir le titre, la description et une limite valide.",
   "contestEnterCorrectAnswerErr": "Veuillez saisir la bonne réponse.",
   "contestDeleteConfirm": "Supprimer ce concours ?",
-  "contestAnonymousUser": "Membre"
+  "contestAnonymousUser": "Membre",
+  "contestPublishPopupBtn": "Publier en Popup",
+  "contestPublishedAsPopupToast": "Résultats publiés en annonce contextuelle !",
+  "contestAddHomeCardBtn": "Ajouter en carte d'accueil",
+  "contestRemoveHomeCardBtn": "Retirer la carte d'accueil",
+  "contestHomeCardAddedToast": "Résultats ajoutés en carte sur l'accueil.",
+  "contestHomeCardRemovedToast": "Résultats retirés de l'écran d'accueil."
 }

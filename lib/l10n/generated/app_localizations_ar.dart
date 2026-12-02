@@ -3499,4 +3499,25 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get contestAnonymousUser => 'عضو';
+
+  @override
+  String get contestPublishPopupBtn => 'نشر كإعلان منبثق';
+
+  @override
+  String get contestPublishedAsPopupToast =>
+      'تم نشر نتائج المسابقة كإعلان منبثق!';
+
+  @override
+  String get contestAddHomeCardBtn => 'إضافة كبطاقة بالرئيسية';
+
+  @override
+  String get contestRemoveHomeCardBtn => 'إزالة البطاقة من الرئيسية';
+
+  @override
+  String get contestHomeCardAddedToast =>
+      'تمت إضافة نتائج المسابقة كبطاقة في الصفحة الرئيسية.';
+
+  @override
+  String get contestHomeCardRemovedToast =>
+      'تمت إزالة بطاقة نتائج المسابقة من الرئيسية.';
 }

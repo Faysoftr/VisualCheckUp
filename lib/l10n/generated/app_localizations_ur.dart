@@ -3509,4 +3509,25 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get contestAnonymousUser => 'رکن';
+
+  @override
+  String get contestPublishPopupBtn => 'پاپ اپ کے طور پر شائع کریں';
+
+  @override
+  String get contestPublishedAsPopupToast =>
+      'مقابلے کے نتائج پاپ اپ اعلان کے طور پر شائع کر دیے گئے!';
+
+  @override
+  String get contestAddHomeCardBtn => 'ہوم کارڈ کے طور پر شامل کریں';
+
+  @override
+  String get contestRemoveHomeCardBtn => 'ہوم کارڈ ہٹائیں';
+
+  @override
+  String get contestHomeCardAddedToast =>
+      'مقابلے کے نتائج ہوم اسکرین پر کارڈ کے طور پر شامل کر دیے گئے۔';
+
+  @override
+  String get contestHomeCardRemovedToast =>
+      'مقابلے کے نتائج ہوم اسکرین سے ہٹا دیے گئے۔';
 }

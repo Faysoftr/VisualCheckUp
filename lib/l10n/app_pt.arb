@@ -1019,7 +1019,7 @@
   "contestResultTitle": "Resultado do Concurso",
   "contestCongratsTitle": "PARABÉNS!",
   "contestYourScore": "Sua pontuação: {score} pts",
-  "contestPointsUnit": "{score} pts",
+  "contestPointsUnit": "{score} pts.",
   "contestRankWinnerBanner": "Incrível! Você ficou em #{rank}º entre os vencedores!",
   "contestRankParticipantBanner": "Sua posição: #{rank}º. Participação registrada.",
   "contestLiveLeaderboard": "Ranking ao vivo (Top Vencedores):",
@@ -1072,5 +1072,11 @@
   "contestFillRequired": "Preencha título, descrição e um limite positivo.",
   "contestEnterCorrectAnswerErr": "Digite a resposta correta.",
   "contestDeleteConfirm": "Excluir este concurso?",
-  "contestAnonymousUser": "Membro"
+  "contestAnonymousUser": "Membro",
+  "contestPublishPopupBtn": "Publicar como Popup",
+  "contestPublishedAsPopupToast": "Resultados publicados como aviso popup!",
+  "contestAddHomeCardBtn": "Adicionar card na Home",
+  "contestRemoveHomeCardBtn": "Remover card da Home",
+  "contestHomeCardAddedToast": "Resultados adicionados como card na tela inicial.",
+  "contestHomeCardRemovedToast": "Resultados removidos da tela inicial."
 }

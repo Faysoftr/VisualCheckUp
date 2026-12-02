@@ -1072,5 +1072,11 @@
   "contestFillRequired": "يرجى إدخال العنوان والوصف وحد مشاركين صالح.",
   "contestEnterCorrectAnswerErr": "يرجى إدخال الإجابة الصحيحة.",
   "contestDeleteConfirm": "حذف هذه المسابقة؟",
-  "contestAnonymousUser": "عضو"
+  "contestAnonymousUser": "عضو",
+  "contestPublishPopupBtn": "نشر كإعلان منبثق",
+  "contestPublishedAsPopupToast": "تم نشر نتائج المسابقة كإعلان منبثق!",
+  "contestAddHomeCardBtn": "إضافة كبطاقة بالرئيسية",
+  "contestRemoveHomeCardBtn": "إزالة البطاقة من الرئيسية",
+  "contestHomeCardAddedToast": "تمت إضافة نتائج المسابقة كبطاقة في الصفحة الرئيسية.",
+  "contestHomeCardRemovedToast": "تمت إزالة بطاقة نتائج المسابقة من الرئيسية."
 }

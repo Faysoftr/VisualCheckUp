@@ -1072,5 +1072,11 @@
   "contestFillRequired": "অনুগ্রহ করে শিরোনাম, বিবরণ ও বৈধ সীমা দিন।",
   "contestEnterCorrectAnswerErr": "অনুগ্রহ করে সঠিক উত্তর লিখুন।",
   "contestDeleteConfirm": "এই প্রতিযোগিতা মুছে ফেলবেন?",
-  "contestAnonymousUser": "সদস্য"
+  "contestAnonymousUser": "সদস্য",
+  "contestPublishPopupBtn": "পপআপ হিসেবে প্রকাশ করুন",
+  "contestPublishedAsPopupToast": "প্রতিযোগিতার ফলাফল পপআপ ঘোষণা হিসেবে প্রকাশিত হয়েছে!",
+  "contestAddHomeCardBtn": "হোম কার্ড হিসেবে যোগ করুন",
+  "contestRemoveHomeCardBtn": "হোম কার্ড সরান",
+  "contestHomeCardAddedToast": "প্রতিযোগিতার ফলাফল হোমে কার্ড হিসেবে যোগ করা হয়েছে।",
+  "contestHomeCardRemovedToast": "প্রতিযোগিতার ফলাফল হোম থেকে সরানো হয়েছে।"
 }

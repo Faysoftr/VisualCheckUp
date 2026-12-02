@@ -3549,4 +3549,25 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get contestAnonymousUser => 'Üye';
+
+  @override
+  String get contestPublishPopupBtn => 'Popup Duyuru Yayınla';
+
+  @override
+  String get contestPublishedAsPopupToast =>
+      'Yarışma sonuçları popup duyuru olarak yayınlandı!';
+
+  @override
+  String get contestAddHomeCardBtn => 'Ana Sayfaya Kart Ekle';
+
+  @override
+  String get contestRemoveHomeCardBtn => 'Ana Sayfa Kartını Kaldır';
+
+  @override
+  String get contestHomeCardAddedToast =>
+      'Yarışma sonuçları ana sayfaya kart olarak eklendi.';
+
+  @override
+  String get contestHomeCardRemovedToast =>
+      'Yarışma sonuçları ana sayfadan kaldırıldı.';
 }

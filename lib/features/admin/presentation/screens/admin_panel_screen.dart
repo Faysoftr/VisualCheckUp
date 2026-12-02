@@ -209,7 +209,10 @@ class _AdminPanelScreenState extends State<AdminPanelScreen>
                 _buildUsersTab(context),
                 _buildReportsTab(context),
                 _buildDoctorsTab(context),
-                AdminContestsTab(repository: _contestRepository),
+                AdminContestsTab(
+                  repository: _contestRepository,
+                  adminRepository: widget.repository,
+                ),
               ],
             ),
     );

@@ -1230,12 +1230,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                                     onJoin: () =>
                                         _openContestGameplay(_activeContest!),
                                   ),
-                                if (_homeResultContests.isNotEmpty)
-                                  HomeContestResultsSection(
-                                    contests: _homeResultContests,
-                                    winnersByContest: _homeContestWinners,
-                                    onOpenAllResults: _openContestHistory,
-                                  ),
 
                                 // 1. Signature Deep-Teal Gradient Hero Card
                                 _HeroWellnessCard(
@@ -1260,6 +1254,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                                 // 1b. Glowing Daily Health Quote / Tip of the Day Card
                                 const SfbDailyHealthTipCard(),
                                 const SizedBox(height: 14),
+
+                                // 1b2. Contest Results Cards (Dart / First-Click / Password / Interaction)
+                                if (_homeResultContests.isNotEmpty) ...[
+                                  HomeContestResultsSection(
+                                    contests: _homeResultContests,
+                                    winnersByContest: _homeContestWinners,
+                                    onOpenAllResults: _openContestHistory,
+                                  ),
+                                  const SizedBox(height: 2),
+                                ],
 
                                 // 1c. Customizable Health Quick Widgets Hub (Pedometer, Sobriety, Vitals, Alarms)
                                 HealthQuickWidgetsHub(

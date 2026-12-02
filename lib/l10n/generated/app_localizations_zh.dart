@@ -3424,4 +3424,22 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get contestAnonymousUser => '成员';
+
+  @override
+  String get contestPublishPopupBtn => '发布为弹窗公告';
+
+  @override
+  String get contestPublishedAsPopupToast => '竞赛结果已作为弹窗公告发布！';
+
+  @override
+  String get contestAddHomeCardBtn => '添加为首页卡片';
+
+  @override
+  String get contestRemoveHomeCardBtn => '移除首页卡片';
+
+  @override
+  String get contestHomeCardAddedToast => '竞赛结果已作为卡片添加到首页。';
+
+  @override
+  String get contestHomeCardRemovedToast => '竞赛结果已从首页移除。';
 }

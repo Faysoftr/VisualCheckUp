@@ -6561,6 +6561,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Member'**
   String get contestAnonymousUser;
+
+  /// No description provided for @contestPublishPopupBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Publish as Popup'**
+  String get contestPublishPopupBtn;
+
+  /// No description provided for @contestPublishedAsPopupToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Contest results published as a popup announcement!'**
+  String get contestPublishedAsPopupToast;
+
+  /// No description provided for @contestAddHomeCardBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Add as Home Card'**
+  String get contestAddHomeCardBtn;
+
+  /// No description provided for @contestRemoveHomeCardBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove Home Card'**
+  String get contestRemoveHomeCardBtn;
+
+  /// No description provided for @contestHomeCardAddedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Contest results added as a card on Home.'**
+  String get contestHomeCardAddedToast;
+
+  /// No description provided for @contestHomeCardRemovedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Contest results removed from Home.'**
+  String get contestHomeCardRemovedToast;
 }
 
 class _AppLocalizationsDelegate

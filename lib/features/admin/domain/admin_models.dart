@@ -81,6 +81,7 @@ class GlobalAnnouncement {
     this.effectShape = 'Konfeti',
     this.colorHex,
     this.linkUrl = '',
+    this.showAsPopup = false,
     this.isActive = true,
     required this.createdAt,
   });
@@ -92,6 +93,7 @@ class GlobalAnnouncement {
   final String effectShape;
   final String? colorHex;
   final String linkUrl;
+  final bool showAsPopup;
   final bool isActive;
   final DateTime createdAt;
 
@@ -204,6 +206,7 @@ class GlobalAnnouncement {
     String? colorHex,
     bool clearColorHex = false,
     String? linkUrl,
+    bool? showAsPopup,
     bool? isActive,
   }) {
     return GlobalAnnouncement(
@@ -214,6 +217,7 @@ class GlobalAnnouncement {
       effectShape: effectShape ?? this.effectShape,
       colorHex: clearColorHex ? null : (colorHex ?? this.colorHex),
       linkUrl: linkUrl ?? this.linkUrl,
+      showAsPopup: showAsPopup ?? this.showAsPopup,
       isActive: isActive ?? this.isActive,
       createdAt: createdAt,
     );
@@ -227,6 +231,7 @@ class GlobalAnnouncement {
         'effectShape': effectShape,
         'colorHex': colorHex?.trim() ?? '',
         if (linkUrl.trim().isNotEmpty) 'linkUrl': linkUrl.trim(),
+        'showAsPopup': showAsPopup,
         'isActive': isActive,
         'createdAt': createdAt.toIso8601String(),
       };
@@ -248,6 +253,7 @@ class GlobalAnnouncement {
           ? rawColor
           : null,
       linkUrl: (json['linkUrl'] as String?) ?? '',
+      showAsPopup: json['showAsPopup'] == true,
       isActive: (json['isActive'] as bool?) ?? true,
       createdAt: DateTime.tryParse((json['createdAt'] as String?) ?? '') ??
           DateTime.now(),

@@ -3539,4 +3539,25 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get contestAnonymousUser => 'Member';
+
+  @override
+  String get contestPublishPopupBtn => 'Publish as Popup';
+
+  @override
+  String get contestPublishedAsPopupToast =>
+      'Contest results published as a popup announcement!';
+
+  @override
+  String get contestAddHomeCardBtn => 'Add as Home Card';
+
+  @override
+  String get contestRemoveHomeCardBtn => 'Remove Home Card';
+
+  @override
+  String get contestHomeCardAddedToast =>
+      'Contest results added as a card on Home.';
+
+  @override
+  String get contestHomeCardRemovedToast =>
+      'Contest results removed from Home.';
 }

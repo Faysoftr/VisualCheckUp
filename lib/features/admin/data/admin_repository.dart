@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart' as fb;
 import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:visualcheckup/features/admin/domain/admin_models.dart';
 import 'package:visualcheckup/features/community/data/health_community_repository.dart';
@@ -28,6 +29,8 @@ class AdminRepository {
   final bool useFirebase;
 
   static const String _announcementsKey = 'visualcheckup_admin_announcements_v1';
+  static final ValueNotifier<int> announcementsRevisionNotifier =
+      ValueNotifier<int>(0);
   static const String _promotionsKey = 'visualcheckup_admin_promotions_v1';
   static const String _reportsKey = 'visualcheckup_comm_reports_v1';
 
@@ -109,6 +112,8 @@ class AdminRepository {
             .set(announcement.toJson());
       } catch (_) {}
     }
+    announcementsRevisionNotifier.value =
+        announcementsRevisionNotifier.value + 1;
     return announcement;
   }
 
@@ -122,6 +127,8 @@ class AdminRepository {
         await _db.collection('app_announcements').doc(id).delete();
       } catch (_) {}
     }
+    announcementsRevisionNotifier.value =
+        announcementsRevisionNotifier.value + 1;
   }
 
   // ---------------------------------------------------------------------------

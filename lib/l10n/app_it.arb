@@ -1072,5 +1072,11 @@
   "contestFillRequired": "Compila titolo, descrizione e un limite positivo.",
   "contestEnterCorrectAnswerErr": "Inserisci la risposta corretta.",
   "contestDeleteConfirm": "Eliminare questo concorso?",
-  "contestAnonymousUser": "Membro"
+  "contestAnonymousUser": "Membro",
+  "contestPublishPopupBtn": "Pubblica come Popup",
+  "contestPublishedAsPopupToast": "Risultati pubblicati come annuncio popup!",
+  "contestAddHomeCardBtn": "Aggiungi scheda in Home",
+  "contestRemoveHomeCardBtn": "Rimuovi scheda dalla Home",
+  "contestHomeCardAddedToast": "Risultati aggiunti come scheda nella Home.",
+  "contestHomeCardRemovedToast": "Risultati rimossi dalla schermata Home."
 }
