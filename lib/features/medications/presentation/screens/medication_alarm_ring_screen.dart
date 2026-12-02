@@ -378,12 +378,16 @@ class _MedicationAlarmRingScreenState extends State<MedicationAlarmRingScreen>
                                     size: 18,
                                   ),
                                   const SizedBox(width: 8),
-                                  Text(
-                                    reminder.localizedCategoryLabel(l10n),
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.w700,
-                                      fontSize: 14,
+                                  Flexible(
+                                    child: Text(
+                                      reminder.localizedCategoryLabel(l10n),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 14,
+                                      ),
                                     ),
                                   ),
                                 ],
@@ -412,15 +416,19 @@ class _MedicationAlarmRingScreenState extends State<MedicationAlarmRingScreen>
                                     size: 16,
                                   ),
                                   const SizedBox(width: 6),
-                                  Text(
-                                    reminder.soundEnabled
-                                        ? reminder.alarmSound
-                                            .localizedLabel(l10n)
-                                        : l10n.medSoundSilent,
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.w600,
-                                      fontSize: 13,
+                                  Flexible(
+                                    child: Text(
+                                      reminder.soundEnabled
+                                          ? reminder.alarmSound
+                                              .localizedLabel(l10n)
+                                          : l10n.medSoundSilent,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontWeight: FontWeight.w600,
+                                        fontSize: 13,
+                                      ),
                                     ),
                                   ),
                                 ],
@@ -599,12 +607,16 @@ class _MedicationAlarmRingScreenState extends State<MedicationAlarmRingScreen>
                                       size: 20,
                                     ),
                                     const SizedBox(width: 8),
-                                    Text(
-                                      l10n.medRingNoteTitle,
-                                      style: TextStyle(
-                                        color: Colors.amber.shade200,
-                                        fontSize: 14,
-                                        fontWeight: FontWeight.w800,
+                                    Flexible(
+                                      child: Text(
+                                        l10n.medRingNoteTitle,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          color: Colors.amber.shade200,
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.w800,
+                                        ),
                                       ),
                                     ),
                                   ],
@@ -668,87 +680,113 @@ class _MedicationAlarmRingScreenState extends State<MedicationAlarmRingScreen>
                       const SizedBox(height: 12),
                       Row(
                         children: [
-                          Expanded(
-                            child: SizedBox(
-                              height: 50,
-                              child: OutlinedButton.icon(
-                                key: const Key('alarm_ring_silence_button'),
-                                style: OutlinedButton.styleFrom(
-                                  foregroundColor: _silenced
-                                      ? Colors.white54
-                                      : Colors.cyanAccent.shade100,
-                                  backgroundColor: _silenced
-                                      ? Colors.white.withValues(alpha: 0.08)
-                                      : Colors.cyanAccent.withValues(
-                                          alpha: 0.14,
-                                        ),
-                                  side: BorderSide(
-                                    color: (_silenced
-                                            ? Colors.white38
-                                            : Colors.cyanAccent.shade100)
-                                        .withValues(alpha: 0.7),
-                                    width: 1.4,
-                                  ),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(16),
-                                  ),
-                                  textStyle: const TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w800,
-                                  ),
+                        Expanded(
+                          child: SizedBox(
+                            height: 50,
+                            child: OutlinedButton(
+                              key: const Key('alarm_ring_silence_button'),
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: _silenced
+                                    ? Colors.white54
+                                    : Colors.cyanAccent.shade100,
+                                backgroundColor: _silenced
+                                    ? Colors.white.withValues(alpha: 0.08)
+                                    : Colors.cyanAccent.withValues(
+                                        alpha: 0.14,
+                                      ),
+                                side: BorderSide(
+                                  color: (_silenced
+                                          ? Colors.white38
+                                          : Colors.cyanAccent.shade100)
+                                      .withValues(alpha: 0.7),
+                                  width: 1.4,
                                 ),
-                                onPressed:
-                                    (_busy || _silenced) ? null : _handleSilence,
-                                icon: Icon(
-                                  _silenced
-                                      ? Icons.volume_off_rounded
-                                      : Icons.notifications_off_rounded,
-                                  size: 20,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(16),
                                 ),
-                                label: Text(
-                                  Localizations.localeOf(context).languageCode ==
-                                          'tr'
-                                      ? (_silenced
-                                          ? 'Susturuldu'
-                                          : 'Alarmı Sustur')
-                                      : (_silenced ? 'Silenced' : 'Silence'),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
                                 ),
+                                textStyle: const TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              onPressed:
+                                  (_busy || _silenced) ? null : _handleSilence,
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(
+                                    _silenced
+                                        ? Icons.volume_off_rounded
+                                        : Icons.notifications_off_rounded,
+                                    size: 18,
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Flexible(
+                                    child: Text(
+                                      Localizations.localeOf(
+                                                context,
+                                              ).languageCode ==
+                                              'tr'
+                                          ? (_silenced
+                                              ? 'Susturuldu'
+                                              : 'Alarmı Sustur')
+                                          : (_silenced
+                                              ? 'Silenced'
+                                              : 'Silence'),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                           ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: SizedBox(
-                              height: 50,
-                              child: OutlinedButton.icon(
-                                key: const Key('alarm_ring_snooze_button'),
-                                style: OutlinedButton.styleFrom(
-                                  foregroundColor: Colors.amber.shade200,
-                                  side: BorderSide(
-                                    color: Colors.amber.shade200
-                                        .withValues(alpha: 0.7),
-                                    width: 1.4,
-                                  ),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(16),
-                                  ),
-                                  textStyle: const TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w700,
-                                  ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: SizedBox(
+                            height: 50,
+                            child: OutlinedButton(
+                              key: const Key('alarm_ring_snooze_button'),
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: Colors.amber.shade200,
+                                side: BorderSide(
+                                  color: Colors.amber.shade200
+                                      .withValues(alpha: 0.7),
+                                  width: 1.4,
                                 ),
-                                onPressed: _busy ? null : _handleSnooze,
-                                icon: const Icon(Icons.snooze_rounded, size: 20),
-                                label: Text(
-                                  l10n.medActionSnooze,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(16),
                                 ),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                ),
+                                textStyle: const TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              onPressed: _busy ? null : _handleSnooze,
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  const Icon(Icons.snooze_rounded, size: 18),
+                                  const SizedBox(width: 6),
+                                  Flexible(
+                                    child: Text(
+                                      l10n.medActionSnooze,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                           ),
+                        ),
                         ],
                       ),
                       const SizedBox(height: 6),

@@ -900,5 +900,80 @@ void main() {
         expect(spyScheduler.cancelledIds, contains('rem_edit_del_1'));
       },
     );
+
+    testWidgets(
+      'renders Today tab, All Alarms tab, Edit sheet, and Ring screen with zero overflow on narrow 360dp Turkish viewport',
+      (tester) async {
+        tester.view.physicalSize = const Size(360, 780);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        final repo = MedicationReminderRepository(profileId: 'narrow_360');
+        final spyScheduler = _SpyAlarmScheduler();
+        final spyAudio = _SpyAudioPlayer();
+
+        final reminder = MedicationReminder(
+          id: 'rem_narrow_1',
+          title: 'Diyabet İlacı Uzun İsim Testi',
+          dosage: '1 tablet 1000 mg',
+          category: MedicationCategory.diabetesInsulin,
+          hour: 8,
+          minute: 30,
+          weekdays: MedicationReminder.allWeekdays,
+          mealTiming: MealTiming.afterMeal,
+          description: 'Kahvaltıdan sonra bol su ile alın.',
+          soundEnabled: true,
+          createdAt: DateTime(2026, 4, 1),
+        );
+        await repo.saveReminder(reminder);
+
+        await tester.pumpWidget(
+          _wrapWithApp(
+            MedicationRemindersScreen(
+              repository: repo,
+              scheduler: spyScheduler,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final tab1Err = tester.takeException();
+        expect(tab1Err, isNull);
+
+        // Switch to All Alarms tab
+        await tester.tap(find.byIcon(Icons.alarm_rounded));
+        await tester.pumpAndSettle();
+        final tab2Err = tester.takeException();
+        expect(tab2Err, isNull);
+
+        // Open Edit Alarm sheet via card title
+        final editCard = find.text('Diyabet İlacı Uzun İsim Testi');
+        await tester.ensureVisible(editCard);
+        await tester.pumpAndSettle();
+        await tester.tap(editCard);
+        await tester.pumpAndSettle();
+        final sheetErr = tester.takeException();
+        expect(sheetErr, isNull);
+
+        // Render full-screen MedicationAlarmRingScreen at 360x780
+        await tester.pumpWidget(
+          _wrapWithApp(
+            MedicationAlarmRingScreen(
+              reminder: reminder,
+              repository: repo,
+              scheduler: spyScheduler,
+              audioPlayer: spyAudio,
+            ),
+          ),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 200));
+        final ringErr = tester.takeException();
+        if (ringErr != null) {
+          debugPrint('RING_OVERFLOW_DETAIL:\n$ringErr');
+        }
+        expect(ringErr, isNull);
+      },
+    );
   });
 }

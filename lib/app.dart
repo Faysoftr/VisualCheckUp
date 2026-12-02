@@ -41,6 +41,7 @@ class VisualCheckUpApp extends StatefulWidget {
     this.initialUser,
     this.showSplash,
     this.autoShowFeatureWizard,
+    this.internetChecker,
   });
 
   final AuthService? authService;
@@ -56,6 +57,7 @@ class VisualCheckUpApp extends StatefulWidget {
   final AuthUser? initialUser;
   final bool? showSplash;
   final bool? autoShowFeatureWizard;
+  final Future<bool> Function()? internetChecker;
 
   @override
   State<VisualCheckUpApp> createState() => _VisualCheckUpAppState();
@@ -100,13 +102,18 @@ class _VisualCheckUpAppState extends State<VisualCheckUpApp>
   bool _splashCompleted = false;
   bool _showingAlarmScreen = false;
   bool? _internetAvailable;
+  bool _showOfflineToast = false;
+  int _consecutiveOfflineChecks = 0;
   Timer? _internetCheckTimer;
+  Timer? _offlineToastTimer;
+  final InternetCheckCancelToken _internetCancelToken =
+      InternetCheckCancelToken();
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    unawaited(_checkInternetStatus());
+    unawaited(_checkInternetStatus(isInitial: true));
     _internetCheckTimer = Timer.periodic(
       const Duration(seconds: 45),
       (_) => unawaited(_checkInternetStatus()),
@@ -216,10 +223,48 @@ class _VisualCheckUpAppState extends State<VisualCheckUpApp>
     }
   }
 
-  Future<void> _checkInternetStatus() async {
-    final available = await InternetConnectionService.hasInternet();
-    if (!mounted || _internetAvailable == available) return;
-    setState(() => _internetAvailable = available);
+  Future<void> _checkInternetStatus({bool isInitial = false}) async {
+    final available = await (widget.internetChecker ??
+        () => InternetConnectionService.hasInternet(
+          cancelToken: _internetCancelToken,
+        ))();
+    if (!mounted) return;
+    if (available) {
+      _consecutiveOfflineChecks = 0;
+      _offlineToastTimer?.cancel();
+      if (_internetAvailable != true || _showOfflineToast) {
+        setState(() {
+          _internetAvailable = true;
+          _showOfflineToast = false;
+        });
+      }
+      return;
+    }
+
+    _consecutiveOfflineChecks++;
+    if (!isInitial && _consecutiveOfflineChecks < 2) {
+      return;
+    }
+    if (_internetAvailable == false) {
+      return;
+    }
+
+    _offlineToastTimer?.cancel();
+    setState(() {
+      _internetAvailable = false;
+      _showOfflineToast = true;
+    });
+    _offlineToastTimer = Timer(const Duration(milliseconds: 4500), () {
+      if (mounted) {
+        setState(() => _showOfflineToast = false);
+      }
+    });
+  }
+
+  void _dismissOfflineToast() {
+    _offlineToastTimer?.cancel();
+    if (!mounted || !_showOfflineToast) return;
+    setState(() => _showOfflineToast = false);
   }
 
   Future<void> _handleAlarmNotificationTap(String reminderId) async {
@@ -248,6 +293,8 @@ class _VisualCheckUpAppState extends State<VisualCheckUpApp>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _internetCheckTimer?.cancel();
+    _offlineToastTimer?.cancel();
+    _internetCancelToken.cancel();
     _profileController.removeListener(_handleActiveProfileChanged);
     _alarmWatcher.dispose();
     _profileController.dispose();
@@ -407,11 +454,30 @@ class _VisualCheckUpAppState extends State<VisualCheckUpApp>
               theme: AppTheme.light(),
               darkTheme: AppTheme.dark(),
               themeMode: themeMode,
-              builder: (context, child) => Column(
+              builder: (context, child) => Stack(
                 children: [
-                  if (_internetAvailable == false)
-                    const _OfflineConnectionBanner(),
-                  Expanded(child: child ?? const SizedBox.shrink()),
+                  child ?? const SizedBox.shrink(),
+                  Positioned(
+                    left: 16,
+                    right: 16,
+                    bottom: 0,
+                    child: SafeArea(
+                      top: false,
+                      child: Padding(
+                        padding: EdgeInsets.only(
+                          bottom:
+                              _currentUser != null && _splashCompleted ? 84 : 16,
+                        ),
+                        child: _OfflineConnectionToast(
+                          visible:
+                              _showOfflineToast &&
+                              _splashCompleted &&
+                              !_bootstrapping,
+                          onDismiss: _dismissOfflineToast,
+                        ),
+                      ),
+                    ),
+                  ),
                 ],
               ),
               home: AnimatedSwitcher(
@@ -437,32 +503,107 @@ class _VisualCheckUpAppState extends State<VisualCheckUpApp>
   }
 }
 
-class _OfflineConnectionBanner extends StatelessWidget {
-  const _OfflineConnectionBanner();
+class _OfflineConnectionToast extends StatelessWidget {
+  const _OfflineConnectionToast({
+    required this.visible,
+    required this.onDismiss,
+  });
+
+  final bool visible;
+  final VoidCallback onDismiss;
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return SafeArea(
-      bottom: false,
-      child: Container(
-        width: double.infinity,
-        color: colors.errorContainer,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-        child: Row(
-          children: [
-            Icon(Icons.wifi_off_rounded, color: colors.onErrorContainer),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                context.l10n.offlineInternetWarning,
-                style: TextStyle(
-                  color: colors.onErrorContainer,
-                  fontWeight: FontWeight.w600,
-                ),
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final bgColor = isDark
+        ? const Color(0xFF13252D)
+        : const Color(0xFFF0F9F9);
+    final borderColor = isDark
+        ? const Color(0xFF2DD4BF).withValues(alpha: 0.38)
+        : const Color(0xFF0F766E).withValues(alpha: 0.28);
+    final accentColor = isDark
+        ? const Color(0xFF2DD4BF)
+        : const Color(0xFF0F766E);
+    final textColor = isDark
+        ? const Color(0xFFE6F4F3)
+        : const Color(0xFF0F2A2E);
+
+    return IgnorePointer(
+      key: const Key('offline_connection_toast'),
+      ignoring: !visible,
+      child: AnimatedSlide(
+        offset: visible ? Offset.zero : const Offset(0, 0.35),
+        duration: const Duration(milliseconds: 280),
+        curve: Curves.easeOutCubic,
+        child: AnimatedOpacity(
+          opacity: visible ? 1.0 : 0.0,
+          duration: const Duration(milliseconds: 240),
+          child: Material(
+            type: MaterialType.transparency,
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+              decoration: BoxDecoration(
+                color: bgColor,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: borderColor, width: 1.1),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: isDark ? 0.38 : 0.12),
+                    blurRadius: 16,
+                    offset: const Offset(0, 6),
+                  ),
+                ],
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 32,
+                    height: 32,
+                    decoration: BoxDecoration(
+                      color: accentColor.withValues(alpha: 0.14),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      Icons.wifi_off_rounded,
+                      size: 18,
+                      color: accentColor,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      context.l10n.offlineInternetWarning,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: textColor,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        height: 1.3,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  IconButton(
+                    key: const Key('offline_toast_dismiss_button'),
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints.tightFor(
+                      width: 32,
+                      height: 32,
+                    ),
+                    iconSize: 18,
+                    onPressed: onDismiss,
+                    icon: Icon(
+                      Icons.close_rounded,
+                      color: textColor.withValues(alpha: 0.7),
+                    ),
+                  ),
+                ],
               ),
             ),
-          ],
+          ),
         ),
       ),
     );

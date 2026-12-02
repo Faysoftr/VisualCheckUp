@@ -1084,7 +1084,10 @@ class _TodayDoseCard extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 4,
+                          crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
                             Container(
                               padding: const EdgeInsets.symmetric(
@@ -1104,7 +1107,6 @@ class _TodayDoseCard extends StatelessWidget {
                                 ),
                               ),
                             ),
-                            const SizedBox(width: 8),
                             Container(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 9,
@@ -1151,6 +1153,56 @@ class _TodayDoseCard extends StatelessWidget {
                         ),
                       ],
                     ),
+                  ),
+                  const SizedBox(width: 4),
+                  Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        key: Key('med_today_mute_${reminder.id}'),
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints.tightFor(
+                          width: 36,
+                          height: 36,
+                        ),
+                        iconSize: 20,
+                        visualDensity: VisualDensity.compact,
+                        tooltip: reminder.soundEnabled
+                            ? (Localizations.localeOf(context).languageCode ==
+                                    'tr'
+                                ? 'Alarmı Sustur'
+                                : 'Mute Alarm')
+                            : (Localizations.localeOf(context).languageCode ==
+                                    'tr'
+                                ? 'Alarm Sesini Aç'
+                                : 'Unmute Alarm'),
+                        onPressed: onToggleSound,
+                        icon: Icon(
+                          reminder.soundEnabled
+                              ? Icons.volume_up_rounded
+                              : Icons.volume_off_rounded,
+                          color: reminder.soundEnabled
+                              ? colorScheme.primary
+                              : colorScheme.outline,
+                        ),
+                      ),
+                      IconButton(
+                        key: Key('med_today_delete_${reminder.id}'),
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints.tightFor(
+                          width: 36,
+                          height: 36,
+                        ),
+                        iconSize: 20,
+                        visualDensity: VisualDensity.compact,
+                        tooltip: l10n.medDeleteConfirmTitle,
+                        onPressed: onDelete,
+                        icon: Icon(
+                          Icons.delete_outline_rounded,
+                          color: colorScheme.error,
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -1202,6 +1254,7 @@ class _TodayDoseCard extends StatelessWidget {
                             ? colorScheme.onSurface
                             : Colors.white,
                         minimumSize: const Size(0, 44),
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(14),
                         ),
@@ -1215,55 +1268,32 @@ class _TodayDoseCard extends StatelessWidget {
                       ),
                       label: Text(
                         isTaken ? l10n.medActionUndo : l10n.medActionTaken,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
                     ),
                   ),
                   const SizedBox(width: 8),
-                  OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size(0, 44),
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
+                  Flexible(
+                    child: OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(0, 44),
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
                       ),
-                    ),
-                    onPressed: onPreviewAlarm,
-                    icon: const Icon(
-                      Icons.notifications_active_outlined,
-                      size: 18,
-                    ),
-                    label: Text(l10n.medActionPreviewAlarm),
-                  ),
-                  const SizedBox(width: 4),
-                  IconButton(
-                    key: Key('med_today_mute_${reminder.id}'),
-                    visualDensity: VisualDensity.compact,
-                    tooltip: reminder.soundEnabled
-                        ? (Localizations.localeOf(context).languageCode == 'tr'
-                            ? 'Alarmı Sustur'
-                            : 'Mute Alarm')
-                        : (Localizations.localeOf(context).languageCode == 'tr'
-                            ? 'Alarm Sesini Aç'
-                            : 'Unmute Alarm'),
-                    onPressed: onToggleSound,
-                    icon: Icon(
-                      reminder.soundEnabled
-                          ? Icons.volume_up_rounded
-                          : Icons.volume_off_rounded,
-                      color: reminder.soundEnabled
-                          ? colorScheme.primary
-                          : colorScheme.outline,
-                    ),
-                  ),
-                  IconButton(
-                    key: Key('med_today_delete_${reminder.id}'),
-                    visualDensity: VisualDensity.compact,
-                    tooltip: l10n.medDeleteConfirmTitle,
-                    onPressed: onDelete,
-                    icon: Icon(
-                      Icons.delete_outline_rounded,
-                      color: colorScheme.error,
+                      onPressed: onPreviewAlarm,
+                      icon: const Icon(
+                        Icons.notifications_active_outlined,
+                        size: 18,
+                      ),
+                      label: Text(
+                        l10n.medActionPreviewAlarm,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
                   ),
                 ],
@@ -1448,17 +1478,34 @@ class _AllAlarmCard extends StatelessWidget {
               const SizedBox(height: 10),
               Row(
                 children: [
-                  TextButton.icon(
-                    onPressed: onPreviewAlarm,
-                    icon: const Icon(
-                      Icons.notifications_active_outlined,
-                      size: 18,
+                  Expanded(
+                    child: Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: TextButton.icon(
+                        style: TextButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                        ),
+                        onPressed: onPreviewAlarm,
+                        icon: const Icon(
+                          Icons.notifications_active_outlined,
+                          size: 18,
+                        ),
+                        label: Text(
+                          l10n.medActionPreviewAlarm,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
                     ),
-                    label: Text(l10n.medActionPreviewAlarm),
                   ),
-                  const Spacer(),
                   IconButton(
                     key: Key('med_all_mute_${reminder.id}'),
+                    visualDensity: VisualDensity.compact,
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints.tightFor(
+                      width: 38,
+                      height: 38,
+                    ),
                     tooltip: reminder.soundEnabled
                         ? (Localizations.localeOf(context).languageCode == 'tr'
                             ? 'Alarmı Sustur'
@@ -1477,12 +1524,24 @@ class _AllAlarmCard extends StatelessWidget {
                     ),
                   ),
                   IconButton(
+                    visualDensity: VisualDensity.compact,
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints.tightFor(
+                      width: 38,
+                      height: 38,
+                    ),
                     tooltip: l10n.medEditAlarm,
                     onPressed: onEdit,
                     icon: const Icon(Icons.edit_outlined),
                   ),
                   IconButton(
                     key: Key('med_all_delete_${reminder.id}'),
+                    visualDensity: VisualDensity.compact,
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints.tightFor(
+                      width: 38,
+                      height: 38,
+                    ),
                     tooltip: l10n.medDeleteConfirmTitle,
                     onPressed: onDelete,
                     icon: Icon(
@@ -1900,6 +1959,8 @@ class _AddEditMedicationSheetState extends State<_AddEditMedicationSheet> {
                                 widget.existing == null
                                     ? l10n.medAddAlarm
                                     : l10n.medEditAlarm,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                                 style: theme.textTheme.titleLarge?.copyWith(
                                   fontWeight: FontWeight.w800,
                                 ),
@@ -1911,6 +1972,9 @@ class _AddEditMedicationSheetState extends State<_AddEditMedicationSheet> {
                                 key: const Key('med_sheet_delete_alarm_btn'),
                                 style: TextButton.styleFrom(
                                   foregroundColor: colorScheme.error,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                  ),
                                 ),
                                 onPressed: () {
                                   _stopSoundPreview(updateState: false);
