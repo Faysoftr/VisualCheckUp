@@ -1078,5 +1078,11 @@
   "contestAddHomeCardBtn": "Als startkaart toevoegen",
   "contestRemoveHomeCardBtn": "Startkaart verwijderen",
   "contestHomeCardAddedToast": "Wedstrijdresultaten als kaart aan startpagina toegevoegd.",
-  "contestHomeCardRemovedToast": "Wedstrijdresultaten van startpagina verwijderd."
+  "contestHomeCardRemovedToast": "Wedstrijdresultaten van startpagina verwijderd.",
+  "voiceReadAloudBtn": "Voorlezen",
+  "voiceStopReadingBtn": "Stoppen",
+  "voiceReadProTitle": "Pro Voorleesfunctie",
+  "voiceReadProBody": "Het voorlezen van scanresultaten, bijsluitersamenvattingen en labrapporten is exclusief voor VisualCheckUp Pro-leden. Upgrade naar Pro om alles met één tik te beluisteren.",
+  "voiceReadProUpgradeBtn": "Upgraden naar Pro",
+  "voiceReadUnavailableMsg": "Voorlezen kon niet worden gestart op dit apparaat."
 }

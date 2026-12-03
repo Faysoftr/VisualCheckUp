@@ -21,16 +21,25 @@ class PedometerService extends ChangeNotifier {
 
   static const EventChannel _sensorChannel =
       EventChannel('com.faysoft.visualcheckup/step_events');
+  static const MethodChannel _pedometerChannel =
+      MethodChannel('com.faysoft.visualcheckup/pedometer');
   static const MethodChannel _homeWidgetChannel =
       MethodChannel('com.faysoft.visualcheckup/home_widget');
 
   PedometerState _state = const PedometerState();
   bool _loaded = false;
   StreamSubscription<dynamic>? _sensorSub;
-  int? _lastHardwareBootCount;
+  String _sensorSource = 'idle';
+  bool _permissionGranted = true;
+  bool _permissionPermanentlyDenied = false;
+  int _unreconciledDetectorSteps = 0;
+  DateTime? _lastWidgetRefreshAt;
 
   PedometerState get state => _state;
   bool get isLoaded => _loaded;
+  String get sensorSource => _sensorSource;
+  bool get permissionGranted => _permissionGranted;
+  bool get permissionPermanentlyDenied => _permissionPermanentlyDenied;
 
   String get _storageKey =>
       profileId == 'self' ? _baseKey : '${_baseKey}_$profileId';
@@ -60,7 +69,10 @@ class PedometerService extends ChangeNotifier {
     return _state;
   }
 
-  Future<void> _persist({DateTime? now}) async {
+  Future<void> _persist({
+    DateTime? now,
+    bool forceWidgetRefresh = false,
+  }) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_storageKey, jsonEncode(_state.toJson()));
 
@@ -75,7 +87,12 @@ class PedometerService extends ChangeNotifier {
     );
 
     notifyListeners();
-    unawaited(_refreshNativeWidgetSafe());
+    if (forceWidgetRefresh ||
+        _lastWidgetRefreshAt == null ||
+        ref.difference(_lastWidgetRefreshAt!) >= const Duration(seconds: 3)) {
+      _lastWidgetRefreshAt = ref;
+      unawaited(_refreshNativeWidgetSafe());
+    }
   }
 
   static Future<void> _refreshNativeWidgetSafe() async {
@@ -84,33 +101,74 @@ class PedometerService extends ChangeNotifier {
     } catch (_) {}
   }
 
-  Future<void> requestSensorPermissionIfNeeded() async {
-    if (kIsWeb) return;
+  Future<bool> requestSensorPermissionIfNeeded() async {
+    if (kIsWeb) return true;
     try {
-      final status = await Permission.activityRecognition.status;
+      var status = await Permission.activityRecognition.status;
       if (status.isDenied) {
-        await Permission.activityRecognition.request();
+        status = await Permission.activityRecognition.request();
       }
+      _permissionGranted = status.isGranted || status.isLimited;
+      _permissionPermanentlyDenied = status.isPermanentlyDenied;
+      notifyListeners();
+      return _permissionGranted;
     } catch (_) {
       // Safe no-op in headless test environments.
+      _permissionGranted = true;
+      _permissionPermanentlyDenied = false;
+      return true;
     }
   }
 
-  void _syncSensorSubscription() {
+  Future<void> openSensorPermissionSettings() async {
+    if (kIsWeb) return;
+    try {
+      await openAppSettings();
+    } catch (_) {}
+  }
+
+  Future<void> refreshSensorConnection() async {
+    if (!_loaded) await ensureLoaded();
+    if (!_state.isContinuousMode && _state.activeSession == null) return;
+
+    var permFlippedToGranted = false;
+    if (!kIsWeb) {
+      try {
+        final status = await Permission.activityRecognition.status;
+        final granted = status.isGranted || status.isLimited;
+        final permanentlyDenied = status.isPermanentlyDenied;
+        permFlippedToGranted = !_permissionGranted && granted;
+        if (_permissionGranted != granted ||
+            _permissionPermanentlyDenied != permanentlyDenied) {
+          _permissionGranted = granted;
+          _permissionPermanentlyDenied = permanentlyDenied;
+          notifyListeners();
+        }
+      } catch (_) {}
+    }
+
+    if (permFlippedToGranted) {
+      _syncSensorSubscription(forceRestart: true);
+      return;
+    }
+
+    _syncSensorSubscription();
+    try {
+      await _pedometerChannel.invokeMethod<void>('flush');
+    } catch (_) {}
+  }
+
+  void _syncSensorSubscription({bool forceRestart = false}) {
     final shouldListen =
         _state.isContinuousMode || _state.activeSession != null;
+    if (forceRestart && _sensorSub != null) {
+      _sensorSub?.cancel();
+      _sensorSub = null;
+    }
     if (shouldListen && _sensorSub == null) {
       try {
         _sensorSub = _sensorChannel.receiveBroadcastStream().listen(
-          (dynamic event) {
-            if (event is int) {
-              _onHardwareBootStepCount(event);
-            } else if (event is num) {
-              _onHardwareBootStepCount(event.toInt());
-            } else if (event is Map && event['delta'] is num) {
-              recordSteps((event['delta'] as num).toInt());
-            }
-          },
+          (dynamic event) => unawaited(_handleSensorEvent(event)),
           onError: (_) {},
         );
       } catch (_) {
@@ -119,29 +177,201 @@ class PedometerService extends ChangeNotifier {
     } else if (!shouldListen && _sensorSub != null) {
       _sensorSub?.cancel();
       _sensorSub = null;
-      _lastHardwareBootCount = null;
+      _unreconciledDetectorSteps = 0;
+      if (_sensorSource != 'idle') {
+        _sensorSource = 'idle';
+        notifyListeners();
+      }
     }
   }
 
-  void _onHardwareBootStepCount(int bootSteps) {
-    if (_lastHardwareBootCount == null) {
-      _lastHardwareBootCount = bootSteps;
+  @visibleForTesting
+  Future<void> handleSensorEventForTest(dynamic event, {DateTime? now}) {
+    return _handleSensorEvent(event, now: now);
+  }
+
+  Future<void> _handleSensorEvent(dynamic event, {DateTime? now}) async {
+    if (!_loaded) await ensureLoaded();
+    final ref = now ?? DateTime.now();
+
+    if (event is int) {
+      await _onHardwareBootStepCount(event, now: ref);
       return;
     }
-    final delta = bootSteps - _lastHardwareBootCount!;
-    _lastHardwareBootCount = bootSteps;
-    if (delta > 0 && delta < 50000) {
-      recordSteps(delta);
+    if (event is num) {
+      await _onHardwareBootStepCount(event.toInt(), now: ref);
+      return;
     }
+    if (event is! Map) return;
+
+    final type = event['type'] as String?;
+    if (type == 'status') {
+      final source = event['sensor'] as String?;
+      final permGranted = event['permissionGranted'] as bool?;
+      var changed = false;
+      if (source != null && source != _sensorSource) {
+        _sensorSource = source;
+        changed = true;
+      }
+      if (permGranted != null && permGranted != _permissionGranted) {
+        _permissionGranted = permGranted;
+        changed = true;
+      }
+      if (changed) notifyListeners();
+      return;
+    }
+
+    if (type == 'counter' && event['bootSteps'] is num) {
+      final source = event['sensor'] as String?;
+      if (source != null && _sensorSource == 'idle') {
+        _sensorSource = source;
+      }
+      await _onHardwareBootStepCount(
+        (event['bootSteps'] as num).toInt(),
+        now: ref,
+      );
+      return;
+    }
+
+    if (type == 'detector' || (type == null && event['delta'] is num)) {
+      final delta = (event['delta'] as num?)?.toInt() ?? 0;
+      if (delta > 0 && delta < 5000) {
+        _unreconciledDetectorSteps =
+            (_unreconciledDetectorSteps + delta).clamp(0, 20000);
+        await recordSteps(delta, now: ref);
+      }
+      return;
+    }
+
+    if (type == 'accelerometer') {
+      final delta = (event['delta'] as num?)?.toInt() ?? 0;
+      if (delta > 0 && delta < 1000) {
+        await recordSteps(delta, now: ref);
+      }
+    }
+  }
+
+  Future<void> _onHardwareBootStepCount(
+    int bootSteps, {
+    required DateTime now,
+  }) async {
+    if (!_state.isContinuousMode && _state.activeSession == null) return;
+
+    final todayKey = PedometerState.dateKey(now);
+    final prevBoot = _state.lastHardwareBootSteps;
+    final prevDate = _state.lastHardwareBootDateKey;
+
+    if (prevBoot == null) {
+      _unreconciledDetectorSteps = 0;
+      _state = _state.copyWith(
+        lastHardwareBootSteps: bootSteps,
+        lastHardwareBootDateKey: todayKey,
+      );
+      await _persist(now: now);
+      return;
+    }
+
+    // Day changed while app was closed (no active instant session): reset baseline
+    // so yesterday's remaining counter delta is not dumped into today's count.
+    if (prevDate != null && prevDate != todayKey && _state.activeSession == null) {
+      _unreconciledDetectorSteps = 0;
+      _state = _state.copyWith(
+        lastHardwareBootSteps: bootSteps,
+        lastHardwareBootDateKey: todayKey,
+      );
+      await _persist(now: now);
+      return;
+    }
+
+    // Device rebooted (hardware boot counter reset below last persisted baseline).
+    if (bootSteps < prevBoot) {
+      if ((_state.isContinuousMode || _state.activeSession != null) &&
+          prevDate == todayKey &&
+          bootSteps > 0 &&
+          bootSteps < 50000) {
+        final unaccounted = bootSteps - _unreconciledDetectorSteps;
+        _unreconciledDetectorSteps = bootSteps < _unreconciledDetectorSteps
+            ? (_unreconciledDetectorSteps - bootSteps).clamp(0, 15)
+            : 0;
+        _state = _state.copyWith(
+          lastHardwareBootSteps: bootSteps,
+          lastHardwareBootDateKey: todayKey,
+        );
+        if (unaccounted > 0) {
+          await recordSteps(unaccounted, now: now);
+        } else {
+          await _persist(now: now);
+        }
+      } else {
+        _unreconciledDetectorSteps = 0;
+        _state = _state.copyWith(
+          lastHardwareBootSteps: bootSteps,
+          lastHardwareBootDateKey: todayKey,
+        );
+        await _persist(now: now);
+      }
+      return;
+    }
+
+    final hardwareDelta = bootSteps - prevBoot;
+    if (hardwareDelta == 0) {
+      if (prevDate != todayKey) {
+        _state = _state.copyWith(lastHardwareBootDateKey: todayKey);
+        await _persist(now: now);
+      }
+      return;
+    }
+
+    if (hardwareDelta < 100000) {
+      _state = _state.copyWith(
+        lastHardwareBootSteps: bootSteps,
+        lastHardwareBootDateKey: todayKey,
+      );
+      if (hardwareDelta >= _unreconciledDetectorSteps) {
+        final unaccounted = hardwareDelta - _unreconciledDetectorSteps;
+        _unreconciledDetectorSteps = 0;
+        if (unaccounted > 0) {
+          await recordSteps(unaccounted, now: now);
+        } else {
+          await _persist(now: now);
+        }
+      } else {
+        // STEP_COUNTER batched slightly behind STEP_DETECTOR; keep small remainder.
+        _unreconciledDetectorSteps =
+            (_unreconciledDetectorSteps - hardwareDelta).clamp(0, 15);
+        await _persist(now: now);
+      }
+      return;
+    }
+
+    // Implausible counter jump: reset baseline defensively.
+    _unreconciledDetectorSteps = 0;
+    _state = _state.copyWith(
+      lastHardwareBootSteps: bootSteps,
+      lastHardwareBootDateKey: todayKey,
+    );
+    await _persist(now: now);
   }
 
   Future<void> setContinuousMode(bool enabled, {DateTime? now}) async {
-    await ensureLoaded();
-    _state = _state.copyWith(isContinuousMode: enabled);
-    _syncSensorSubscription();
-    await _persist(now: now);
+    if (!_loaded) await ensureLoaded();
+    final ref = now ?? DateTime.now();
+    final wasTracking = _state.isContinuousMode || _state.activeSession != null;
+    final willTrack = enabled || _state.activeSession != null;
+    final shouldClearBaseline = (!wasTracking && willTrack) || !willTrack;
+    if (shouldClearBaseline) {
+      _unreconciledDetectorSteps = 0;
+    }
+    _state = _state.copyWith(
+      isContinuousMode: enabled,
+      clearHardwareBaseline: shouldClearBaseline,
+    );
+    await _persist(now: ref, forceWidgetRefresh: true);
     if (enabled) {
-      unawaited(requestSensorPermissionIfNeeded());
+      await requestSensorPermissionIfNeeded();
+      _syncSensorSubscription(forceRestart: true);
+    } else {
+      _syncSensorSubscription();
     }
   }
 
@@ -174,9 +404,14 @@ class PedometerService extends ChangeNotifier {
     WalkActivityMode? mode,
     DateTime? now,
   }) async {
-    await ensureLoaded();
+    if (!_loaded) await ensureLoaded();
     final ref = now ?? DateTime.now();
     final chosenMode = mode ?? _state.selectedMode;
+    final wasTracking = _state.isContinuousMode || _state.activeSession != null;
+    final shouldClearBaseline = !wasTracking;
+    if (shouldClearBaseline) {
+      _unreconciledDetectorSteps = 0;
+    }
     _state = _state.copyWith(
       selectedMode: chosenMode,
       activeSession: ActiveInstantWalkSession(
@@ -184,10 +419,11 @@ class PedometerService extends ChangeNotifier {
         startedAt: ref,
         steps: 0,
       ),
+      clearHardwareBaseline: shouldClearBaseline,
     );
-    _syncSensorSubscription();
-    await _persist(now: ref);
-    unawaited(requestSensorPermissionIfNeeded());
+    await _persist(now: ref, forceWidgetRefresh: true);
+    await requestSensorPermissionIfNeeded();
+    _syncSensorSubscription(forceRestart: true);
   }
 
   /// Records newly detected steps.
@@ -196,7 +432,7 @@ class PedometerService extends ChangeNotifier {
   ///   to today's continuous total (`dailyStepsByDate[today]`) seamlessly!
   Future<void> recordSteps(int deltaSteps, {DateTime? now}) async {
     if (deltaSteps <= 0) return;
-    await ensureLoaded();
+    if (!_loaded) await ensureLoaded();
     final ref = now ?? DateTime.now();
 
     ActiveInstantWalkSession? updatedActive = _state.activeSession;
@@ -222,7 +458,7 @@ class PedometerService extends ChangeNotifier {
   /// Stops the active instant walk session, computes total steps/distance/calories,
   /// and appends a row to the session history table (`sessions`).
   Future<WalkSessionRecord?> stopInstantSession({DateTime? now}) async {
-    await ensureLoaded();
+    if (!_loaded) await ensureLoaded();
     final active = _state.activeSession;
     if (active == null) return null;
 
@@ -246,13 +482,19 @@ class PedometerService extends ChangeNotifier {
       updatedDaily[key] = (updatedDaily[key] ?? 0) + active.steps;
     }
 
+    final clearBaseline = !_state.isContinuousMode;
+    if (clearBaseline) {
+      _unreconciledDetectorSteps = 0;
+    }
+
     _state = _state.copyWith(
       dailyStepsByDate: updatedDaily,
       sessions: updatedSessions,
       clearActiveSession: true,
+      clearHardwareBaseline: clearBaseline,
     );
     _syncSensorSubscription();
-    await _persist(now: ref);
+    await _persist(now: ref, forceWidgetRefresh: true);
     return record;
   }
 

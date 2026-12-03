@@ -1078,5 +1078,11 @@
   "contestAddHomeCardBtn": "Als Startseiten-Karte hinzufügen",
   "contestRemoveHomeCardBtn": "Startseiten-Karte entfernen",
   "contestHomeCardAddedToast": "Wettbewerbsergebnisse als Karte zur Startseite hinzugefügt.",
-  "contestHomeCardRemovedToast": "Wettbewerbsergebnisse von der Startseite entfernt."
+  "contestHomeCardRemovedToast": "Wettbewerbsergebnisse von der Startseite entfernt.",
+  "voiceReadAloudBtn": "Vorlesen",
+  "voiceStopReadingBtn": "Stopp",
+  "voiceReadProTitle": "Pro-Vorlesefunktion",
+  "voiceReadProBody": "Das Vorlesen von Scan-Ergebnissen, Beipackzettel-Zusammenfassungen und Laborberichten ist VisualCheckUp Pro-Mitgliedern vorbehalten. Wechseln Sie zu Pro, um alle Ergebnisse per Fingertipp anzuhören.",
+  "voiceReadProUpgradeBtn": "Auf Pro upgraden",
+  "voiceReadUnavailableMsg": "Vorlesen konnte auf diesem Gerät nicht gestartet werden."
 }

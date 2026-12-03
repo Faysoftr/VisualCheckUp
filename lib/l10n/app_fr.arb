@@ -1078,5 +1078,11 @@
   "contestAddHomeCardBtn": "Ajouter en carte d'accueil",
   "contestRemoveHomeCardBtn": "Retirer la carte d'accueil",
   "contestHomeCardAddedToast": "Résultats ajoutés en carte sur l'accueil.",
-  "contestHomeCardRemovedToast": "Résultats retirés de l'écran d'accueil."
+  "contestHomeCardRemovedToast": "Résultats retirés de l'écran d'accueil.",
+  "voiceReadAloudBtn": "Lire à voix haute",
+  "voiceStopReadingBtn": "Arrêter",
+  "voiceReadProTitle": "Lecture vocale Pro",
+  "voiceReadProBody": "L'écoute vocale des résultats d'analyse, des résumés de notice et des bilans de laboratoire est réservée aux membres VisualCheckUp Pro. Passez à Pro pour tout écouter d'un geste.",
+  "voiceReadProUpgradeBtn": "Passer à Pro",
+  "voiceReadUnavailableMsg": "La lecture vocale n'a pas pu démarrer sur cet appareil."
 }

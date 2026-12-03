@@ -534,18 +534,27 @@ class _DoctorApplicationScreenState extends State<DoctorApplicationScreen> {
             key: const Key('doctor_play_purchase_button'),
             onPressed: () async {
               final storeName = Platform.isIOS ? 'App Store' : 'Google Play';
-              final success = await HealthInAppPurchaseService.instance.buyDoctorPackage(
+              final initiated = await HealthInAppPurchaseService.instance.buyDoctorPackage(
                 doctorUserId: widget.currentUser.id,
                 onCompleted: (ok) {
-                  if (ok && mounted) setState(() => _isPaid = true);
+                  if (!mounted) return;
+                  if (ok) {
+                    setState(() => _isPaid = true);
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text('✓ $storeName Hekim Paketi Onaylandı.'),
+                        backgroundColor: const Color(0xFF16A34A),
+                      ),
+                    );
+                  }
                 },
               );
-              if (success && context.mounted) {
-                setState(() => _isPaid = true);
+              if (initiated && context.mounted && !_isPaid) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
-                    content: Text('✓ $storeName Hekim Paketi Onaylandı.'),
-                    backgroundColor: const Color(0xFF16A34A),
+                    content: Text(
+                      '$storeName ödeme penceresi açıldı; doğrulama bekleniyor...',
+                    ),
                   ),
                 );
               }

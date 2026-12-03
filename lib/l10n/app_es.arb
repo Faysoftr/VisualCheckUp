@@ -1078,5 +1078,11 @@
   "contestAddHomeCardBtn": "Añadir como tarjeta",
   "contestRemoveHomeCardBtn": "Quitar tarjeta de inicio",
   "contestHomeCardAddedToast": "Resultados añadidos como tarjeta en el inicio.",
-  "contestHomeCardRemovedToast": "Resultados quitados de la pantalla de inicio."
+  "contestHomeCardRemovedToast": "Resultados quitados de la pantalla de inicio.",
+  "voiceReadAloudBtn": "Leer en voz alta",
+  "voiceStopReadingBtn": "Detener",
+  "voiceReadProTitle": "Lectura por voz Pro",
+  "voiceReadProBody": "Escuchar los resultados de escaneo, resúmenes de prospectos e informes de laboratorio es exclusivo para miembros de VisualCheckUp Pro. Pásate a Pro para escucharlo todo con un toque.",
+  "voiceReadProUpgradeBtn": "Pasar a Pro",
+  "voiceReadUnavailableMsg": "No se pudo iniciar la lectura por voz en este dispositivo."
 }

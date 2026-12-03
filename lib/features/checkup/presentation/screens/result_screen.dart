@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:visualcheckup/core/l10n/l10n_extensions.dart';
+import 'package:visualcheckup/core/services/voice_read_aloud_service.dart';
 import 'package:visualcheckup/features/checkup/data/cross_module_correlator.dart';
 import 'package:visualcheckup/features/checkup/data/doctor_report_builder.dart';
 import 'package:visualcheckup/features/checkup/data/history_repository.dart';
@@ -16,6 +17,8 @@ import 'package:visualcheckup/features/checkup/presentation/widgets/doctor_summa
 import 'package:visualcheckup/features/checkup/presentation/widgets/module_reference_sheet.dart';
 import 'package:visualcheckup/features/checkup/presentation/widgets/photo_zoom_viewer.dart';
 import 'package:visualcheckup/features/labs_vitals/data/labs_vitals_repository.dart';
+import 'package:visualcheckup/features/subscription/data/subscription_repository.dart';
+import 'package:visualcheckup/features/subscription/presentation/widgets/pro_voice_read_button.dart';
 
 class ResultScreen extends StatefulWidget {
   const ResultScreen({
@@ -23,11 +26,17 @@ class ResultScreen extends StatefulWidget {
     required this.result,
     this.historyRepository,
     this.labsVitalsRepository,
+    this.subscriptionRepository,
+    this.userId,
+    this.voiceService,
   });
 
   final AnalysisResult result;
   final HistoryRepository? historyRepository;
   final LabsVitalsRepository? labsVitalsRepository;
+  final SubscriptionRepository? subscriptionRepository;
+  final String? userId;
+  final VoiceReadAloudService? voiceService;
 
   @override
   State<ResultScreen> createState() => _ResultScreenState();
@@ -75,6 +84,41 @@ class _ResultScreenState extends State<ResultScreen> {
       allHistory: _allHistory,
     );
     await DoctorSummarySheet.show(context, report: report);
+  }
+
+  String _buildVoiceReadText(BuildContext context) {
+    final l10n = context.l10n;
+    final result = widget.result;
+    final parts = <String>[
+      '${result.category.localizedTitle(l10n)}.',
+      '${result.riskLevel.localizedLabel(l10n)}.',
+      '${result.localizedSummaryTitle(l10n)}.',
+      result.summaryDetail,
+    ];
+    if (result.riskLevel != RiskLevel.normal) {
+      parts.add(
+        l10n.recommendedSpecialtyLabel(
+          result.category.localizedRecommendedSpecialty(l10n),
+        ),
+      );
+    }
+    if (result.warningFlags.isNotEmpty) {
+      parts.add('${l10n.warningFlagsTitle}: ${result.warningFlags.join('. ')}.');
+    }
+    if (result.observations.isNotEmpty) {
+      parts.add('${l10n.observationsTitle}: ${result.observations.join('. ')}.');
+    }
+    if (result.recommendations.isNotEmpty) {
+      parts.add(
+        '${l10n.recommendationsTitle}: ${result.recommendations.join('. ')}.',
+      );
+    }
+    if (_crossInsights.isNotEmpty) {
+      parts.add(
+        _crossInsights.map((e) => '${e.title}: ${e.detail}').join('. '),
+      );
+    }
+    return parts.where((p) => p.trim().isNotEmpty).join(' ');
   }
 
   Future<void> _saveAsPersonalBaseline() async {
@@ -336,7 +380,19 @@ class _ResultScreenState extends State<ResultScreen> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 12),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: ProVoiceReadButton(
+                      buttonKey: const Key('result_voice_read_btn'),
+                      sessionId: 'scan_${result.id}',
+                      textBuilder: () => _buildVoiceReadText(context),
+                      subscriptionRepository: widget.subscriptionRepository,
+                      userId: widget.userId,
+                      voiceService: widget.voiceService,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
                   Text(
                     result.localizedSummaryTitle(l10n),
                     style: theme.textTheme.headlineSmall?.copyWith(

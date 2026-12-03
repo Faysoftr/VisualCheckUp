@@ -1078,5 +1078,11 @@
   "contestAddHomeCardBtn": "إضافة كبطاقة بالرئيسية",
   "contestRemoveHomeCardBtn": "إزالة البطاقة من الرئيسية",
   "contestHomeCardAddedToast": "تمت إضافة نتائج المسابقة كبطاقة في الصفحة الرئيسية.",
-  "contestHomeCardRemovedToast": "تمت إزالة بطاقة نتائج المسابقة من الرئيسية."
+  "contestHomeCardRemovedToast": "تمت إزالة بطاقة نتائج المسابقة من الرئيسية.",
+  "voiceReadAloudBtn": "قراءة صوتية",
+  "voiceStopReadingBtn": "إيقاف",
+  "voiceReadProTitle": "القراءة الصوتية Pro",
+  "voiceReadProBody": "الاستماع إلى نتائج الفحص وملخصات نشرات الأدوية وتقارير المختبر مخصص لأعضاء VisualCheckUp Pro فقط. قم بالترقية إلى Pro للاستماع بضغطة واحدة.",
+  "voiceReadProUpgradeBtn": "الترقية إلى Pro",
+  "voiceReadUnavailableMsg": "تعذّر بدء القراءة الصوتية على هذا الجهاز."
 }

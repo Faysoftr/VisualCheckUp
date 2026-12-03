@@ -1078,5 +1078,11 @@
   "contestAddHomeCardBtn": "ہوم کارڈ کے طور پر شامل کریں",
   "contestRemoveHomeCardBtn": "ہوم کارڈ ہٹائیں",
   "contestHomeCardAddedToast": "مقابلے کے نتائج ہوم اسکرین پر کارڈ کے طور پر شامل کر دیے گئے۔",
-  "contestHomeCardRemovedToast": "مقابلے کے نتائج ہوم اسکرین سے ہٹا دیے گئے۔"
+  "contestHomeCardRemovedToast": "مقابلے کے نتائج ہوم اسکرین سے ہٹا دیے گئے۔",
+  "voiceReadAloudBtn": "بلند آواز میں سنیں",
+  "voiceStopReadingBtn": "روکیں",
+  "voiceReadProTitle": "Pro صوتی خواندگی",
+  "voiceReadProBody": "اسکین کے نتائج، دوا کے پرچے کا خلاصہ اور لیب رپورٹس آواز میں سننا صرف VisualCheckUp Pro اراکین کے لیے ہے۔ ایک ٹیپ سے سننے کے لیے Pro میں اپ گریڈ کریں۔",
+  "voiceReadProUpgradeBtn": "Pro پر اپ گریڈ کریں",
+  "voiceReadUnavailableMsg": "اس ڈیوائس پر صوتی خواندگی شروع نہیں ہو سکی۔"
 }

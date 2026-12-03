@@ -3442,4 +3442,23 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get contestHomeCardRemovedToast => '竞赛结果已从首页移除。';
+
+  @override
+  String get voiceReadAloudBtn => '语音朗读';
+
+  @override
+  String get voiceStopReadingBtn => '停止';
+
+  @override
+  String get voiceReadProTitle => 'Pro 语音朗读';
+
+  @override
+  String get voiceReadProBody =>
+      '语音收听扫描结果、药品说明书摘要和检验报告为 VisualCheckUp Pro 会员专属功能。升级至 Pro 即可一键收听所有结果。';
+
+  @override
+  String get voiceReadProUpgradeBtn => '升级至 Pro';
+
+  @override
+  String get voiceReadUnavailableMsg => '无法在此设备上启动语音朗读。';
 }

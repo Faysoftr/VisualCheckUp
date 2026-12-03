@@ -3569,4 +3569,24 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get contestHomeCardRemovedToast =>
       'Wettbewerbsergebnisse von der Startseite entfernt.';
+
+  @override
+  String get voiceReadAloudBtn => 'Vorlesen';
+
+  @override
+  String get voiceStopReadingBtn => 'Stopp';
+
+  @override
+  String get voiceReadProTitle => 'Pro-Vorlesefunktion';
+
+  @override
+  String get voiceReadProBody =>
+      'Das Vorlesen von Scan-Ergebnissen, Beipackzettel-Zusammenfassungen und Laborberichten ist VisualCheckUp Pro-Mitgliedern vorbehalten. Wechseln Sie zu Pro, um alle Ergebnisse per Fingertipp anzuhören.';
+
+  @override
+  String get voiceReadProUpgradeBtn => 'Auf Pro upgraden';
+
+  @override
+  String get voiceReadUnavailableMsg =>
+      'Vorlesen konnte auf diesem Gerät nicht gestartet werden.';
 }

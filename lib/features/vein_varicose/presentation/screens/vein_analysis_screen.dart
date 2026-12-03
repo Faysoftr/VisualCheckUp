@@ -10,6 +10,7 @@ import 'package:visualcheckup/core/theme/app_theme.dart';
 import 'package:visualcheckup/features/vein_varicose/data/vein_repository.dart';
 import 'package:visualcheckup/features/vein_varicose/data/vein_visual_analyzer.dart';
 import 'package:visualcheckup/features/vein_varicose/domain/vein_models.dart';
+import 'package:visualcheckup/features/subscription/presentation/widgets/pro_voice_read_button.dart';
 
 typedef VeinPhotoSaver =
     Future<String?> Function({
@@ -793,6 +794,17 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
               fontSize: 12.5,
               height: 1.4,
               color: isDark ? Colors.white70 : Colors.black87,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: ProVoiceReadButton(
+              buttonKey: const Key('vein_voice_read_btn'),
+              sessionId: 'vein_scan',
+              compact: true,
+              textBuilder: () =>
+                  '${scan.summaryTitle}. ${scan.summaryDetail}. ${interpretation.title}: ${interpretation.detail}',
             ),
           ),
           if (_photoPersistenceFailed) ...[

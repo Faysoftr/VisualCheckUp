@@ -1078,5 +1078,11 @@
   "contestAddHomeCardBtn": "হোম কার্ড হিসেবে যোগ করুন",
   "contestRemoveHomeCardBtn": "হোম কার্ড সরান",
   "contestHomeCardAddedToast": "প্রতিযোগিতার ফলাফল হোমে কার্ড হিসেবে যোগ করা হয়েছে।",
-  "contestHomeCardRemovedToast": "প্রতিযোগিতার ফলাফল হোম থেকে সরানো হয়েছে।"
+  "contestHomeCardRemovedToast": "প্রতিযোগিতার ফলাফল হোম থেকে সরানো হয়েছে।",
+  "voiceReadAloudBtn": "পড়ে শোনান",
+  "voiceStopReadingBtn": "থামান",
+  "voiceReadProTitle": "Pro ভয়েস রিডিং",
+  "voiceReadProBody": "স্ক্যানের ফলাফল, ওষুধের লিফলেট সারাংশ এবং ল্যাব রিপোর্ট শুনে নেওয়া শুধুমাত্র VisualCheckUp Pro সদস্যদের জন্য। এক ট্যাপে শুনতে Pro-তে আপগ্রেড করুন।",
+  "voiceReadProUpgradeBtn": "Pro-তে আপগ্রেড করুন",
+  "voiceReadUnavailableMsg": "এই ডিভাইসে ভয়েস রিডিং শুরু করা যায়নি।"
 }

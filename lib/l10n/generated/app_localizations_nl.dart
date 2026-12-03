@@ -3563,4 +3563,24 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String get contestHomeCardRemovedToast =>
       'Wedstrijdresultaten van startpagina verwijderd.';
+
+  @override
+  String get voiceReadAloudBtn => 'Voorlezen';
+
+  @override
+  String get voiceStopReadingBtn => 'Stoppen';
+
+  @override
+  String get voiceReadProTitle => 'Pro Voorleesfunctie';
+
+  @override
+  String get voiceReadProBody =>
+      'Het voorlezen van scanresultaten, bijsluitersamenvattingen en labrapporten is exclusief voor VisualCheckUp Pro-leden. Upgrade naar Pro om alles met één tik te beluisteren.';
+
+  @override
+  String get voiceReadProUpgradeBtn => 'Upgraden naar Pro';
+
+  @override
+  String get voiceReadUnavailableMsg =>
+      'Voorlezen kon niet worden gestart op dit apparaat.';
 }

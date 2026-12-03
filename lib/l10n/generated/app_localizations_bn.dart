@@ -3537,4 +3537,24 @@ class AppLocalizationsBn extends AppLocalizations {
   @override
   String get contestHomeCardRemovedToast =>
       'প্রতিযোগিতার ফলাফল হোম থেকে সরানো হয়েছে।';
+
+  @override
+  String get voiceReadAloudBtn => 'পড়ে শোনান';
+
+  @override
+  String get voiceStopReadingBtn => 'থামান';
+
+  @override
+  String get voiceReadProTitle => 'Pro ভয়েস রিডিং';
+
+  @override
+  String get voiceReadProBody =>
+      'স্ক্যানের ফলাফল, ওষুধের লিফলেট সারাংশ এবং ল্যাব রিপোর্ট শুনে নেওয়া শুধুমাত্র VisualCheckUp Pro সদস্যদের জন্য। এক ট্যাপে শুনতে Pro-তে আপগ্রেড করুন।';
+
+  @override
+  String get voiceReadProUpgradeBtn => 'Pro-তে আপগ্রেড করুন';
+
+  @override
+  String get voiceReadUnavailableMsg =>
+      'এই ডিভাইসে ভয়েস রিডিং শুরু করা যায়নি।';
 }

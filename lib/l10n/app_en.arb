@@ -1712,5 +1712,11 @@
   "contestAddHomeCardBtn": "Add as Home Card",
   "contestRemoveHomeCardBtn": "Remove Home Card",
   "contestHomeCardAddedToast": "Contest results added as a card on Home.",
-  "contestHomeCardRemovedToast": "Contest results removed from Home."
+  "contestHomeCardRemovedToast": "Contest results removed from Home.",
+  "voiceReadAloudBtn": "Read Aloud",
+  "voiceStopReadingBtn": "Stop",
+  "voiceReadProTitle": "Pro Voice Reading",
+  "voiceReadProBody": "Listening to scan results, medication leaflet summaries, and lab reports aloud is exclusive to VisualCheckUp Pro members. Upgrade to Pro to hear all your results with one tap.",
+  "voiceReadProUpgradeBtn": "Upgrade to Pro",
+  "voiceReadUnavailableMsg": "Voice reading could not be started on this device."
 }

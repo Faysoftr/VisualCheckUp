@@ -25,18 +25,22 @@ class StepCounterScreen extends StatefulWidget {
   State<StepCounterScreen> createState() => _StepCounterScreenState();
 }
 
-class _StepCounterScreenState extends State<StepCounterScreen> {
+class _StepCounterScreenState extends State<StepCounterScreen>
+    with WidgetsBindingObserver {
   late final PedometerService _service;
   Timer? _uiClockTimer;
   Timer? _paceSimTimer;
   bool _paceSimActive = false;
+  DateTime? _lastProfileSyncAt;
+  bool _profileSyncDirty = false;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _service = widget.service ?? PedometerService.instance;
     _service.addListener(_onServiceChanged);
-    _service.ensureLoaded();
+    unawaited(_initPedometer());
     _uiClockTimer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted && _service.state.isInstantSessionRunning) {
         setState(() {});
@@ -44,11 +48,27 @@ class _StepCounterScreenState extends State<StepCounterScreen> {
     });
   }
 
+  Future<void> _initPedometer() async {
+    await _service.ensureLoaded();
+    await _service.refreshSensorConnection();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      unawaited(_service.refreshSensorConnection());
+    }
+  }
+
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _uiClockTimer?.cancel();
     _paceSimTimer?.cancel();
     _service.removeListener(_onServiceChanged);
+    if (_profileSyncDirty) {
+      unawaited(_syncToCommunityProfile(force: true));
+    }
     super.dispose();
   }
 
@@ -56,15 +76,24 @@ class _StepCounterScreenState extends State<StepCounterScreen> {
     if (mounted) {
       setState(() {});
     }
-    _syncToCommunityProfile();
+    unawaited(_syncToCommunityProfile());
   }
 
-  Future<void> _syncToCommunityProfile() async {
+  Future<void> _syncToCommunityProfile({bool force = false}) async {
     final commRepo = widget.communityRepository;
     final uid = widget.currentUserId;
     if (commRepo == null || uid == null || uid.isEmpty) return;
 
     final now = DateTime.now();
+    if (!force &&
+        _lastProfileSyncAt != null &&
+        now.difference(_lastProfileSyncAt!) < const Duration(seconds: 15)) {
+      _profileSyncDirty = true;
+      return;
+    }
+
+    _lastProfileSyncAt = now;
+    _profileSyncDirty = false;
     final st = _service.state;
     try {
       final existing = await commRepo.loadMyProfile(uid);
@@ -184,6 +213,10 @@ class _StepCounterScreenState extends State<StepCounterScreen> {
         children: [
           // 1. Mode Selector (Normal / Koşu / Dağ Yürüyüşü)
           _buildModeSelectorCard(context, st, theme),
+          if (st.isContinuousMode || st.isInstantSessionRunning) ...[
+            const SizedBox(height: 10),
+            _buildSensorStatusSection(context, theme),
+          ],
           const SizedBox(height: 12),
 
           // 2. Continuous Mode Card + Bugün / Bu Hafta / Bu Ay Summary
@@ -227,13 +260,136 @@ class _StepCounterScreenState extends State<StepCounterScreen> {
                 style: theme.textTheme.bodySmall,
               ),
               value: st.showOnProfile,
-              onChanged: (v) => _service.setShowOnProfile(v),
+              onChanged: (v) async {
+                await _service.setShowOnProfile(v);
+                await _syncToCommunityProfile(force: true);
+              },
             ),
           ),
           const SizedBox(height: 18),
 
           // 5. Stacked Session History Table (Alt Alta Yürüyüş Tablosu)
           _buildSessionsHistoryTable(context, st, theme, colorScheme),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSensorStatusSection(BuildContext context, ThemeData theme) {
+    if (!_service.permissionGranted) {
+      final permanentlyDenied = _service.permissionPermanentlyDenied;
+      return Container(
+        key: const Key('pedometer_permission_banner'),
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: const Color(0xFFFEF3C7),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: const Color(0xFFF59E0B)),
+        ),
+        child: Row(
+          children: [
+            const Icon(Icons.directions_walk_rounded, color: Color(0xFFB45309)),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Fiziksel Aktivite İzni Gerekli',
+                    style: theme.textTheme.labelLarge?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      color: const Color(0xFF92400E),
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'Doğru donanım sensörü ve arka plan adım takibi için aktivite izni vermeniz gerekir.',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: const Color(0xFF78350F),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            FilledButton(
+              key: const Key('pedometer_grant_permission_btn'),
+              style: FilledButton.styleFrom(
+                backgroundColor: const Color(0xFFD97706),
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              ),
+              onPressed: () async {
+                if (permanentlyDenied) {
+                  await _service.openSensorPermissionSettings();
+                } else {
+                  await _service.requestSensorPermissionIfNeeded();
+                }
+                await _service.refreshSensorConnection();
+              },
+              child: Text(permanentlyDenied ? 'Ayarlar' : 'İzin Ver'),
+            ),
+          ],
+        ),
+      );
+    }
+
+    final source = _service.sensorSource;
+    if (source == 'idle') return const SizedBox.shrink();
+
+    final String label;
+    final IconData icon;
+    final Color color;
+    switch (source) {
+      case 'hybrid':
+        label = 'Hibrit Donanım Sensörü Aktif';
+        icon = Icons.sensors_rounded;
+        color = const Color(0xFF0D9488);
+        break;
+      case 'step_counter':
+        label = 'Donanım Adım Sayacı Aktif';
+        icon = Icons.sensors_rounded;
+        color = const Color(0xFF0D9488);
+        break;
+      case 'step_detector':
+        label = 'Anlık Adım Sensörü Aktif';
+        icon = Icons.directions_walk_rounded;
+        color = const Color(0xFF0284C7);
+        break;
+      case 'accelerometer':
+        label = 'İvmeölçer Modu Aktif';
+        icon = Icons.vibration_rounded;
+        color = const Color(0xFF7C3AED);
+        break;
+      default:
+        label = 'Sensör Bekleniyor';
+        icon = Icons.sensors_off_rounded;
+        color = theme.colorScheme.onSurfaceVariant;
+        break;
+    }
+
+    return Container(
+      key: const Key('pedometer_sensor_status_chip'),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: color.withValues(alpha: 0.30)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 16, color: color),
+          const SizedBox(width: 8),
+          Flexible(
+            child: Text(
+              label,
+              style: theme.textTheme.labelMedium?.copyWith(
+                color: color,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
         ],
       ),
     );
@@ -539,6 +695,7 @@ class _StepCounterScreenState extends State<StepCounterScreen> {
                     onPressed: () async {
                       _togglePaceSim(false);
                       final saved = await _service.stopInstantSession();
+                      await _syncToCommunityProfile(force: true);
                       if (!context.mounted || saved == null) return;
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(

@@ -20,6 +20,7 @@ import 'package:visualcheckup/features/medications/presentation/widgets/medicati
 import 'package:visualcheckup/features/subscription/data/subscription_repository.dart';
 import 'package:visualcheckup/features/subscription/domain/subscription_models.dart';
 import 'package:visualcheckup/features/subscription/presentation/screens/pro_paywall_screen.dart';
+import 'package:visualcheckup/features/subscription/presentation/widgets/pro_voice_read_button.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 typedef MedicationPhotoPicker = Future<Uint8List?> Function(ImageSource source);
@@ -336,6 +337,24 @@ class _MedicationRemindersScreenState extends State<MedicationRemindersScreen>
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                   ],
+                  const SizedBox(height: 10),
+                  ProVoiceReadButton(
+                    buttonKey: const Key('leaflet_voice_read_btn'),
+                    sessionId: 'leaflet_${medication.id}',
+                    subscriptionRepository: repository,
+                    userId: widget.userId,
+                    compact: true,
+                    textBuilder: () {
+                      final parts = <String>[
+                        '${review.title}.',
+                        if (review.publishedDate.isNotEmpty)
+                          '${l10n.medLeafletPublished}: ${review.publishedDate}.',
+                        review.summary,
+                        l10n.medLeafletDisclaimer,
+                      ];
+                      return parts.join(' ');
+                    },
+                  ),
                   const SizedBox(height: 14),
                   Text(review.summary),
                   const SizedBox(height: 14),

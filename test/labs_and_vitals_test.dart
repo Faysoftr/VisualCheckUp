@@ -320,6 +320,11 @@ void main() {
 
       // Detail sheet shows PDF attachment, diagnosis, and plain-Turkish interpretation.
       expect(find.text('enabiz_tahlil.pdf'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Girilen Hastane / Doktor Teşhisi'),
+        180,
+        scrollable: find.byType(Scrollable).last,
+      );
       expect(find.text('Girilen Hastane / Doktor Teşhisi'), findsOneWidget);
       await tester.scrollUntilVisible(
         find.text('Anlaşılır Değerlendirme & Yorum'),

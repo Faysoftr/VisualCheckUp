@@ -1,7 +1,9 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:cloud_functions/cloud_functions.dart';
+import 'package:visualcheckup/core/iap/in_app_purchase_service.dart';
 import 'package:visualcheckup/core/l10n/locale_controller.dart';
 import 'package:visualcheckup/core/l10n/l10n_extensions.dart';
 import 'package:visualcheckup/core/network/internet_connection_service.dart';
@@ -23,6 +25,7 @@ import 'package:visualcheckup/features/medications/data/medication_reminder_repo
 import 'package:visualcheckup/features/medications/domain/medication_reminder.dart';
 import 'package:visualcheckup/features/medications/presentation/screens/medication_alarm_ring_screen.dart';
 import 'package:visualcheckup/features/splash/presentation/screens/splash_screen.dart';
+import 'package:visualcheckup/features/subscription/data/subscription_repository.dart';
 import 'package:visualcheckup/l10n/generated/app_localizations.dart';
 
 class VisualCheckUpApp extends StatefulWidget {
@@ -161,6 +164,13 @@ class _VisualCheckUpAppState extends State<VisualCheckUpApp>
           .initialize(onAlarmNotificationTap: _handleAlarmNotificationTap)
           .timeout(const Duration(seconds: 3));
     } catch (_) {}
+    if (!kIsWeb) {
+      unawaited(
+        HealthInAppPurchaseService.instance
+            .initialize(subRepo: SubscriptionRepository())
+            .catchError((_) {}),
+      );
+    }
     await _syncActiveMedicationAlarms();
 
     if (widget.initialUser == null) {
@@ -464,10 +474,7 @@ class _VisualCheckUpAppState extends State<VisualCheckUpApp>
                     child: SafeArea(
                       top: false,
                       child: Padding(
-                        padding: EdgeInsets.only(
-                          bottom:
-                              _currentUser != null && _splashCompleted ? 84 : 16,
-                        ),
+                        padding: const EdgeInsets.only(bottom: 14),
                         child: _OfflineConnectionToast(
                           visible:
                               _showOfflineToast &&
@@ -539,69 +546,89 @@ class _OfflineConnectionToast extends StatelessWidget {
         child: AnimatedOpacity(
           opacity: visible ? 1.0 : 0.0,
           duration: const Duration(milliseconds: 240),
-          child: Material(
-            type: MaterialType.transparency,
-            child: Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-              decoration: BoxDecoration(
-                color: bgColor,
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: borderColor, width: 1.1),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: isDark ? 0.38 : 0.12),
-                    blurRadius: 16,
-                    offset: const Offset(0, 6),
-                  ),
-                ],
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    width: 32,
-                    height: 32,
+          child: DefaultTextStyle(
+            style: TextStyle(
+              color: textColor,
+              fontSize: 12.5,
+              fontWeight: FontWeight.w600,
+              height: 1.3,
+              decoration: TextDecoration.none,
+            ),
+            child: Stack(
+              alignment: Alignment.centerRight,
+              children: [
+                IgnorePointer(
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.fromLTRB(14, 11, 44, 11),
                     decoration: BoxDecoration(
-                      color: accentColor.withValues(alpha: 0.14),
-                      shape: BoxShape.circle,
+                      color: bgColor,
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: borderColor, width: 1.1),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(
+                            alpha: isDark ? 0.38 : 0.12,
+                          ),
+                          blurRadius: 16,
+                          offset: const Offset(0, 6),
+                        ),
+                      ],
                     ),
-                    child: Icon(
-                      Icons.wifi_off_rounded,
-                      size: 18,
-                      color: accentColor,
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 32,
+                          height: 32,
+                          decoration: BoxDecoration(
+                            color: accentColor.withValues(alpha: 0.14),
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            Icons.wifi_off_rounded,
+                            size: 18,
+                            color: accentColor,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            context.l10n.offlineInternetWarning,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: textColor,
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                              height: 1.3,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      context.l10n.offlineInternetWarning,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: textColor,
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w600,
-                        height: 1.3,
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(right: 6),
+                  child: Material(
+                    type: MaterialType.transparency,
+                    child: IconButton(
+                      key: const Key('offline_toast_dismiss_button'),
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints.tightFor(
+                        width: 32,
+                        height: 32,
+                      ),
+                      iconSize: 18,
+                      onPressed: onDismiss,
+                      icon: Icon(
+                        Icons.close_rounded,
+                        color: textColor.withValues(alpha: 0.7),
                       ),
                     ),
                   ),
-                  const SizedBox(width: 4),
-                  IconButton(
-                    key: const Key('offline_toast_dismiss_button'),
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints.tightFor(
-                      width: 32,
-                      height: 32,
-                    ),
-                    iconSize: 18,
-                    onPressed: onDismiss,
-                    icon: Icon(
-                      Icons.close_rounded,
-                      color: textColor.withValues(alpha: 0.7),
-                    ),
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),

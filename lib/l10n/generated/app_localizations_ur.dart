@@ -3530,4 +3530,24 @@ class AppLocalizationsUr extends AppLocalizations {
   @override
   String get contestHomeCardRemovedToast =>
       'مقابلے کے نتائج ہوم اسکرین سے ہٹا دیے گئے۔';
+
+  @override
+  String get voiceReadAloudBtn => 'بلند آواز میں سنیں';
+
+  @override
+  String get voiceStopReadingBtn => 'روکیں';
+
+  @override
+  String get voiceReadProTitle => 'Pro صوتی خواندگی';
+
+  @override
+  String get voiceReadProBody =>
+      'اسکین کے نتائج، دوا کے پرچے کا خلاصہ اور لیب رپورٹس آواز میں سننا صرف VisualCheckUp Pro اراکین کے لیے ہے۔ ایک ٹیپ سے سننے کے لیے Pro میں اپ گریڈ کریں۔';
+
+  @override
+  String get voiceReadProUpgradeBtn => 'Pro پر اپ گریڈ کریں';
+
+  @override
+  String get voiceReadUnavailableMsg =>
+      'اس ڈیوائس پر صوتی خواندگی شروع نہیں ہو سکی۔';
 }

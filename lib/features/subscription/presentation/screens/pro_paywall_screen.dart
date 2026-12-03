@@ -29,11 +29,40 @@ class _ProPaywallScreenState extends State<ProPaywallScreen> {
   UserSubscriptionState _current = const UserSubscriptionState();
   bool _loading = true;
   bool _submitting = false;
+  bool _awaitingVerification = false;
 
   @override
   void initState() {
     super.initState();
+    HealthInAppPurchaseService.instance.subscriptionRevisionNotifier
+        .addListener(_onVerifiedSubscriptionChanged);
     _load();
+  }
+
+  @override
+  void dispose() {
+    HealthInAppPurchaseService.instance.subscriptionRevisionNotifier
+        .removeListener(_onVerifiedSubscriptionChanged);
+    super.dispose();
+  }
+
+  Future<void> _onVerifiedSubscriptionChanged() async {
+    final state = await widget.repository.loadSubscription(uid: widget.userId);
+    if (!mounted) return;
+    setState(() {
+      _current = state;
+      if (state.tier.isPro) {
+        _selectedTier = state.tier;
+      }
+      _submitting = false;
+    });
+    if (_awaitingVerification && state.isPro) {
+      _awaitingVerification = false;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.l10n.proActiveBadge)),
+      );
+      Navigator.of(context).pop(true);
+    }
   }
 
   Future<void> _load() async {
@@ -64,6 +93,7 @@ class _ProPaywallScreenState extends State<ProPaywallScreen> {
     if (!mounted) return;
 
     if (success) {
+      _awaitingVerification = true;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(
@@ -71,9 +101,7 @@ class _ProPaywallScreenState extends State<ProPaywallScreen> {
           ),
         ),
       );
-      if (!mounted) return;
       setState(() => _submitting = false);
-      Navigator.of(context).pop(true);
     } else {
       setState(() => _submitting = false);
     }

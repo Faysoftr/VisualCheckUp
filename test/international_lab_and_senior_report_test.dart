@@ -315,6 +315,11 @@ Total Protein 72 g/L 64-83
             scrollable: find.byType(Scrollable).last,
           );
           expect(find.text('Dikkat Etmeniz Gereken Değerler'), findsOneWidget);
+          await tester.drag(
+            find.byType(Scrollable).last,
+            const Offset(0, -260),
+          );
+          await tester.pumpAndSettle();
           expect(find.text('• Ne anlama gelir?'), findsWidgets);
           expect(find.text('• Ne yapmalısınız?'), findsWidgets);
 

@@ -3570,4 +3570,23 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get contestHomeCardRemovedToast =>
       'Yarışma sonuçları ana sayfadan kaldırıldı.';
+
+  @override
+  String get voiceReadAloudBtn => 'Sesli Oku';
+
+  @override
+  String get voiceStopReadingBtn => 'Durdur';
+
+  @override
+  String get voiceReadProTitle => 'Pro Sesli Okuma';
+
+  @override
+  String get voiceReadProBody =>
+      'Tarama sonuçlarını, prospektüs özetlerini ve tahlil raporlarını sesli dinlemek VisualCheckUp Pro üyelerine özeldir. Pro\'ya geçerek tüm sonuçları tek dokunuşla dinleyebilirsiniz.';
+
+  @override
+  String get voiceReadProUpgradeBtn => 'Pro\'ya Geç';
+
+  @override
+  String get voiceReadUnavailableMsg => 'Bu cihazda sesli okuma başlatılamadı.';
 }

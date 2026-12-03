@@ -1,3 +1,4 @@
+const crypto = require('crypto');
 const functions = require('firebase-functions/v1');
 const admin = require('firebase-admin');
 const { S3Client, PutObjectCommand, DeleteObjectCommand } = require('@aws-sdk/client-s3');
@@ -790,5 +791,372 @@ exports.analyzeVisualHealth = functions
     }
 
     return { text: String(text) };
+  });
+
+const ALLOWED_IAP_PRODUCTS = {
+  visualcheckup_pro_monthly: { kind: 'subscription', tier: 'proMonthly' },
+  visualcheckup_pro_yearly: { kind: 'subscription', tier: 'proYearly' },
+  visualcheckup_doctor_standard: { kind: 'consumable', tier: null },
+};
+
+function base64UrlEncode(input) {
+  return Buffer.from(input)
+    .toString('base64')
+    .replace(/=/g, '')
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_');
+}
+
+async function getGooglePlayAccessToken(serviceAccountJsonRaw) {
+  let creds;
+  try {
+    creds = JSON.parse(serviceAccountJsonRaw);
+  } catch (err) {
+    throw new functions.https.HttpsError(
+      'failed-precondition',
+      'Invalid GOOGLE_PLAY_SERVICE_ACCOUNT_JSON configuration.',
+    );
+  }
+  const clientEmail = creds && creds.client_email;
+  const privateKey = creds && creds.private_key;
+  if (!clientEmail || !privateKey) {
+    throw new functions.https.HttpsError(
+      'failed-precondition',
+      'GOOGLE_PLAY_SERVICE_ACCOUNT_JSON is missing client_email or private_key.',
+    );
+  }
+
+  const nowSec = Math.floor(Date.now() / 1000);
+  const header = base64UrlEncode(JSON.stringify({ alg: 'RS256', typ: 'JWT' }));
+  const claim = base64UrlEncode(
+    JSON.stringify({
+      iss: clientEmail,
+      scope: 'https://www.googleapis.com/auth/androidpublisher',
+      aud: 'https://oauth2.googleapis.com/token',
+      iat: nowSec,
+      exp: nowSec + 3000,
+    }),
+  );
+  const signingInput = `${header}.${claim}`;
+  const signer = crypto.createSign('RSA-SHA256');
+  signer.update(signingInput);
+  const signature = signer
+    .sign(privateKey, 'base64')
+    .replace(/=/g, '')
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_');
+  const assertion = `${signingInput}.${signature}`;
+
+  const tokenResp = await fetch('https://oauth2.googleapis.com/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
+      assertion,
+    }).toString(),
+  });
+  const tokenJson = await tokenResp.json();
+  if (!tokenResp.ok || !tokenJson || !tokenJson.access_token) {
+    throw new functions.https.HttpsError(
+      'internal',
+      'Failed to obtain Google Play verification token.',
+    );
+  }
+  return tokenJson.access_token;
+}
+
+async function verifyGooglePlayPurchase({ productId, productSpec, token, packageName }) {
+  const saRaw = process.env.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON || '';
+  if (!saRaw.trim()) {
+    throw new functions.https.HttpsError(
+      'failed-precondition',
+      'Google Play receipt verification is not configured on the server.',
+    );
+  }
+  const accessToken = await getGooglePlayAccessToken(saRaw);
+
+  if (productSpec.kind === 'subscription') {
+    const url =
+      `https://androidpublisher.googleapis.com/androidpublisher/v3/applications/` +
+      `${encodeURIComponent(packageName)}/purchases/subscriptionsv2/tokens/${encodeURIComponent(token)}`;
+    const resp = await fetch(url, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+    const body = await resp.json().catch(() => ({}));
+    if (!resp.ok) {
+      throw new functions.https.HttpsError(
+        'permission-denied',
+        `Google Play subscription verification failed (${resp.status}).`,
+      );
+    }
+
+    const lineItems = Array.isArray(body.lineItems) ? body.lineItems : [];
+    const matchingItem =
+      lineItems.find((item) => item && item.productId === productId) ||
+      lineItems[0];
+    if (!matchingItem || !matchingItem.expiryTime) {
+      throw new functions.https.HttpsError(
+        'permission-denied',
+        'No active subscription line item returned by Google Play.',
+      );
+    }
+
+    const expiryMs = Date.parse(matchingItem.expiryTime);
+    const subState = String(body.subscriptionState || '');
+    const activeStates = new Set([
+      'SUBSCRIPTION_STATE_ACTIVE',
+      'SUBSCRIPTION_STATE_IN_GRACE_PERIOD',
+    ]);
+    const validCanceled =
+      subState === 'SUBSCRIPTION_STATE_CANCELED' &&
+      !Number.isNaN(expiryMs) &&
+      expiryMs > Date.now();
+    if (!activeStates.has(subState) && !validCanceled) {
+      throw new functions.https.HttpsError(
+        'permission-denied',
+        `Subscription is not active (${subState}).`,
+      );
+    }
+    if (Number.isNaN(expiryMs) || expiryMs <= Date.now()) {
+      throw new functions.https.HttpsError(
+        'permission-denied',
+        'Subscription has already expired.',
+      );
+    }
+    return { expiresAtIso: new Date(expiryMs).toISOString() };
+  }
+
+  const url =
+    `https://androidpublisher.googleapis.com/androidpublisher/v3/applications/` +
+    `${encodeURIComponent(packageName)}/purchases/products/` +
+    `${encodeURIComponent(productId)}/tokens/${encodeURIComponent(token)}`;
+  const resp = await fetch(url, {
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+  const body = await resp.json().catch(() => ({}));
+  if (!resp.ok || body.purchaseState !== 0) {
+    throw new functions.https.HttpsError(
+      'permission-denied',
+      'Google Play product purchase verification failed.',
+    );
+  }
+  return { expiresAtIso: null };
+}
+
+async function verifyAppleAppStorePurchase({ productId, productSpec, receiptData, bundleId }) {
+  const sharedSecret = process.env.APPLE_SHARED_SECRET || '';
+  if (!sharedSecret.trim()) {
+    throw new functions.https.HttpsError(
+      'failed-precondition',
+      'Apple App Store receipt verification is not configured on the server.',
+    );
+  }
+
+  async function postVerify(endpoint) {
+    const resp = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        'receipt-data': receiptData,
+        password: sharedSecret,
+        'exclude-old-transactions': true,
+      }),
+    });
+    if (!resp.ok) {
+      throw new functions.https.HttpsError(
+        'internal',
+        `Apple verifyReceipt HTTP ${resp.status}.`,
+      );
+    }
+    return resp.json();
+  }
+
+  let body = await postVerify('https://buy.itunes.apple.com/verifyReceipt');
+  if (body && body.status === 21007) {
+    body = await postVerify('https://sandbox.itunes.apple.com/verifyReceipt');
+  }
+  if (!body || body.status !== 0) {
+    throw new functions.https.HttpsError(
+      'permission-denied',
+      `Apple receipt verification failed (status ${body ? body.status : 'unknown'}).`,
+    );
+  }
+
+  const receiptBundle = body.receipt && body.receipt.bundle_id;
+  if (receiptBundle && receiptBundle !== bundleId) {
+    throw new functions.https.HttpsError(
+      'permission-denied',
+      'Receipt bundle_id mismatch.',
+    );
+  }
+
+  const pool = [
+    ...(Array.isArray(body.latest_receipt_info) ? body.latest_receipt_info : []),
+    ...(body.receipt && Array.isArray(body.receipt.in_app)
+      ? body.receipt.in_app
+      : []),
+  ].filter((item) => item && item.product_id === productId && !item.cancellation_date_ms);
+
+  if (pool.length === 0) {
+    throw new functions.https.HttpsError(
+      'permission-denied',
+      'Matching product transaction not found in Apple receipt.',
+    );
+  }
+
+  if (productSpec.kind === 'subscription') {
+    pool.sort(
+      (a, b) => Number(b.expires_date_ms || 0) - Number(a.expires_date_ms || 0),
+    );
+    const latest = pool[0];
+    const expiryMs = Number(latest.expires_date_ms || 0);
+    if (!expiryMs || expiryMs <= Date.now()) {
+      throw new functions.https.HttpsError(
+        'permission-denied',
+        'Apple subscription has expired.',
+      );
+    }
+    return { expiresAtIso: new Date(expiryMs).toISOString() };
+  }
+
+  return { expiresAtIso: null };
+}
+
+exports.verifyStorePurchase = functions
+  .region('europe-west1')
+  .https.onCall(async (data, context) => {
+    if (!context.auth) {
+      throw new functions.https.HttpsError(
+        'unauthenticated',
+        'Authentication required to verify a purchase.',
+      );
+    }
+
+    const uid = context.auth.uid;
+    const productId = String((data && data.productId) || '').trim();
+    const source = String((data && data.source) || '').trim();
+    const verificationData = String((data && data.verificationData) || '').trim();
+    const purchaseId = data && data.purchaseId ? String(data.purchaseId).trim() : null;
+
+    const productSpec = ALLOWED_IAP_PRODUCTS[productId];
+    if (!productSpec) {
+      throw new functions.https.HttpsError(
+        'invalid-argument',
+        'Unsupported productId.',
+      );
+    }
+    if (source !== 'google_play' && source !== 'app_store') {
+      throw new functions.https.HttpsError(
+        'invalid-argument',
+        'source must be google_play or app_store.',
+      );
+    }
+    if (!verificationData || verificationData.length < 16) {
+      throw new functions.https.HttpsError(
+        'invalid-argument',
+        'Valid store verificationData is required.',
+      );
+    }
+
+    const packageName =
+      process.env.GOOGLE_PLAY_PACKAGE_NAME || 'com.faysoft.visualcheckup';
+    const bundleId =
+      process.env.APPLE_BUNDLE_ID || 'com.faysoft.visualcheckup';
+
+    const verified =
+      source === 'google_play'
+        ? await verifyGooglePlayPurchase({
+            productId,
+            productSpec,
+            token: verificationData,
+            packageName,
+          })
+        : await verifyAppleAppStorePurchase({
+            productId,
+            productSpec,
+            receiptData: verificationData,
+            bundleId,
+          });
+
+    const db = admin.firestore();
+    const nowIso = new Date().toISOString();
+    const receiptHash = crypto
+      .createHash('sha256')
+      .update(`${source}:${verificationData}`)
+      .digest('hex');
+
+    const receiptRef = db.collection('purchase_receipts').doc(receiptHash);
+    await db.runTransaction(async (tx) => {
+      const snap = await tx.get(receiptRef);
+      if (snap.exists && snap.data() && snap.data().uid && snap.data().uid !== uid) {
+        throw new functions.https.HttpsError(
+          'permission-denied',
+          'This purchase receipt is already bound to another account.',
+        );
+      }
+      tx.set(
+        receiptRef,
+        {
+          uid,
+          productId,
+          source,
+          purchaseId,
+          verifiedAt: nowIso,
+        },
+        { merge: true },
+      );
+    });
+
+    if (productSpec.kind === 'subscription') {
+      await db
+        .collection('subscriptions')
+        .doc(uid)
+        .set(
+          {
+            tier: productSpec.tier,
+            activatedAt: nowIso,
+            expiresAt: verified.expiresAtIso,
+            storeSource: source,
+            verifiedProductId: productId,
+            verifiedPurchaseId: purchaseId,
+            updatedAt: nowIso,
+          },
+          { merge: true },
+        );
+    } else {
+      await db
+        .collection('doctor_entitlements')
+        .doc(uid)
+        .set(
+          {
+            uid,
+            paid: true,
+            productId,
+            storeSource: source,
+            verifiedPurchaseId: purchaseId,
+            verifiedAt: nowIso,
+          },
+          { merge: true },
+        );
+      const appRef = db.collection('doctor_applications').doc(uid);
+      const appSnap = await appRef.get();
+      if (appSnap.exists) {
+        await appRef.set(
+          {
+            paymentVerified: true,
+            updatedAt: nowIso,
+          },
+          { merge: true },
+        );
+      }
+    }
+
+    return {
+      verified: true,
+      productId,
+      tier: productSpec.tier,
+      expiresAt: verified.expiresAtIso || null,
+      storeSource: source,
+    };
   });
 

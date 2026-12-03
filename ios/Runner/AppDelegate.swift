@@ -5,11 +5,17 @@ import UIKit
 import UserNotifications
 
 @main
-@objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate, FlutterStreamHandler {
+@objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate, FlutterStreamHandler, AVSpeechSynthesizerDelegate {
   private var alarmAudioPlayer: AVAudioPlayer?
   private let pedometer = CMPedometer()
   private var stepEventSink: FlutterEventSink?
   private var lastReportedSteps: Int = 0
+  private lazy var speechSynthesizer: AVSpeechSynthesizer = {
+    let synth = AVSpeechSynthesizer()
+    synth.delegate = self
+    return synth
+  }()
+  private var ttsChannel: FlutterMethodChannel?
 
   override func application(
     _ application: UIApplication,
@@ -56,6 +62,49 @@ import UserNotifications
       binaryMessenger: messenger
     )
     stepChannel.setStreamHandler(self)
+
+    let voiceChannel = FlutterMethodChannel(
+      name: "com.faysoft.visualcheckup/tts",
+      binaryMessenger: messenger
+    )
+    ttsChannel = voiceChannel
+    voiceChannel.setMethodCallHandler { [weak self] call, result in
+      guard let self = self else {
+        result(false)
+        return
+      }
+      switch call.method {
+      case "speak":
+        let args = call.arguments as? [String: Any]
+        let text = ((args?["text"] as? String) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let languageCode = (args?["languageCode"] as? String) ?? "tr"
+        let speechRate = (args?["speechRate"] as? Double) ?? 0.95
+        if text.isEmpty {
+          result(false)
+          return
+        }
+        if self.speechSynthesizer.isSpeaking {
+          self.speechSynthesizer.stopSpeaking(at: .immediate)
+        }
+        let session = AVAudioSession.sharedInstance()
+        try? session.setCategory(.playback, mode: .spokenAudio, options: [.duckOthers])
+        try? session.setActive(true)
+        let utterance = AVSpeechUtterance(string: text)
+        utterance.voice = AVSpeechSynthesisVoice(language: languageCode)
+          ?? AVSpeechSynthesisVoice(language: Locale.current.identifier)
+        let normalizedRate = min(max(Float(speechRate * 0.5), 0.35), 0.6)
+        utterance.rate = normalizedRate
+        self.speechSynthesizer.speak(utterance)
+        result(true)
+      case "stop":
+        self.speechSynthesizer.stopSpeaking(at: .immediate)
+        result(true)
+      case "isSpeaking":
+        result(self.speechSynthesizer.isSpeaking)
+      default:
+        result(FlutterMethodNotImplemented)
+      }
+    }
   }
 
   func onListen(withArguments arguments: Any?, eventSink events: @escaping FlutterEventSink) -> FlutterError? {
@@ -111,6 +160,18 @@ import UserNotifications
     } catch {
       stopAlarmSound()
       return false
+    }
+  }
+
+  func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
+    DispatchQueue.main.async {
+      self.ttsChannel?.invokeMethod("onSpeechComplete", arguments: nil)
+    }
+  }
+
+  func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
+    DispatchQueue.main.async {
+      self.ttsChannel?.invokeMethod("onSpeechComplete", arguments: nil)
     }
   }
 

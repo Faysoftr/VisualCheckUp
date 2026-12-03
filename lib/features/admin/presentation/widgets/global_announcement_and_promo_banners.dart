@@ -155,13 +155,22 @@ class _GlobalAnnouncementBannerState extends State<GlobalAnnouncementBanner> {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
 
+    final bannerBg = Color.alphaBlend(
+      accent.withValues(alpha: isDark ? 0.20 : 0.10),
+      (isDark ? const Color(0xFF162323) : Colors.white)
+          .withValues(alpha: 0.94),
+    );
+
     return Container(
       key: Key('global_announcement_banner_${ann.id}'),
       margin: widget.margin,
       decoration: BoxDecoration(
-        color: accent.withValues(alpha: isDark ? 0.18 : 0.10),
+        color: bannerBg,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: accent.withValues(alpha: 0.42)),
+        border: Border.all(
+          color: accent.withValues(alpha: isDark ? 0.55 : 0.45),
+          width: 1.2,
+        ),
         boxShadow: [
           BoxShadow(
             color: accent.withValues(alpha: isDark ? 0.14 : 0.08),
@@ -230,7 +239,10 @@ class _GlobalAnnouncementBannerState extends State<GlobalAnnouncementBanner> {
                       const SizedBox(height: 2),
                       Text(
                         ann.message,
-                        style: theme.textTheme.bodySmall?.copyWith(height: 1.35),
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          height: 1.35,
+                          color: theme.colorScheme.onSurface,
+                        ),
                       ),
                     ],
                   ),

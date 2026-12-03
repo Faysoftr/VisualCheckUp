@@ -3545,4 +3545,24 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get contestHomeCardRemovedToast =>
       'Карточка итогов конкурса убрана с главного экрана.';
+
+  @override
+  String get voiceReadAloudBtn => 'Озвучить';
+
+  @override
+  String get voiceStopReadingBtn => 'Остановить';
+
+  @override
+  String get voiceReadProTitle => 'Голосовое чтение Pro';
+
+  @override
+  String get voiceReadProBody =>
+      'Прослушивание результатов сканирования, обзоров инструкций и лабораторных анализов доступно только подписчикам VisualCheckUp Pro. Перейдите на Pro, чтобы слушать одним касанием.';
+
+  @override
+  String get voiceReadProUpgradeBtn => 'Перейти на Pro';
+
+  @override
+  String get voiceReadUnavailableMsg =>
+      'Не удалось запустить голосовое чтение на этом устройстве.';
 }

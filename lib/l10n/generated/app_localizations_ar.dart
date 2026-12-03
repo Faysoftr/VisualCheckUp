@@ -3520,4 +3520,24 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get contestHomeCardRemovedToast =>
       'تمت إزالة بطاقة نتائج المسابقة من الرئيسية.';
+
+  @override
+  String get voiceReadAloudBtn => 'قراءة صوتية';
+
+  @override
+  String get voiceStopReadingBtn => 'إيقاف';
+
+  @override
+  String get voiceReadProTitle => 'القراءة الصوتية Pro';
+
+  @override
+  String get voiceReadProBody =>
+      'الاستماع إلى نتائج الفحص وملخصات نشرات الأدوية وتقارير المختبر مخصص لأعضاء VisualCheckUp Pro فقط. قم بالترقية إلى Pro للاستماع بضغطة واحدة.';
+
+  @override
+  String get voiceReadProUpgradeBtn => 'الترقية إلى Pro';
+
+  @override
+  String get voiceReadUnavailableMsg =>
+      'تعذّر بدء القراءة الصوتية على هذا الجهاز.';
 }

@@ -207,6 +207,8 @@ class PedometerState {
     this.dailyStepsByDate = const {},
     this.sessions = const [],
     this.activeSession,
+    this.lastHardwareBootSteps,
+    this.lastHardwareBootDateKey,
   });
 
   final bool isContinuousMode;
@@ -216,6 +218,8 @@ class PedometerState {
   final Map<String, int> dailyStepsByDate;
   final List<WalkSessionRecord> sessions;
   final ActiveInstantWalkSession? activeSession;
+  final int? lastHardwareBootSteps;
+  final String? lastHardwareBootDateKey;
 
   bool get isInstantSessionRunning => activeSession != null;
 
@@ -262,6 +266,9 @@ class PedometerState {
     List<WalkSessionRecord>? sessions,
     ActiveInstantWalkSession? activeSession,
     bool clearActiveSession = false,
+    int? lastHardwareBootSteps,
+    String? lastHardwareBootDateKey,
+    bool clearHardwareBaseline = false,
   }) {
     return PedometerState(
       isContinuousMode: isContinuousMode ?? this.isContinuousMode,
@@ -272,6 +279,12 @@ class PedometerState {
       sessions: sessions ?? this.sessions,
       activeSession:
           clearActiveSession ? null : (activeSession ?? this.activeSession),
+      lastHardwareBootSteps: clearHardwareBaseline
+          ? null
+          : (lastHardwareBootSteps ?? this.lastHardwareBootSteps),
+      lastHardwareBootDateKey: clearHardwareBaseline
+          ? null
+          : (lastHardwareBootDateKey ?? this.lastHardwareBootDateKey),
     );
   }
 
@@ -283,6 +296,10 @@ class PedometerState {
         'dailyStepsByDate': dailyStepsByDate,
         'sessions': sessions.map((s) => s.toJson()).toList(),
         if (activeSession != null) 'activeSession': activeSession!.toJson(),
+        if (lastHardwareBootSteps != null)
+          'lastHardwareBootSteps': lastHardwareBootSteps,
+        if (lastHardwareBootDateKey != null)
+          'lastHardwareBootDateKey': lastHardwareBootDateKey,
       };
 
   factory PedometerState.fromJson(Map<String, dynamic> json) {
@@ -316,6 +333,9 @@ class PedometerState {
       dailyStepsByDate: rawDaily,
       sessions: rawSessions,
       activeSession: parsedActive,
+      lastHardwareBootSteps:
+          (json['lastHardwareBootSteps'] as num?)?.toInt(),
+      lastHardwareBootDateKey: json['lastHardwareBootDateKey'] as String?,
     );
   }
 }

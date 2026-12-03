@@ -1078,5 +1078,11 @@
   "contestAddHomeCardBtn": "Lägg till som startkort",
   "contestRemoveHomeCardBtn": "Ta bort startkort",
   "contestHomeCardAddedToast": "Tävlingsresultat tillagda som kort på startsidan.",
-  "contestHomeCardRemovedToast": "Tävlingsresultat borttagna från startsidan."
+  "contestHomeCardRemovedToast": "Tävlingsresultat borttagna från startsidan.",
+  "voiceReadAloudBtn": "Läs upp",
+  "voiceStopReadingBtn": "Stoppa",
+  "voiceReadProTitle": "Pro Uppläsning",
+  "voiceReadProBody": "Att lyssna på skanningsresultat, sammanfattningar av bipacksedlar och labbsvar är exklusivt för VisualCheckUp Pro-medlemmar. Uppgradera till Pro för att höra allt med ett tryck.",
+  "voiceReadProUpgradeBtn": "Uppgradera till Pro",
+  "voiceReadUnavailableMsg": "Uppläsning kunde inte startas på den här enheten."
 }

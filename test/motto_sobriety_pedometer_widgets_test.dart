@@ -224,6 +224,158 @@ void main() {
         findsOneWidget,
       );
     });
+
+    test('Hybrid detector + counter reconciliation never double counts and catches missed steps', () async {
+      final service = PedometerService(profileId: 'hybrid_reconcile');
+      final t0 = DateTime(2026, 12, 2, 10, 0);
+
+      await service.setContinuousMode(true, now: t0);
+      await service.handleSensorEventForTest(
+        {'type': 'status', 'sensor': 'hybrid', 'permissionGranted': true},
+        now: t0,
+      );
+      expect(service.sensorSource, 'hybrid');
+      expect(service.permissionGranted, isTrue);
+
+      // Initial hardware boot baseline: 10,000 steps before tracking started
+      await service.handleSensorEventForTest(
+        {'type': 'counter', 'bootSteps': 10000, 'sensor': 'step_counter'},
+        now: t0,
+      );
+      expect(service.state.todayStepsAt(t0), 0);
+      expect(service.state.lastHardwareBootSteps, 10000);
+
+      // Detector emits 3 immediate steps -> +3 immediately in UI
+      await service.handleSensorEventForTest(
+        {'type': 'detector', 'delta': 1},
+        now: t0.add(const Duration(seconds: 1)),
+      );
+      await service.handleSensorEventForTest(
+        {'type': 'detector', 'delta': 2},
+        now: t0.add(const Duration(seconds: 2)),
+      );
+      expect(service.state.todayStepsAt(t0), 3);
+
+      // Counter catches up: reports only 2 first (lags 1 behind detector) -> no double count
+      await service.handleSensorEventForTest(
+        {'type': 'counter', 'bootSteps': 10002},
+        now: t0.add(const Duration(seconds: 3)),
+      );
+      expect(service.state.todayStepsAt(t0), 3);
+
+      // Later counter reports 10006 (means 4 new steps since 10002, 1 was already counted by detector -> +3 missed)
+      await service.handleSensorEventForTest(
+        {'type': 'counter', 'bootSteps': 10006},
+        now: t0.add(const Duration(seconds: 10)),
+      );
+      expect(service.state.todayStepsAt(t0), 6);
+      expect(service.state.lastHardwareBootSteps, 10006);
+    });
+
+    test('Persisted boot baseline recovers steps walked while app was killed', () async {
+      final t0 = DateTime(2026, 12, 2, 11, 0);
+      final service1 = PedometerService(profileId: 'kill_recover');
+      await service1.setContinuousMode(true, now: t0);
+      await service1.handleSensorEventForTest(
+        {'type': 'counter', 'bootSteps': 5000},
+        now: t0,
+      );
+      await service1.handleSensorEventForTest(
+        {'type': 'counter', 'bootSteps': 5040},
+        now: t0.add(const Duration(minutes: 2)),
+      );
+      expect(service1.state.todayStepsAt(t0), 40);
+
+      // App restarts (new service instance reads SharedPreferences)
+      final service2 = PedometerService(profileId: 'kill_recover');
+      await service2.ensureLoaded();
+      expect(service2.state.lastHardwareBootSteps, 5040);
+
+      // Device kept counting in hardware while app was dead -> now at 5190 (+150)
+      await service2.handleSensorEventForTest(
+        {'type': 'counter', 'bootSteps': 5190},
+        now: t0.add(const Duration(minutes: 20)),
+      );
+      expect(service2.state.todayStepsAt(t0), 190);
+    });
+
+    test('Device reboot resets boot counter gracefully while keeping prior steps', () async {
+      final t0 = DateTime(2026, 12, 2, 12, 0);
+      final service = PedometerService(profileId: 'reboot_case');
+      await service.setContinuousMode(true, now: t0);
+      await service.handleSensorEventForTest({'type': 'counter', 'bootSteps': 8000}, now: t0);
+      await service.handleSensorEventForTest({'type': 'counter', 'bootSteps': 8100}, now: t0);
+      expect(service.state.todayStepsAt(t0), 100);
+
+      // Phone reboots and counter restarts at 25 steps on the same day
+      await service.handleSensorEventForTest({'type': 'counter', 'bootSteps': 25}, now: t0);
+      expect(service.state.todayStepsAt(t0), 125);
+      expect(service.state.lastHardwareBootSteps, 25);
+    });
+
+    test('Turning tracking OFF clears baseline so unmonitored steps are excluded on next instant start', () async {
+      final t0 = DateTime(2026, 12, 2, 14, 0);
+      final service = PedometerService(profileId: 'baseline_reset');
+
+      await service.startInstantSession(mode: WalkActivityMode.normal, now: t0);
+      await service.handleSensorEventForTest({'type': 'counter', 'bootSteps': 2000}, now: t0);
+      await service.handleSensorEventForTest({'type': 'counter', 'bootSteps': 2100}, now: t0);
+      expect(service.state.activeSession?.steps, 100);
+
+      await service.stopInstantSession(now: t0.add(const Duration(minutes: 5)));
+      expect(service.state.lastHardwareBootSteps, isNull);
+
+      // User walks 500 steps with tracking OFF (hardware is now 2600), then starts new session
+      await service.startInstantSession(
+        mode: WalkActivityMode.running,
+        now: t0.add(const Duration(minutes: 30)),
+      );
+      await service.handleSensorEventForTest(
+        {'type': 'counter', 'bootSteps': 2600},
+        now: t0.add(const Duration(minutes: 30)),
+      );
+      expect(service.state.activeSession?.steps, 0);
+
+      await service.handleSensorEventForTest(
+        {'type': 'counter', 'bootSteps': 2650},
+        now: t0.add(const Duration(minutes: 32)),
+      );
+      expect(service.state.activeSession?.steps, 50);
+    });
+
+    test('Day-boundary rollover resets baseline instead of crediting yesterday steps to today', () async {
+      final day1 = DateTime(2026, 12, 1, 23, 50);
+      final day2 = DateTime(2026, 12, 2, 7, 30);
+      final service = PedometerService(profileId: 'day_rollover');
+
+      await service.setContinuousMode(true, now: day1);
+      await service.handleSensorEventForTest({'type': 'counter', 'bootSteps': 3000}, now: day1);
+      await service.handleSensorEventForTest({'type': 'counter', 'bootSteps': 3120}, now: day1);
+      expect(service.state.todayStepsAt(day1), 120);
+
+      // Next morning, bootSteps increased while sleeping / late night -> do not credit to day2
+      await service.handleSensorEventForTest({'type': 'counter', 'bootSteps': 3400}, now: day2);
+      expect(service.state.todayStepsAt(day2), 0);
+      expect(service.state.lastHardwareBootSteps, 3400);
+
+      await service.handleSensorEventForTest({'type': 'counter', 'bootSteps': 3480}, now: day2);
+      expect(service.state.todayStepsAt(day2), 80);
+    });
+
+    test('Accelerometer fallback events increment steps accurately', () async {
+      final t0 = DateTime(2026, 12, 2, 15, 0);
+      final service = PedometerService(profileId: 'accel_fallback');
+
+      await service.startInstantSession(now: t0);
+      await service.handleSensorEventForTest(
+        {'type': 'status', 'sensor': 'accelerometer', 'permissionGranted': true},
+        now: t0,
+      );
+      await service.handleSensorEventForTest({'type': 'accelerometer', 'delta': 2}, now: t0);
+      await service.handleSensorEventForTest({'type': 'accelerometer', 'delta': 1}, now: t0);
+      expect(service.sensorSource, 'accelerometer');
+      expect(service.state.activeSession?.steps, 3);
+    });
   });
 
   group('Closable Widgets Hub & Android Home Screen Widgets Manager', () {

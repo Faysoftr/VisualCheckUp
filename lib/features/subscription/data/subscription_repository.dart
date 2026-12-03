@@ -149,6 +149,27 @@ class SubscriptionRepository {
     return state;
   }
 
+  /// Caches a server-verified Pro subscription locally after Cloud Function
+  /// receipt validation (`verifyStorePurchase`). Client code never writes
+  /// `subscriptions/{uid}` directly to Firestore (enforced by security rules).
+  Future<UserSubscriptionState> cacheVerifiedSubscription({
+    String? uid,
+    required SubscriptionTier tier,
+    DateTime? expiresAt,
+    required String storeSource,
+  }) async {
+    final now = _clock();
+    final state = UserSubscriptionState(
+      tier: tier,
+      activatedAt: tier.isPro ? now : null,
+      expiresAt: expiresAt,
+      storeSource: storeSource,
+    );
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_resolveKey(uid), jsonEncode(state.toJson()));
+    return state;
+  }
+
   /// Counts lab reports created in the current calendar month.
   int countReportsInCurrentMonth(List<LabReportRecord> reports) {
     final now = _clock();

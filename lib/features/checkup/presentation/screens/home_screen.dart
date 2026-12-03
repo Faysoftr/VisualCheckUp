@@ -64,6 +64,7 @@ import 'package:visualcheckup/features/medications/data/medication_alarm_schedul
 import 'package:visualcheckup/features/medications/data/medication_reminder_repository.dart';
 import 'package:visualcheckup/features/medications/domain/medication_reminder.dart';
 import 'package:visualcheckup/features/medications/presentation/screens/medication_reminders_screen.dart';
+import 'package:visualcheckup/features/pedometer/data/pedometer_service.dart';
 import 'package:visualcheckup/features/pedometer/presentation/screens/step_counter_screen.dart';
 import 'package:visualcheckup/features/settings/presentation/screens/settings_screen.dart';
 import 'package:visualcheckup/features/settings/presentation/widgets/feature_selection_wizard.dart';
@@ -209,6 +210,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         );
     ContestRepository.revisionNotifier.addListener(_loadContests);
     _loadContests();
+    unawaited(PedometerService.instance.ensureLoaded());
     _bootstrap();
   }
 
@@ -226,6 +228,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     if (state == AppLifecycleState.resumed) {
       _loadSobriety();
       _loadContests();
+      unawaited(PedometerService.instance.refreshSensorConnection());
     }
   }
 

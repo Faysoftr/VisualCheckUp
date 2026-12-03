@@ -6597,6 +6597,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Contest results removed from Home.'**
   String get contestHomeCardRemovedToast;
+
+  /// No description provided for @voiceReadAloudBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Read Aloud'**
+  String get voiceReadAloudBtn;
+
+  /// No description provided for @voiceStopReadingBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get voiceStopReadingBtn;
+
+  /// No description provided for @voiceReadProTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pro Voice Reading'**
+  String get voiceReadProTitle;
+
+  /// No description provided for @voiceReadProBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Listening to scan results, medication leaflet summaries, and lab reports aloud is exclusive to VisualCheckUp Pro members. Upgrade to Pro to hear all your results with one tap.'**
+  String get voiceReadProBody;
+
+  /// No description provided for @voiceReadProUpgradeBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Upgrade to Pro'**
+  String get voiceReadProUpgradeBtn;
+
+  /// No description provided for @voiceReadUnavailableMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice reading could not be started on this device.'**
+  String get voiceReadUnavailableMsg;
 }
 
 class _AppLocalizationsDelegate

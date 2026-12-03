@@ -1,18 +1,32 @@
 import 'dart:async';
+import 'package:cloud_functions/cloud_functions.dart';
+import 'package:firebase_auth/firebase_auth.dart' as fb;
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:visualcheckup/features/doctors/data/doctor_repository.dart';
 import 'package:visualcheckup/features/subscription/data/subscription_repository.dart';
+import 'package:visualcheckup/features/subscription/domain/subscription_models.dart';
+
+typedef StorePurchaseVerifier = Future<Map<String, dynamic>?> Function({
+  required String productId,
+  required String source,
+  required String verificationData,
+  String? purchaseId,
+});
 
 /// Cross-platform in-app purchase service handling iOS StoreKit and Android
 /// Google Play Billing for Pro Subscriptions, Doctor Applications, and
-/// Restore Purchases (Apple Guideline 3.1.1).
+/// Restore Purchases (Apple Guideline 3.1.1) with Cloud Function receipt verification.
 class HealthInAppPurchaseService {
   HealthInAppPurchaseService._();
   static final HealthInAppPurchaseService instance = HealthInAppPurchaseService._();
 
-  final InAppPurchase _iap = InAppPurchase.instance;
+  InAppPurchase get _iap => InAppPurchase.instance;
   StreamSubscription<List<PurchaseDetails>>? _subscription;
+
+  /// Increments whenever a Pro subscription is verified on the server and cached.
+  final ValueNotifier<int> subscriptionRevisionNotifier = ValueNotifier<int>(0);
 
   // Product Identifiers
   static const String proMonthly = 'visualcheckup_pro_monthly';
@@ -36,8 +50,37 @@ class HealthInAppPurchaseService {
   SubscriptionRepository? subscriptionRepository;
   DoctorRepository? doctorRepository;
 
+  String? _activeUserId;
+  StorePurchaseVerifier? _purchaseVerifierOverride;
+  bool _skipStoreCompleteForTest = false;
+
   Function(bool success)? _onDoctorPurchaseCallback;
   Function(String message, {bool isError})? onPurchaseStatus;
+
+  @visibleForTesting
+  void setPurchaseVerifierForTest(
+    StorePurchaseVerifier? verifier, {
+    bool skipStoreComplete = true,
+  }) {
+    _purchaseVerifierOverride = verifier;
+    _skipStoreCompleteForTest = verifier != null && skipStoreComplete;
+  }
+
+  @visibleForTesting
+  void setDoctorPurchaseCallbackForTest(Function(bool success)? callback) {
+    _onDoctorPurchaseCallback = callback;
+  }
+
+  @visibleForTesting
+  Future<void> handlePurchaseUpdatesForTest(
+    List<PurchaseDetails> purchaseDetailsList, {
+    String? userId,
+  }) async {
+    if (userId != null && userId.isNotEmpty) {
+      _activeUserId = userId;
+    }
+    await _handlePurchaseUpdates(purchaseDetailsList);
+  }
 
   /// Initializes the In-App Purchase service and listens to the native purchase stream.
   Future<void> initialize({
@@ -99,6 +142,9 @@ class HealthInAppPurchaseService {
 
   /// Initiates non-consumable Pro subscription (Monthly or Yearly).
   Future<bool> buySubscription(String productId, {String? userId}) async {
+    if (userId != null && userId.isNotEmpty) {
+      _activeUserId = userId;
+    }
     if (!_isAvailable) {
       onPurchaseStatus?.call(
         'Mağaza şu anda kullanılamıyor. Ödeme doğrulanmadan abonelik etkinleştirilemez.',
@@ -136,6 +182,9 @@ class HealthInAppPurchaseService {
     required String doctorUserId,
     Function(bool success)? onCompleted,
   }) async {
+    if (doctorUserId.isNotEmpty) {
+      _activeUserId = doctorUserId;
+    }
     _onDoctorPurchaseCallback = onCompleted;
 
     if (!_isAvailable) {
@@ -175,6 +224,9 @@ class HealthInAppPurchaseService {
 
   /// Restores previous purchases (Strict Apple App Store Guideline 3.1.1 requirement).
   Future<bool> restorePurchases({String? userId}) async {
+    if (userId != null && userId.isNotEmpty) {
+      _activeUserId = userId;
+    }
     if (!_isAvailable) {
       onPurchaseStatus?.call(
         'Mağaza şu anda kullanılamıyor.',
@@ -194,10 +246,71 @@ class HealthInAppPurchaseService {
     }
   }
 
+  String _resolveStoreSource(PurchaseDetails details) {
+    final rawSource = details.verificationData.source.trim().toLowerCase();
+    if (rawSource.contains('app_store') || rawSource.contains('apple')) {
+      return 'app_store';
+    }
+    if (rawSource.contains('google_play') || rawSource.contains('play')) {
+      return 'google_play';
+    }
+    return defaultTargetPlatform == TargetPlatform.iOS
+        ? 'app_store'
+        : 'google_play';
+  }
+
+  Future<Map<String, dynamic>?> _verifyPurchaseWithServer({
+    required String productId,
+    required String source,
+    required String verificationData,
+    String? purchaseId,
+  }) async {
+    if (_purchaseVerifierOverride != null) {
+      return _purchaseVerifierOverride!(
+        productId: productId,
+        source: source,
+        verificationData: verificationData,
+        purchaseId: purchaseId,
+      );
+    }
+
+    try {
+      if (Firebase.apps.isEmpty ||
+          fb.FirebaseAuth.instance.currentUser == null) {
+        return null;
+      }
+      final callable = FirebaseFunctions.instanceFor(
+        region: 'europe-west1',
+      ).httpsCallable('verifyStorePurchase');
+      final response = await callable.call<dynamic>(<String, dynamic>{
+        'productId': productId,
+        'source': source,
+        'verificationData': verificationData,
+        if (purchaseId != null && purchaseId.isNotEmpty)
+          'purchaseId': purchaseId,
+      });
+      final data = response.data;
+      if (data is Map) {
+        return Map<String, dynamic>.from(data);
+      }
+      return null;
+    } catch (e) {
+      debugPrint('[IAP] verifyStorePurchase failed: $e');
+      return null;
+    }
+  }
+
   Future<void> _handlePurchaseUpdates(List<PurchaseDetails> purchaseDetailsList) async {
     for (final purchaseDetails in purchaseDetailsList) {
+      var verifiedForCompletion = false;
+
       if (purchaseDetails.status == PurchaseStatus.pending) {
         onPurchaseStatus?.call('Satın alma işlemi işleniyor, lütfen bekleyin...');
+      } else if (purchaseDetails.status == PurchaseStatus.canceled) {
+        onPurchaseStatus?.call('Satın alma iptal edildi.');
+        _onDoctorPurchaseCallback?.call(false);
+        _onDoctorPurchaseCallback = null;
+        verifiedForCompletion = true;
       } else if (purchaseDetails.status == PurchaseStatus.error) {
         final err = purchaseDetails.error?.message ?? 'Bilinmeyen hata';
         onPurchaseStatus?.call('Satın alma başarısız oldu: $err', isError: true);
@@ -205,29 +318,69 @@ class HealthInAppPurchaseService {
           _onDoctorPurchaseCallback?.call(false);
           _onDoctorPurchaseCallback = null;
         }
+        verifiedForCompletion = true;
       } else if (purchaseDetails.status == PurchaseStatus.purchased ||
           purchaseDetails.status == PurchaseStatus.restored) {
         final productId = purchaseDetails.productID;
+        final source = _resolveStoreSource(purchaseDetails);
+        final tokenOrReceipt = purchaseDetails.verificationData.serverVerificationData;
+
+        onPurchaseStatus?.call('Satın alma doğrulanıyor, lütfen bekleyin...');
+        final verificationResult = await _verifyPurchaseWithServer(
+          productId: productId,
+          source: source,
+          verificationData: tokenOrReceipt,
+          purchaseId: purchaseDetails.purchaseID,
+        );
+
+        final verified =
+            verificationResult != null && verificationResult['verified'] == true;
+
+        if (!verified) {
+          onPurchaseStatus?.call(
+            'Satın alma sunucu tarafından doğrulanamadı. Lütfen internetinizi ve hesabınızı kontrol edin.',
+            isError: true,
+          );
+          if (consumableIds.contains(productId)) {
+            _onDoctorPurchaseCallback?.call(false);
+            _onDoctorPurchaseCallback = null;
+          }
+          continue;
+        }
+
+        verifiedForCompletion = true;
 
         // 1. Pro Subscriptions
         if (subscriptionIds.contains(productId)) {
-          onPurchaseStatus?.call(
-            'Satın alma mağaza tarafından alındı. Sunucu doğrulaması bekleniyor.',
+          final repo = subscriptionRepository ?? SubscriptionRepository();
+          final tier = productId == proYearly
+              ? SubscriptionTier.proYearly
+              : SubscriptionTier.proMonthly;
+          final rawExpires = verificationResult['expiresAt'] as String?;
+          final expiresAt = rawExpires != null
+              ? DateTime.tryParse(rawExpires)
+              : null;
+          await repo.cacheVerifiedSubscription(
+            uid: _activeUserId,
+            tier: tier,
+            expiresAt: expiresAt,
+            storeSource: source,
           );
+          subscriptionRevisionNotifier.value++;
+          onPurchaseStatus?.call('VisualCheckUp Pro aboneliğiniz aktifleştirildi!');
         }
 
         // 2. Doctor Application Package
         if (consumableIds.contains(productId)) {
-          onPurchaseStatus?.call(
-            'Ödeme mağaza tarafından alındı. Doktor paketi sunucu doğrulaması bekleniyor.',
-          );
-          _onDoctorPurchaseCallback?.call(false);
+          _onDoctorPurchaseCallback?.call(true);
           _onDoctorPurchaseCallback = null;
           onPurchaseStatus?.call('Doktor başvuru paketiniz başarıyla onaylandı!');
         }
       }
 
-      if (purchaseDetails.pendingCompletePurchase) {
+      if (verifiedForCompletion &&
+          purchaseDetails.pendingCompletePurchase &&
+          !_skipStoreCompleteForTest) {
         try {
           await _iap.completePurchase(purchaseDetails);
         } catch (e) {

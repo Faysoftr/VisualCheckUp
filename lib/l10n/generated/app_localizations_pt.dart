@@ -3548,4 +3548,24 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get contestHomeCardRemovedToast =>
       'Resultados removidos da tela inicial.';
+
+  @override
+  String get voiceReadAloudBtn => 'Ler em voz alta';
+
+  @override
+  String get voiceStopReadingBtn => 'Parar';
+
+  @override
+  String get voiceReadProTitle => 'Leitura por voz Pro';
+
+  @override
+  String get voiceReadProBody =>
+      'Ouvir resultados de exames visuais, resumos de bulas e relatórios laboratoriais é exclusivo para membros VisualCheckUp Pro. Assine o Pro para ouvir tudo com um toque.';
+
+  @override
+  String get voiceReadProUpgradeBtn => 'Mudar para Pro';
+
+  @override
+  String get voiceReadUnavailableMsg =>
+      'Não foi possível iniciar a leitura por voz neste dispositivo.';
 }

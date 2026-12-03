@@ -1078,5 +1078,11 @@
   "contestAddHomeCardBtn": "添加为首页卡片",
   "contestRemoveHomeCardBtn": "移除首页卡片",
   "contestHomeCardAddedToast": "竞赛结果已作为卡片添加到首页。",
-  "contestHomeCardRemovedToast": "竞赛结果已从首页移除。"
+  "contestHomeCardRemovedToast": "竞赛结果已从首页移除。",
+  "voiceReadAloudBtn": "语音朗读",
+  "voiceStopReadingBtn": "停止",
+  "voiceReadProTitle": "Pro 语音朗读",
+  "voiceReadProBody": "语音收听扫描结果、药品说明书摘要和检验报告为 VisualCheckUp Pro 会员专属功能。升级至 Pro 即可一键收听所有结果。",
+  "voiceReadProUpgradeBtn": "升级至 Pro",
+  "voiceReadUnavailableMsg": "无法在此设备上启动语音朗读。"
 }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:visualcheckup/core/l10n/l10n_extensions.dart';
+import 'package:visualcheckup/core/services/voice_read_aloud_service.dart';
 import 'package:visualcheckup/core/theme/app_theme.dart';
 import 'package:visualcheckup/features/labs_vitals/data/gemini_lab_report_extractor.dart';
 import 'package:visualcheckup/features/labs_vitals/data/lab_document_picker.dart';
@@ -14,6 +15,7 @@ import 'package:visualcheckup/features/labs_vitals/presentation/widgets/trend_sp
 import 'package:visualcheckup/features/subscription/data/subscription_repository.dart';
 import 'package:visualcheckup/features/subscription/domain/subscription_models.dart';
 import 'package:visualcheckup/features/subscription/presentation/screens/pro_paywall_screen.dart';
+import 'package:visualcheckup/features/subscription/presentation/widgets/pro_voice_read_button.dart';
 
 class LabReportsScreen extends StatefulWidget {
   const LabReportsScreen({
@@ -23,6 +25,7 @@ class LabReportsScreen extends StatefulWidget {
     this.aiExtractor,
     this.subscriptionRepository,
     this.userId,
+    this.voiceService,
   });
 
   final LabsVitalsRepository repository;
@@ -30,6 +33,7 @@ class LabReportsScreen extends StatefulWidget {
   final LabDocumentAiExtractor? aiExtractor;
   final SubscriptionRepository? subscriptionRepository;
   final String? userId;
+  final VoiceReadAloudService? voiceService;
 
   @override
   State<LabReportsScreen> createState() => _LabReportsScreenState();
@@ -125,6 +129,10 @@ class _LabReportsScreenState extends State<LabReportsScreen> {
       builder: (_) => _SeniorFriendlyLabReportDetailSheet(
         report: report,
         previousReport: _findPreviousReport(report),
+        subscriptionRepository: _subscriptionRepository,
+        userId: widget.userId,
+        voiceService: widget.voiceService,
+        onUpgradedToPro: _load,
       ),
     );
   }
@@ -1423,10 +1431,18 @@ class _SeniorFriendlyLabReportDetailSheet extends StatefulWidget {
   const _SeniorFriendlyLabReportDetailSheet({
     required this.report,
     required this.previousReport,
+    this.subscriptionRepository,
+    this.userId,
+    this.voiceService,
+    this.onUpgradedToPro,
   });
 
   final LabReportRecord report;
   final LabReportRecord? previousReport;
+  final SubscriptionRepository? subscriptionRepository;
+  final String? userId;
+  final VoiceReadAloudService? voiceService;
+  final VoidCallback? onUpgradedToPro;
 
   @override
   State<_SeniorFriendlyLabReportDetailSheet> createState() =>
@@ -1436,6 +1452,40 @@ class _SeniorFriendlyLabReportDetailSheet extends StatefulWidget {
 class _SeniorFriendlyLabReportDetailSheetState
     extends State<_SeniorFriendlyLabReportDetailSheet> {
   bool _largeText = false;
+
+  String _buildLabReportVoiceText(
+    BuildContext context, {
+    required LabReportRecord report,
+    required List<LabTestItem> abnormalItems,
+    required List<LabTestItem> normalItems,
+  }) {
+    final l10n = context.l10n;
+    final df = DateFormat('dd.MM.yyyy');
+    final parts = <String>[
+      '${report.title}, ${df.format(report.reportDate)}.',
+      report.overallSummary,
+      if (report.suggestedSpecialty.trim().isNotEmpty)
+        l10n.recommendedSpecialtyLabel(report.suggestedSpecialty),
+      if (report.contextualInterpretation != null &&
+          report.contextualInterpretation!.trim().isNotEmpty)
+        report.contextualInterpretation!,
+    ];
+    if (abnormalItems.isNotEmpty) {
+      final itemLines = abnormalItems
+          .map(
+            (i) =>
+                '${i.name}: ${i.formattedValue} (${i.status.localizedLabel(l10n)}). ${i.note}',
+          )
+          .join(' ');
+      parts.add('${l10n.labAttentionSectionTitle}: $itemLines');
+    } else if (report.items.isNotEmpty) {
+      parts.add(l10n.labAllValuesNormalMsg);
+    }
+    if (normalItems.isNotEmpty) {
+      parts.add(l10n.labSeniorNormalBullet(normalItems.length));
+    }
+    return parts.where((p) => p.trim().isNotEmpty).join(' ');
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -1517,6 +1567,25 @@ class _SeniorFriendlyLabReportDetailSheetState
                   onSelected: (v) => setState(() => _largeText = v),
                 ),
               ],
+            ),
+
+            const SizedBox(height: 10),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: ProVoiceReadButton(
+                buttonKey: const Key('lab_report_voice_read_btn'),
+                sessionId: 'lab_${report.id}',
+                subscriptionRepository: widget.subscriptionRepository,
+                userId: widget.userId,
+                voiceService: widget.voiceService,
+                onUpgradedToPro: widget.onUpgradedToPro,
+                textBuilder: () => _buildLabReportVoiceText(
+                  context,
+                  report: report,
+                  abnormalItems: abnormalItems,
+                  normalItems: normalItems,
+                ),
+              ),
             ),
 
             if (report.hasAttachment) ...[

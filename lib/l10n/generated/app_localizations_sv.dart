@@ -3561,4 +3561,24 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String get contestHomeCardRemovedToast =>
       'Tävlingsresultat borttagna från startsidan.';
+
+  @override
+  String get voiceReadAloudBtn => 'Läs upp';
+
+  @override
+  String get voiceStopReadingBtn => 'Stoppa';
+
+  @override
+  String get voiceReadProTitle => 'Pro Uppläsning';
+
+  @override
+  String get voiceReadProBody =>
+      'Att lyssna på skanningsresultat, sammanfattningar av bipacksedlar och labbsvar är exklusivt för VisualCheckUp Pro-medlemmar. Uppgradera till Pro för att höra allt med ett tryck.';
+
+  @override
+  String get voiceReadProUpgradeBtn => 'Uppgradera till Pro';
+
+  @override
+  String get voiceReadUnavailableMsg =>
+      'Uppläsning kunde inte startas på den här enheten.';
 }

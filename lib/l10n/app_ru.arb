@@ -1078,5 +1078,11 @@
   "contestAddHomeCardBtn": "Добавить карточку на главную",
   "contestRemoveHomeCardBtn": "Убрать карточку с главной",
   "contestHomeCardAddedToast": "Итоги конкурса добавлены карточкой на главный экран.",
-  "contestHomeCardRemovedToast": "Карточка итогов конкурса убрана с главного экрана."
+  "contestHomeCardRemovedToast": "Карточка итогов конкурса убрана с главного экрана.",
+  "voiceReadAloudBtn": "Озвучить",
+  "voiceStopReadingBtn": "Остановить",
+  "voiceReadProTitle": "Голосовое чтение Pro",
+  "voiceReadProBody": "Прослушивание результатов сканирования, обзоров инструкций и лабораторных анализов доступно только подписчикам VisualCheckUp Pro. Перейдите на Pro, чтобы слушать одним касанием.",
+  "voiceReadProUpgradeBtn": "Перейти на Pro",
+  "voiceReadUnavailableMsg": "Не удалось запустить голосовое чтение на этом устройстве."
 }
