@@ -1084,5 +1084,12 @@
   "voiceReadProTitle": "القراءة الصوتية Pro",
   "voiceReadProBody": "الاستماع إلى نتائج الفحص وملخصات نشرات الأدوية وتقارير المختبر مخصص لأعضاء VisualCheckUp Pro فقط. قم بالترقية إلى Pro للاستماع بضغطة واحدة.",
   "voiceReadProUpgradeBtn": "الترقية إلى Pro",
-  "voiceReadUnavailableMsg": "تعذّر بدء القراءة الصوتية على هذا الجهاز."
+  "voiceReadUnavailableMsg": "تعذّر بدء القراءة الصوتية على هذا الجهاز.",
+  "menuAbout": "من نحن",
+  "aboutSubtitle": "مساعد التوعية الصحية الشخصية والمتابعة",
+  "aboutContactEmailLabel": "بريد التواصل والدعم",
+  "aboutWebsiteLabel": "الموقع الرسمي",
+  "aboutDeveloperLabel": "المطور",
+  "aboutVersionLabel": "الإصدار",
+  "aboutEmailCopied": "تم نسخ عنوان البريد الإلكتروني"
 }

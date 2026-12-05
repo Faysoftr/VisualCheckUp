@@ -3565,4 +3565,26 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get voiceReadUnavailableMsg =>
       'Не удалось запустить голосовое чтение на этом устройстве.';
+
+  @override
+  String get menuAbout => 'О нас';
+
+  @override
+  String get aboutSubtitle =>
+      'Персональный помощник для контроля и заботы о здоровье';
+
+  @override
+  String get aboutContactEmailLabel => 'Электронная почта поддержки';
+
+  @override
+  String get aboutWebsiteLabel => 'Официальный сайт';
+
+  @override
+  String get aboutDeveloperLabel => 'Разработчик';
+
+  @override
+  String get aboutVersionLabel => 'Версия';
+
+  @override
+  String get aboutEmailCopied => 'Адрес электронной почты скопирован';
 }

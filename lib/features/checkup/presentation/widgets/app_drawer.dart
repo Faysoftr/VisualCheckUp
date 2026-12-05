@@ -10,6 +10,7 @@ import 'package:visualcheckup/features/auth/domain/auth_user.dart';
 import 'package:visualcheckup/features/checkup/domain/check_category.dart';
 import 'package:visualcheckup/features/checkup/presentation/widgets/category_icon.dart';
 import 'package:visualcheckup/features/checkup/presentation/widgets/home_social_showcase.dart';
+import 'package:visualcheckup/features/settings/presentation/screens/about_screen.dart';
 import 'package:visualcheckup/features/skin/domain/skin_check_context.dart';
 
 /// Main side navigation drawer for VisualCheckUp — styled after Social Formula
@@ -862,6 +863,16 @@ class _AppDrawerState extends State<AppDrawer> {
                                 ],
                               ),
                             ),
+                            _DrawerTile(
+                              key: const Key('drawer_settings_about_tile'),
+                              icon: Icons.contact_support_outlined,
+                              label: l10n.menuAbout,
+                              accentColor: AppTheme.primaryTeal,
+                              onTap: () => _closeAndRun(
+                                context,
+                                () => AboutScreen.open(context),
+                              ),
+                            ),
                           ],
                         ),
 
@@ -1213,7 +1224,7 @@ class _AppDrawerState extends State<AppDrawer> {
                           icon: Icons.settings_outlined,
                           accentColor: const Color(0xFF8B5CF6),
                           badgeText:
-                              widget.onOpenFeatureWizard != null ? '6' : '5',
+                              widget.onOpenFeatureWizard != null ? '7' : '6',
                           initiallyExpanded: false,
                           children: [
                             if (widget.onOpenFeatureWizard != null)
@@ -1339,6 +1350,16 @@ class _AppDrawerState extends State<AppDrawer> {
                                     },
                                   ),
                                 ],
+                              ),
+                            ),
+                            _DrawerTile(
+                              key: const Key('drawer_settings_about_tile'),
+                              icon: Icons.contact_support_outlined,
+                              label: l10n.menuAbout,
+                              accentColor: AppTheme.primaryTeal,
+                              onTap: () => _closeAndRun(
+                                context,
+                                () => AboutScreen.open(context),
                               ),
                             ),
                           ],

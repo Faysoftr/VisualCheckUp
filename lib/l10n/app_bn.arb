@@ -1084,5 +1084,12 @@
   "voiceReadProTitle": "Pro ভয়েস রিডিং",
   "voiceReadProBody": "স্ক্যানের ফলাফল, ওষুধের লিফলেট সারাংশ এবং ল্যাব রিপোর্ট শুনে নেওয়া শুধুমাত্র VisualCheckUp Pro সদস্যদের জন্য। এক ট্যাপে শুনতে Pro-তে আপগ্রেড করুন।",
   "voiceReadProUpgradeBtn": "Pro-তে আপগ্রেড করুন",
-  "voiceReadUnavailableMsg": "এই ডিভাইসে ভয়েস রিডিং শুরু করা যায়নি।"
+  "voiceReadUnavailableMsg": "এই ডিভাইসে ভয়েস রিডিং শুরু করা যায়নি।",
+  "menuAbout": "আমাদের সম্পর্কে",
+  "aboutSubtitle": "ব্যক্তিগত স্বাস্থ্য সচেতনতা ও ট্র্যাকিং সহকারী",
+  "aboutContactEmailLabel": "যোগাযোগ ও সাপোর্ট ইমেইল",
+  "aboutWebsiteLabel": "অফিশিয়াল ওয়েবসাইট",
+  "aboutDeveloperLabel": "ডেভেলপার",
+  "aboutVersionLabel": "সংস্করণ",
+  "aboutEmailCopied": "ইমেইল ঠিকানা কপি করা হয়েছে"
 }

@@ -3461,4 +3461,25 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get voiceReadUnavailableMsg => '无法在此设备上启动语音朗读。';
+
+  @override
+  String get menuAbout => '关于我们';
+
+  @override
+  String get aboutSubtitle => '个人健康意识与日常追踪助手';
+
+  @override
+  String get aboutContactEmailLabel => '联系与支持邮箱';
+
+  @override
+  String get aboutWebsiteLabel => '官方网站';
+
+  @override
+  String get aboutDeveloperLabel => '开发者';
+
+  @override
+  String get aboutVersionLabel => '版本';
+
+  @override
+  String get aboutEmailCopied => '邮箱地址已复制';
 }

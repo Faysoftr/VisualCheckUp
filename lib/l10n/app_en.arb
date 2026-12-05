@@ -1718,5 +1718,12 @@
   "voiceReadProTitle": "Pro Voice Reading",
   "voiceReadProBody": "Listening to scan results, medication leaflet summaries, and lab reports aloud is exclusive to VisualCheckUp Pro members. Upgrade to Pro to hear all your results with one tap.",
   "voiceReadProUpgradeBtn": "Upgrade to Pro",
-  "voiceReadUnavailableMsg": "Voice reading could not be started on this device."
+  "voiceReadUnavailableMsg": "Voice reading could not be started on this device.",
+  "menuAbout": "About Us",
+  "aboutSubtitle": "Personal Health Awareness & Tracking Assistant",
+  "aboutContactEmailLabel": "Contact & Support Email",
+  "aboutWebsiteLabel": "Official Website",
+  "aboutDeveloperLabel": "Developer",
+  "aboutVersionLabel": "Version",
+  "aboutEmailCopied": "Email address copied"
 }

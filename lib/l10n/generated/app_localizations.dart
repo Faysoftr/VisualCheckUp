@@ -6633,6 +6633,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Voice reading could not be started on this device.'**
   String get voiceReadUnavailableMsg;
+
+  /// No description provided for @menuAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'About Us'**
+  String get menuAbout;
+
+  /// No description provided for @aboutSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal Health Awareness & Tracking Assistant'**
+  String get aboutSubtitle;
+
+  /// No description provided for @aboutContactEmailLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact & Support Email'**
+  String get aboutContactEmailLabel;
+
+  /// No description provided for @aboutWebsiteLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Official Website'**
+  String get aboutWebsiteLabel;
+
+  /// No description provided for @aboutDeveloperLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Developer'**
+  String get aboutDeveloperLabel;
+
+  /// No description provided for @aboutVersionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Version'**
+  String get aboutVersionLabel;
+
+  /// No description provided for @aboutEmailCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Email address copied'**
+  String get aboutEmailCopied;
 }
 
 class _AppLocalizationsDelegate

@@ -1084,5 +1084,12 @@
   "voiceReadProTitle": "Голосовое чтение Pro",
   "voiceReadProBody": "Прослушивание результатов сканирования, обзоров инструкций и лабораторных анализов доступно только подписчикам VisualCheckUp Pro. Перейдите на Pro, чтобы слушать одним касанием.",
   "voiceReadProUpgradeBtn": "Перейти на Pro",
-  "voiceReadUnavailableMsg": "Не удалось запустить голосовое чтение на этом устройстве."
+  "voiceReadUnavailableMsg": "Не удалось запустить голосовое чтение на этом устройстве.",
+  "menuAbout": "О нас",
+  "aboutSubtitle": "Персональный помощник для контроля и заботы о здоровье",
+  "aboutContactEmailLabel": "Электронная почта поддержки",
+  "aboutWebsiteLabel": "Официальный сайт",
+  "aboutDeveloperLabel": "Разработчик",
+  "aboutVersionLabel": "Версия",
+  "aboutEmailCopied": "Адрес электронной почты скопирован"
 }

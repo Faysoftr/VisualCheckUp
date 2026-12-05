@@ -3577,4 +3577,26 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get voiceReadUnavailableMsg =>
       'La lecture vocale n\'a pas pu démarrer sur cet appareil.';
+
+  @override
+  String get menuAbout => 'À propos';
+
+  @override
+  String get aboutSubtitle =>
+      'Assistant personnel de suivi et de sensibilisation santé';
+
+  @override
+  String get aboutContactEmailLabel => 'E-mail de contact et support';
+
+  @override
+  String get aboutWebsiteLabel => 'Site officiel';
+
+  @override
+  String get aboutDeveloperLabel => 'Développeur';
+
+  @override
+  String get aboutVersionLabel => 'Version';
+
+  @override
+  String get aboutEmailCopied => 'Adresse e-mail copiée';
 }

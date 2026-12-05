@@ -1084,5 +1084,12 @@
   "voiceReadProTitle": "Pro Sesli Okuma",
   "voiceReadProBody": "Tarama sonuçlarını, prospektüs özetlerini ve tahlil raporlarını sesli dinlemek VisualCheckUp Pro üyelerine özeldir. Pro'ya geçerek tüm sonuçları tek dokunuşla dinleyebilirsiniz.",
   "voiceReadProUpgradeBtn": "Pro'ya Geç",
-  "voiceReadUnavailableMsg": "Bu cihazda sesli okuma başlatılamadı."
+  "voiceReadUnavailableMsg": "Bu cihazda sesli okuma başlatılamadı.",
+  "menuAbout": "Hakkımızda",
+  "aboutSubtitle": "Kişisel Sağlık Farkındalığı & Takip Asistanı",
+  "aboutContactEmailLabel": "İletişim & Destek E-postası",
+  "aboutWebsiteLabel": "Resmî Web Sitesi",
+  "aboutDeveloperLabel": "Geliştirici",
+  "aboutVersionLabel": "Sürüm",
+  "aboutEmailCopied": "E-posta adresi kopyalandı"
 }

@@ -1084,5 +1084,12 @@
   "voiceReadProTitle": "Lecture vocale Pro",
   "voiceReadProBody": "L'écoute vocale des résultats d'analyse, des résumés de notice et des bilans de laboratoire est réservée aux membres VisualCheckUp Pro. Passez à Pro pour tout écouter d'un geste.",
   "voiceReadProUpgradeBtn": "Passer à Pro",
-  "voiceReadUnavailableMsg": "La lecture vocale n'a pas pu démarrer sur cet appareil."
+  "voiceReadUnavailableMsg": "La lecture vocale n'a pas pu démarrer sur cet appareil.",
+  "menuAbout": "À propos",
+  "aboutSubtitle": "Assistant personnel de suivi et de sensibilisation santé",
+  "aboutContactEmailLabel": "E-mail de contact et support",
+  "aboutWebsiteLabel": "Site officiel",
+  "aboutDeveloperLabel": "Développeur",
+  "aboutVersionLabel": "Version",
+  "aboutEmailCopied": "Adresse e-mail copiée"
 }

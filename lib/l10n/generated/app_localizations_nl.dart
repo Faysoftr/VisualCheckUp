@@ -3583,4 +3583,26 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String get voiceReadUnavailableMsg =>
       'Voorlezen kon niet worden gestart op dit apparaat.';
+
+  @override
+  String get menuAbout => 'Over ons';
+
+  @override
+  String get aboutSubtitle =>
+      'Persoonlijke assistent voor gezondheidsbewustzijn & tracking';
+
+  @override
+  String get aboutContactEmailLabel => 'Contact- & ondersteunings-e-mail';
+
+  @override
+  String get aboutWebsiteLabel => 'Officiële website';
+
+  @override
+  String get aboutDeveloperLabel => 'Ontwikkelaar';
+
+  @override
+  String get aboutVersionLabel => 'Versie';
+
+  @override
+  String get aboutEmailCopied => 'E-mailadres gekopieerd';
 }

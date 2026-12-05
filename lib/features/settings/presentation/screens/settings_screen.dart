@@ -16,6 +16,7 @@ import 'package:visualcheckup/features/checkup/presentation/widgets/disclaimer_d
 import 'package:visualcheckup/features/growth/data/growth_repository.dart';
 import 'package:visualcheckup/features/labs_vitals/data/lab_report_pdf_generator.dart';
 import 'package:visualcheckup/features/labs_vitals/data/labs_vitals_repository.dart';
+import 'package:visualcheckup/features/settings/presentation/screens/about_screen.dart';
 import 'package:visualcheckup/features/settings/presentation/screens/privacy_policy_screen.dart';
 import 'package:visualcheckup/features/settings/presentation/widgets/feature_selection_wizard.dart';
 
@@ -917,6 +918,18 @@ class _SettingsScreenState extends State<SettingsScreen>
                   title: Text(l10n.menuDisclaimer),
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: () => DisclaimerDialog.show(context, initiallyAgreed: true),
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  key: const Key('settings_about_tile'),
+                  leading: Icon(
+                    Icons.contact_support_outlined,
+                    color: colorScheme.primary,
+                  ),
+                  title: Text(l10n.menuAbout),
+                  subtitle: const Text(AboutScreen.supportEmail),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => AboutScreen.open(context),
                 ),
               ],
             ),

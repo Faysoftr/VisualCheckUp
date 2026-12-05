@@ -3550,4 +3550,25 @@ class AppLocalizationsUr extends AppLocalizations {
   @override
   String get voiceReadUnavailableMsg =>
       'اس ڈیوائس پر صوتی خواندگی شروع نہیں ہو سکی۔';
+
+  @override
+  String get menuAbout => 'ہمارے بارے میں';
+
+  @override
+  String get aboutSubtitle => 'ذاتی صحت کی آگاہی اور ٹریکنگ اسسٹنٹ';
+
+  @override
+  String get aboutContactEmailLabel => 'رابطہ اور سپورٹ ای میل';
+
+  @override
+  String get aboutWebsiteLabel => 'آفیشل ویب سائٹ';
+
+  @override
+  String get aboutDeveloperLabel => 'ڈویلپر';
+
+  @override
+  String get aboutVersionLabel => 'ورژن';
+
+  @override
+  String get aboutEmailCopied => 'ای میل پتہ کاپی ہو گیا';
 }

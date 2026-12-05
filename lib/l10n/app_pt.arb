@@ -1084,5 +1084,12 @@
   "voiceReadProTitle": "Leitura por voz Pro",
   "voiceReadProBody": "Ouvir resultados de exames visuais, resumos de bulas e relatórios laboratoriais é exclusivo para membros VisualCheckUp Pro. Assine o Pro para ouvir tudo com um toque.",
   "voiceReadProUpgradeBtn": "Mudar para Pro",
-  "voiceReadUnavailableMsg": "Não foi possível iniciar a leitura por voz neste dispositivo."
+  "voiceReadUnavailableMsg": "Não foi possível iniciar a leitura por voz neste dispositivo.",
+  "menuAbout": "Sobre nós",
+  "aboutSubtitle": "Assistente pessoal de acompanhamento e consciência em saúde",
+  "aboutContactEmailLabel": "E-mail de contato e suporte",
+  "aboutWebsiteLabel": "Site oficial",
+  "aboutDeveloperLabel": "Desenvolvedor",
+  "aboutVersionLabel": "Versão",
+  "aboutEmailCopied": "Endereço de e-mail copiado"
 }

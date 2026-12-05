@@ -3589,4 +3589,25 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get voiceReadUnavailableMsg => 'Bu cihazda sesli okuma başlatılamadı.';
+
+  @override
+  String get menuAbout => 'Hakkımızda';
+
+  @override
+  String get aboutSubtitle => 'Kişisel Sağlık Farkındalığı & Takip Asistanı';
+
+  @override
+  String get aboutContactEmailLabel => 'İletişim & Destek E-postası';
+
+  @override
+  String get aboutWebsiteLabel => 'Resmî Web Sitesi';
+
+  @override
+  String get aboutDeveloperLabel => 'Geliştirici';
+
+  @override
+  String get aboutVersionLabel => 'Sürüm';
+
+  @override
+  String get aboutEmailCopied => 'E-posta adresi kopyalandı';
 }

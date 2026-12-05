@@ -3581,4 +3581,26 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String get voiceReadUnavailableMsg =>
       'Uppläsning kunde inte startas på den här enheten.';
+
+  @override
+  String get menuAbout => 'Om oss';
+
+  @override
+  String get aboutSubtitle =>
+      'Personlig assistent för hälsomedvetenhet och uppföljning';
+
+  @override
+  String get aboutContactEmailLabel => 'Kontakt- och supportmejl';
+
+  @override
+  String get aboutWebsiteLabel => 'Officiell webbplats';
+
+  @override
+  String get aboutDeveloperLabel => 'Utvecklare';
+
+  @override
+  String get aboutVersionLabel => 'Version';
+
+  @override
+  String get aboutEmailCopied => 'E-postadress kopierad';
 }

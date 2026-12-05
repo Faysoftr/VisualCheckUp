@@ -3557,4 +3557,25 @@ class AppLocalizationsBn extends AppLocalizations {
   @override
   String get voiceReadUnavailableMsg =>
       'এই ডিভাইসে ভয়েস রিডিং শুরু করা যায়নি।';
+
+  @override
+  String get menuAbout => 'আমাদের সম্পর্কে';
+
+  @override
+  String get aboutSubtitle => 'ব্যক্তিগত স্বাস্থ্য সচেতনতা ও ট্র্যাকিং সহকারী';
+
+  @override
+  String get aboutContactEmailLabel => 'যোগাযোগ ও সাপোর্ট ইমেইল';
+
+  @override
+  String get aboutWebsiteLabel => 'অফিশিয়াল ওয়েবসাইট';
+
+  @override
+  String get aboutDeveloperLabel => 'ডেভেলপার';
+
+  @override
+  String get aboutVersionLabel => 'সংস্করণ';
+
+  @override
+  String get aboutEmailCopied => 'ইমেইল ঠিকানা কপি করা হয়েছে';
 }

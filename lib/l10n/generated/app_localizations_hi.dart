@@ -3557,4 +3557,25 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get voiceReadUnavailableMsg =>
       'इस डिवाइस पर वॉइस रीडिंग शुरू नहीं हो सकी।';
+
+  @override
+  String get menuAbout => 'हमारे बारे में';
+
+  @override
+  String get aboutSubtitle => 'व्यक्तिगत स्वास्थ्य जागरूकता और ट्रैकिंग सहायक';
+
+  @override
+  String get aboutContactEmailLabel => 'संपर्क और सहायता ईमेल';
+
+  @override
+  String get aboutWebsiteLabel => 'आधिकारिक वेबसाइट';
+
+  @override
+  String get aboutDeveloperLabel => 'डेवलपर';
+
+  @override
+  String get aboutVersionLabel => 'संस्करण';
+
+  @override
+  String get aboutEmailCopied => 'ईमेल पता कॉपी हो गया';
 }

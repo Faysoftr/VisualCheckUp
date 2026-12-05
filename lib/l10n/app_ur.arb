@@ -1084,5 +1084,12 @@
   "voiceReadProTitle": "Pro صوتی خواندگی",
   "voiceReadProBody": "اسکین کے نتائج، دوا کے پرچے کا خلاصہ اور لیب رپورٹس آواز میں سننا صرف VisualCheckUp Pro اراکین کے لیے ہے۔ ایک ٹیپ سے سننے کے لیے Pro میں اپ گریڈ کریں۔",
   "voiceReadProUpgradeBtn": "Pro پر اپ گریڈ کریں",
-  "voiceReadUnavailableMsg": "اس ڈیوائس پر صوتی خواندگی شروع نہیں ہو سکی۔"
+  "voiceReadUnavailableMsg": "اس ڈیوائس پر صوتی خواندگی شروع نہیں ہو سکی۔",
+  "menuAbout": "ہمارے بارے میں",
+  "aboutSubtitle": "ذاتی صحت کی آگاہی اور ٹریکنگ اسسٹنٹ",
+  "aboutContactEmailLabel": "رابطہ اور سپورٹ ای میل",
+  "aboutWebsiteLabel": "آفیشل ویب سائٹ",
+  "aboutDeveloperLabel": "ڈویلپر",
+  "aboutVersionLabel": "ورژن",
+  "aboutEmailCopied": "ای میل پتہ کاپی ہو گیا"
 }

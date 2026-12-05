@@ -3580,4 +3580,25 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get voiceReadUnavailableMsg =>
       'Voice reading could not be started on this device.';
+
+  @override
+  String get menuAbout => 'About Us';
+
+  @override
+  String get aboutSubtitle => 'Personal Health Awareness & Tracking Assistant';
+
+  @override
+  String get aboutContactEmailLabel => 'Contact & Support Email';
+
+  @override
+  String get aboutWebsiteLabel => 'Official Website';
+
+  @override
+  String get aboutDeveloperLabel => 'Developer';
+
+  @override
+  String get aboutVersionLabel => 'Version';
+
+  @override
+  String get aboutEmailCopied => 'Email address copied';
 }

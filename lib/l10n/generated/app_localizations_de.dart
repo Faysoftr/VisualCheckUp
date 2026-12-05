@@ -3589,4 +3589,26 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get voiceReadUnavailableMsg =>
       'Vorlesen konnte auf diesem Gerät nicht gestartet werden.';
+
+  @override
+  String get menuAbout => 'Über uns';
+
+  @override
+  String get aboutSubtitle =>
+      'Assistent für persönliches Gesundheitsbewusstsein & Tracking';
+
+  @override
+  String get aboutContactEmailLabel => 'Kontakt- & Support-E-Mail';
+
+  @override
+  String get aboutWebsiteLabel => 'Offizielle Website';
+
+  @override
+  String get aboutDeveloperLabel => 'Entwickler';
+
+  @override
+  String get aboutVersionLabel => 'Version';
+
+  @override
+  String get aboutEmailCopied => 'E-Mail-Adresse kopiert';
 }

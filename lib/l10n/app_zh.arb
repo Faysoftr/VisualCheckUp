@@ -1084,5 +1084,12 @@
   "voiceReadProTitle": "Pro 语音朗读",
   "voiceReadProBody": "语音收听扫描结果、药品说明书摘要和检验报告为 VisualCheckUp Pro 会员专属功能。升级至 Pro 即可一键收听所有结果。",
   "voiceReadProUpgradeBtn": "升级至 Pro",
-  "voiceReadUnavailableMsg": "无法在此设备上启动语音朗读。"
+  "voiceReadUnavailableMsg": "无法在此设备上启动语音朗读。",
+  "menuAbout": "关于我们",
+  "aboutSubtitle": "个人健康意识与日常追踪助手",
+  "aboutContactEmailLabel": "联系与支持邮箱",
+  "aboutWebsiteLabel": "官方网站",
+  "aboutDeveloperLabel": "开发者",
+  "aboutVersionLabel": "版本",
+  "aboutEmailCopied": "邮箱地址已复制"
 }

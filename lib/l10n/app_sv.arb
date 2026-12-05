@@ -1084,5 +1084,12 @@
   "voiceReadProTitle": "Pro Uppläsning",
   "voiceReadProBody": "Att lyssna på skanningsresultat, sammanfattningar av bipacksedlar och labbsvar är exklusivt för VisualCheckUp Pro-medlemmar. Uppgradera till Pro för att höra allt med ett tryck.",
   "voiceReadProUpgradeBtn": "Uppgradera till Pro",
-  "voiceReadUnavailableMsg": "Uppläsning kunde inte startas på den här enheten."
+  "voiceReadUnavailableMsg": "Uppläsning kunde inte startas på den här enheten.",
+  "menuAbout": "Om oss",
+  "aboutSubtitle": "Personlig assistent för hälsomedvetenhet och uppföljning",
+  "aboutContactEmailLabel": "Kontakt- och supportmejl",
+  "aboutWebsiteLabel": "Officiell webbplats",
+  "aboutDeveloperLabel": "Utvecklare",
+  "aboutVersionLabel": "Version",
+  "aboutEmailCopied": "E-postadress kopierad"
 }

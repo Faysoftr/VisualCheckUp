@@ -1084,5 +1084,12 @@
   "voiceReadProTitle": "Pro-Vorlesefunktion",
   "voiceReadProBody": "Das Vorlesen von Scan-Ergebnissen, Beipackzettel-Zusammenfassungen und Laborberichten ist VisualCheckUp Pro-Mitgliedern vorbehalten. Wechseln Sie zu Pro, um alle Ergebnisse per Fingertipp anzuhören.",
   "voiceReadProUpgradeBtn": "Auf Pro upgraden",
-  "voiceReadUnavailableMsg": "Vorlesen konnte auf diesem Gerät nicht gestartet werden."
+  "voiceReadUnavailableMsg": "Vorlesen konnte auf diesem Gerät nicht gestartet werden.",
+  "menuAbout": "Über uns",
+  "aboutSubtitle": "Assistent für persönliches Gesundheitsbewusstsein & Tracking",
+  "aboutContactEmailLabel": "Kontakt- & Support-E-Mail",
+  "aboutWebsiteLabel": "Offizielle Website",
+  "aboutDeveloperLabel": "Entwickler",
+  "aboutVersionLabel": "Version",
+  "aboutEmailCopied": "E-Mail-Adresse kopiert"
 }

@@ -1084,5 +1084,12 @@
   "voiceReadProTitle": "Pro वॉइस रीडिंग",
   "voiceReadProBody": "स्कैन परिणाम, दवा पत्रक सारांश और लैब रिपोर्ट सुनना केवल VisualCheckUp Pro सदस्यों के लिए है। एक टैप में सब कुछ सुनने के लिए Pro में अपग्रेड करें।",
   "voiceReadProUpgradeBtn": "Pro में अपग्रेड करें",
-  "voiceReadUnavailableMsg": "इस डिवाइस पर वॉइस रीडिंग शुरू नहीं हो सकी।"
+  "voiceReadUnavailableMsg": "इस डिवाइस पर वॉइस रीडिंग शुरू नहीं हो सकी।",
+  "menuAbout": "हमारे बारे में",
+  "aboutSubtitle": "व्यक्तिगत स्वास्थ्य जागरूकता और ट्रैकिंग सहायक",
+  "aboutContactEmailLabel": "संपर्क और सहायता ईमेल",
+  "aboutWebsiteLabel": "आधिकारिक वेबसाइट",
+  "aboutDeveloperLabel": "डेवलपर",
+  "aboutVersionLabel": "संस्करण",
+  "aboutEmailCopied": "ईमेल पता कॉपी हो गया"
 }

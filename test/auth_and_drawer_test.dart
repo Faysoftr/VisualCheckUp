@@ -2,12 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:visualcheckup/app.dart';
+import 'package:visualcheckup/core/l10n/locale_controller.dart';
 import 'package:visualcheckup/core/theme/theme_controller.dart';
 import 'package:visualcheckup/features/auth/data/auth_service.dart';
 import 'package:visualcheckup/features/auth/domain/auth_user.dart';
 import 'package:visualcheckup/features/checkup/data/history_repository.dart';
 import 'package:visualcheckup/features/checkup/domain/analysis_result.dart';
 import 'package:visualcheckup/features/checkup/domain/check_category.dart';
+import 'package:visualcheckup/features/settings/presentation/screens/about_screen.dart';
+import 'package:visualcheckup/features/settings/presentation/screens/settings_screen.dart';
+import 'package:visualcheckup/l10n/generated/app_localizations.dart';
 
 class _FakeSocialAuthAdapter implements SocialAuthAdapter {
   bool signedOutCalled = false;
@@ -318,5 +322,127 @@ void main() {
       expect(await repo.loadHistory(), isEmpty);
       expect(await authService.loadCurrentUser(), isNull);
     });
+
+    testWidgets(
+      'Drawer Settings & Privacy menu and SettingsScreen open AboutScreen with mycomputerwebtr@gmail.com',
+      (tester) async {
+        tester.platformDispatcher.localesTestValue = const [Locale('tr')];
+        addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+        SharedPreferences.setMockInitialValues({
+          'visualcheckup_disclaimer_v1': true,
+        });
+
+        final authService = LocalAuthService(
+          socialAdapter: _FakeSocialAuthAdapter(),
+        );
+        final themeController = ThemeController();
+        await tester.pumpWidget(
+          VisualCheckUpApp(
+            authService: authService,
+            themeController: themeController,
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.ensureVisible(find.byKey(const Key('login_terms_checkbox')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('login_terms_checkbox')));
+        await tester.pumpAndSettle();
+
+        await tester.ensureVisible(find.text('Apple ile Devam Et'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Apple ile Devam Et'));
+        await tester.pumpAndSettle();
+
+        // 1. Open drawer, expand AYARLAR & GİZLİLİK, verify Hakkımızda tile at bottom.
+        await tester.tap(find.byTooltip('Hesap ve Menü'));
+        await tester.pumpAndSettle();
+
+        final drawerScroll = find
+            .descendant(
+              of: find.byType(Drawer),
+              matching: find.byType(Scrollable),
+            )
+            .first;
+        final settingsAccordion = find.byKey(const Key('drawer_group_settings'));
+        await tester.scrollUntilVisible(
+          settingsAccordion,
+          150,
+          scrollable: drawerScroll,
+        );
+        await tester.ensureVisible(settingsAccordion);
+        await tester.pumpAndSettle();
+        await tester.tap(settingsAccordion);
+        await tester.pumpAndSettle();
+
+        final aboutTile = find.byKey(const Key('drawer_settings_about_tile'));
+        await tester.scrollUntilVisible(
+          aboutTile,
+          150,
+          scrollable: drawerScroll,
+        );
+        await tester.ensureVisible(aboutTile);
+        await tester.pumpAndSettle();
+        expect(
+          find.descendant(of: aboutTile, matching: find.text('Hakkımızda')),
+          findsOneWidget,
+        );
+        await tester.tap(aboutTile);
+        await tester.pumpAndSettle();
+
+        expect(find.byType(AboutScreen), findsOneWidget);
+        expect(find.text('mycomputerwebtr@gmail.com'), findsOneWidget);
+        expect(find.text('https://visualcheckup.blogspot.com'), findsOneWidget);
+
+        // 2. Verify SettingsScreen also has Hakkımızda tile with mycomputerwebtr@gmail.com.
+        final localeController = LocaleController();
+        final historyRepo = HistoryRepository();
+        await tester.pumpWidget(
+          MaterialApp(
+            locale: const Locale('tr'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: SettingsScreen(
+              themeController: themeController,
+              localeController: localeController,
+              historyRepository: historyRepo,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final settingsScroll = find.byType(Scrollable).first;
+        final settingsAboutTile = find.byKey(const Key('settings_about_tile'));
+        await tester.scrollUntilVisible(
+          settingsAboutTile,
+          200,
+          scrollable: settingsScroll,
+        );
+        await tester.ensureVisible(settingsAboutTile);
+        await tester.pumpAndSettle();
+        expect(
+          find.descendant(
+            of: settingsAboutTile,
+            matching: find.text('Hakkımızda'),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: settingsAboutTile,
+            matching: find.text('mycomputerwebtr@gmail.com'),
+          ),
+          findsOneWidget,
+        );
+
+        await tester.tap(settingsAboutTile);
+        await tester.pumpAndSettle();
+        expect(find.byType(AboutScreen), findsOneWidget);
+        expect(find.text('mycomputerwebtr@gmail.com'), findsOneWidget);
+
+        themeController.dispose();
+        localeController.dispose();
+      },
+    );
   });
 }

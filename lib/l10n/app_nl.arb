@@ -1084,5 +1084,12 @@
   "voiceReadProTitle": "Pro Voorleesfunctie",
   "voiceReadProBody": "Het voorlezen van scanresultaten, bijsluitersamenvattingen en labrapporten is exclusief voor VisualCheckUp Pro-leden. Upgrade naar Pro om alles met één tik te beluisteren.",
   "voiceReadProUpgradeBtn": "Upgraden naar Pro",
-  "voiceReadUnavailableMsg": "Voorlezen kon niet worden gestart op dit apparaat."
+  "voiceReadUnavailableMsg": "Voorlezen kon niet worden gestart op dit apparaat.",
+  "menuAbout": "Over ons",
+  "aboutSubtitle": "Persoonlijke assistent voor gezondheidsbewustzijn & tracking",
+  "aboutContactEmailLabel": "Contact- & ondersteunings-e-mail",
+  "aboutWebsiteLabel": "Officiële website",
+  "aboutDeveloperLabel": "Ontwikkelaar",
+  "aboutVersionLabel": "Versie",
+  "aboutEmailCopied": "E-mailadres gekopieerd"
 }

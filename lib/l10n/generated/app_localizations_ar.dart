@@ -3540,4 +3540,25 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get voiceReadUnavailableMsg =>
       'تعذّر بدء القراءة الصوتية على هذا الجهاز.';
+
+  @override
+  String get menuAbout => 'من نحن';
+
+  @override
+  String get aboutSubtitle => 'مساعد التوعية الصحية الشخصية والمتابعة';
+
+  @override
+  String get aboutContactEmailLabel => 'بريد التواصل والدعم';
+
+  @override
+  String get aboutWebsiteLabel => 'الموقع الرسمي';
+
+  @override
+  String get aboutDeveloperLabel => 'المطور';
+
+  @override
+  String get aboutVersionLabel => 'الإصدار';
+
+  @override
+  String get aboutEmailCopied => 'تم نسخ عنوان البريد الإلكتروني';
 }
