@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:visualcheckup/core/l10n/l10n_extensions.dart';
 import 'package:visualcheckup/core/theme/app_theme.dart';
+import 'package:visualcheckup/features/community/data/health_community_repository.dart';
 import 'package:visualcheckup/features/community/data/support_group_repository.dart';
 import 'package:visualcheckup/features/community/data/wellness_wall_repository.dart';
 import 'package:visualcheckup/features/community/domain/health_community_models.dart';
@@ -17,12 +18,14 @@ class CommunityWellnessWallTab extends StatefulWidget {
     required this.myDisplayName,
     required this.myCountryCode,
     required this.repository,
+    this.safetyRepository,
   });
 
   final String myUid;
   final String myDisplayName;
   final String myCountryCode;
   final WellnessWallRepository repository;
+  final HealthCommunityRepository? safetyRepository;
 
   @override
   State<CommunityWellnessWallTab> createState() =>
@@ -33,22 +36,37 @@ class _CommunityWellnessWallTabState extends State<CommunityWellnessWallTab> {
   bool _loading = true;
   ChronicCondition? _conditionFilter;
   List<WellnessWallPost> _posts = const [];
+  Set<String> _blockedUids = const {};
+  late final HealthCommunityRepository _safetyRepo;
 
   @override
   void initState() {
     super.initState();
+    _safetyRepo = widget.safetyRepository ?? HealthCommunityRepository();
     _loadPosts();
   }
 
   Future<void> _loadPosts() async {
+    final blocked = await _safetyRepo.loadBlockedUsers(widget.myUid);
     final posts = await widget.repository.loadPosts(
       conditionFilter: _conditionFilter,
     );
     if (!mounted) return;
     setState(() {
-      _posts = posts;
+      _blockedUids = blocked;
+      _posts = posts.where((p) => !blocked.contains(p.authorUid)).toList();
       _loading = false;
     });
+  }
+
+  Future<void> _blockWallUser(String targetUid) async {
+    final l10n = context.l10n;
+    await _safetyRepo.blockUser(myUid: widget.myUid, targetUid: targetUid);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(l10n.commBlockedToast)),
+    );
+    await _loadPosts();
   }
 
   Future<void> _toggleLike(WellnessWallPost post) async {
@@ -86,7 +104,9 @@ class _CommunityWellnessWallTabState extends State<CommunityWellnessWallTab> {
   }
 
   Future<void> _openCommentsSheet(WellnessWallPost post) async {
-    final initialComments = await widget.repository.loadComments(post.id);
+    final initialComments = (await widget.repository.loadComments(post.id))
+        .where((c) => !_blockedUids.contains(c.authorUid))
+        .toList();
     if (!mounted) return;
 
     await showModalBottomSheet<void>(
@@ -95,6 +115,9 @@ class _CommunityWellnessWallTabState extends State<CommunityWellnessWallTab> {
       showDragHandle: true,
       useSafeArea: true,
       builder: (_) => _WallCommentsSheet(
+        myUid: widget.myUid,
+        safetyRepository: _safetyRepo,
+        initialBlockedUids: _blockedUids,
         initialComments: initialComments,
         onAddComment: (text) async {
           final added = await widget.repository.addComment(
@@ -104,8 +127,12 @@ class _CommunityWellnessWallTabState extends State<CommunityWellnessWallTab> {
             text: text,
           );
           if (added == null) return null;
-          return widget.repository.loadComments(post.id);
+          final blocked = await _safetyRepo.loadBlockedUsers(widget.myUid);
+          return (await widget.repository.loadComments(post.id))
+              .where((c) => !blocked.contains(c.authorUid))
+              .toList();
         },
+        onUserBlocked: _loadPosts,
       ),
     );
     await _loadPosts();
@@ -280,6 +307,23 @@ class _CommunityWellnessWallTabState extends State<CommunityWellnessWallTab> {
                                       ],
                                     ),
                                   ),
+                                if (post.authorUid != widget.myUid)
+                                  _UgcSafetyMenu(
+                                    buttonKey: Key(
+                                      'wall_post_safety_menu_${post.id}',
+                                    ),
+                                    onReport: () => showCommunityReportDialog(
+                                      context: context,
+                                      repository: _safetyRepo,
+                                      reporterUid: widget.myUid,
+                                      targetType: 'wall_post',
+                                      targetId: post.id,
+                                      targetUserUid: post.authorUid,
+                                      onUserBlocked: _loadPosts,
+                                    ),
+                                    onBlock: () =>
+                                        _blockWallUser(post.authorUid),
+                                  ),
                               ],
                             ),
                             if (post.condition != null) ...[
@@ -374,6 +418,7 @@ class CommunitySupportGroupsTab extends StatefulWidget {
     required this.myCountryCode,
     required this.myLanguageCode,
     required this.repository,
+    this.safetyRepository,
   });
 
   final String myUid;
@@ -381,6 +426,7 @@ class CommunitySupportGroupsTab extends StatefulWidget {
   final String myCountryCode;
   final String myLanguageCode;
   final SupportGroupRepository repository;
+  final HealthCommunityRepository? safetyRepository;
 
   @override
   State<CommunitySupportGroupsTab> createState() =>
@@ -428,6 +474,7 @@ class _CommunitySupportGroupsTabState extends State<CommunitySupportGroupsTab> {
           myUid: widget.myUid,
           myDisplayName: widget.myDisplayName,
           repository: widget.repository,
+          safetyRepository: widget.safetyRepository,
         ),
       ),
     );
@@ -671,12 +718,14 @@ class SupportGroupChatScreen extends StatefulWidget {
     required this.myUid,
     required this.myDisplayName,
     required this.repository,
+    this.safetyRepository,
   });
 
   final HealthSupportGroup group;
   final String myUid;
   final String myDisplayName;
   final SupportGroupRepository repository;
+  final HealthCommunityRepository? safetyRepository;
 
   @override
   State<SupportGroupChatScreen> createState() => _SupportGroupChatScreenState();
@@ -686,10 +735,12 @@ class _SupportGroupChatScreenState extends State<SupportGroupChatScreen> {
   final TextEditingController _inputCtrl = TextEditingController();
   bool _loading = true;
   List<SupportGroupMessage> _messages = const [];
+  late final HealthCommunityRepository _safetyRepo;
 
   @override
   void initState() {
     super.initState();
+    _safetyRepo = widget.safetyRepository ?? HealthCommunityRepository();
     _loadMessages();
   }
 
@@ -700,12 +751,23 @@ class _SupportGroupChatScreenState extends State<SupportGroupChatScreen> {
   }
 
   Future<void> _loadMessages() async {
+    final blocked = await _safetyRepo.loadBlockedUsers(widget.myUid);
     final msgs = await widget.repository.loadMessages(widget.group.id);
     if (!mounted) return;
     setState(() {
-      _messages = msgs;
+      _messages = msgs.where((m) => !blocked.contains(m.senderUid)).toList();
       _loading = false;
     });
+  }
+
+  Future<void> _blockSender(String senderUid) async {
+    final l10n = context.l10n;
+    await _safetyRepo.blockUser(myUid: widget.myUid, targetUid: senderUid);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(l10n.commBlockedToast)),
+    );
+    await _loadMessages();
   }
 
   Future<void> _send() async {
@@ -784,13 +846,35 @@ class _SupportGroupChatScreenState extends State<SupportGroupChatScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               if (!isMe)
-                                Text(
-                                  msg.senderName,
-                                  style: TextStyle(
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.w800,
-                                    color: colorScheme.primary,
-                                  ),
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        msg.senderName,
+                                        style: TextStyle(
+                                          fontSize: 11.5,
+                                          fontWeight: FontWeight.w800,
+                                          color: colorScheme.primary,
+                                        ),
+                                      ),
+                                    ),
+                                    _UgcSafetyMenu(
+                                      buttonKey: Key(
+                                        'group_msg_safety_menu_${msg.id}',
+                                      ),
+                                      onReport: () => showCommunityReportDialog(
+                                        context: context,
+                                        repository: _safetyRepo,
+                                        reporterUid: widget.myUid,
+                                        targetType: 'group_message',
+                                        targetId: '${widget.group.id}_${msg.id}',
+                                        targetUserUid: msg.senderUid,
+                                        onUserBlocked: _loadMessages,
+                                      ),
+                                      onBlock: () =>
+                                          _blockSender(msg.senderUid),
+                                    ),
+                                  ],
                                 ),
                               Text(
                                 msg.text,
@@ -990,12 +1074,20 @@ class _CreateWallPostSheetState extends State<_CreateWallPostSheet> {
 
 class _WallCommentsSheet extends StatefulWidget {
   const _WallCommentsSheet({
+    required this.myUid,
+    required this.safetyRepository,
+    required this.initialBlockedUids,
     required this.initialComments,
     required this.onAddComment,
+    required this.onUserBlocked,
   });
 
+  final String myUid;
+  final HealthCommunityRepository safetyRepository;
+  final Set<String> initialBlockedUids;
   final List<WellnessWallComment> initialComments;
   final Future<List<WellnessWallComment>?> Function(String text) onAddComment;
+  final Future<void> Function() onUserBlocked;
 
   @override
   State<_WallCommentsSheet> createState() => _WallCommentsSheetState();
@@ -1004,11 +1096,34 @@ class _WallCommentsSheet extends StatefulWidget {
 class _WallCommentsSheetState extends State<_WallCommentsSheet> {
   final TextEditingController _commentCtrl = TextEditingController();
   late List<WellnessWallComment> _comments;
+  late Set<String> _blockedUids;
 
   @override
   void initState() {
     super.initState();
-    _comments = widget.initialComments;
+    _blockedUids = Set<String>.from(widget.initialBlockedUids);
+    _comments = widget.initialComments
+        .where((c) => !_blockedUids.contains(c.authorUid))
+        .toList();
+  }
+
+  Future<void> _blockCommentAuthor(String authorUid) async {
+    final l10n = context.l10n;
+    await widget.safetyRepository.blockUser(
+      myUid: widget.myUid,
+      targetUid: authorUid,
+    );
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(l10n.commBlockedToast)),
+    );
+    setState(() {
+      _blockedUids.add(authorUid);
+      _comments = _comments
+          .where((c) => !_blockedUids.contains(c.authorUid))
+          .toList();
+    });
+    await widget.onUserBlocked();
   }
 
   @override
@@ -1108,6 +1223,39 @@ class _WallCommentsSheetState extends State<_WallCommentsSheet> {
                                         fontWeight: FontWeight.w800,
                                       ),
                                     ),
+                                  ),
+                                if (c.authorUid != widget.myUid)
+                                  _UgcSafetyMenu(
+                                    buttonKey: Key(
+                                      'wall_comment_safety_menu_${c.id}',
+                                    ),
+                                    onReport: () => showCommunityReportDialog(
+                                      context: context,
+                                      repository: widget.safetyRepository,
+                                      reporterUid: widget.myUid,
+                                      targetType: 'wall_comment',
+                                      targetId: c.id,
+                                      targetUserUid: c.authorUid,
+                                      onUserBlocked: () async {
+                                        final blocked = await widget
+                                            .safetyRepository
+                                            .loadBlockedUsers(widget.myUid);
+                                        if (!mounted) return;
+                                        setState(() {
+                                          _blockedUids = blocked;
+                                          _comments = _comments
+                                              .where(
+                                                (x) => !blocked.contains(
+                                                  x.authorUid,
+                                                ),
+                                              )
+                                              .toList();
+                                        });
+                                        await widget.onUserBlocked();
+                                      },
+                                    ),
+                                    onBlock: () =>
+                                        _blockCommentAuthor(c.authorUid),
                                   ),
                               ],
                             ),
@@ -1297,6 +1445,65 @@ class _CreateSupportGroupSheetState extends State<_CreateSupportGroupSheet> {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Compact Report + Block menu shown on community posts, comments, and group
+/// chat messages (Apple Guideline 1.2 compliance).
+class _UgcSafetyMenu extends StatelessWidget {
+  const _UgcSafetyMenu({
+    required this.buttonKey,
+    required this.onReport,
+    required this.onBlock,
+  });
+
+  final Key buttonKey;
+  final Future<void> Function() onReport;
+  final Future<void> Function() onBlock;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final colorScheme = Theme.of(context).colorScheme;
+    return PopupMenuButton<String>(
+      key: buttonKey,
+      padding: EdgeInsets.zero,
+      iconSize: 18,
+      icon: Icon(
+        Icons.more_vert_rounded,
+        size: 18,
+        color: colorScheme.onSurfaceVariant,
+      ),
+      onSelected: (value) async {
+        if (value == 'report') {
+          await onReport();
+        } else if (value == 'block') {
+          await onBlock();
+        }
+      },
+      itemBuilder: (_) => [
+        PopupMenuItem(
+          value: 'report',
+          child: Row(
+            children: [
+              Icon(Icons.flag_outlined, size: 18, color: colorScheme.error),
+              const SizedBox(width: 8),
+              Expanded(child: Text(l10n.commReportTitle)),
+            ],
+          ),
+        ),
+        PopupMenuItem(
+          value: 'block',
+          child: Row(
+            children: [
+              Icon(Icons.block_rounded, size: 18, color: colorScheme.error),
+              const SizedBox(width: 8),
+              Expanded(child: Text(l10n.commBlockUser)),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

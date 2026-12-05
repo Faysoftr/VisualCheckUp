@@ -1209,7 +1209,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get loginTermsModalBody =>
-      '• Aucun diagnostic médical : VisualCheckUp n’est pas un dispositif médical et ne remplace pas la consultation d’un médecin.\n\n• Sensibilisation uniquement : Les contrôles visuels, bilans sanguins et courbes IMC/croissance servent uniquement au suivi personnel et à la préparation médicale.\n\n• Urgence : En cas de douleur thoracique, essoufflement ou symptôme grave, contactez immédiatement les urgences.\n\n• Confidentialité : Vos données restent par défaut uniquement sur votre appareil.';
+      '• Aucun diagnostic médical : VisualCheckUp n’est pas un dispositif médical et ne remplace pas la consultation d’un médecin.\n\n• Sensibilisation uniquement : Les contrôles visuels, bilans sanguins et courbes IMC/croissance servent uniquement au suivi personnel et à la préparation médicale.\n\n• Urgence : En cas de douleur thoracique, essoufflement ou symptôme grave, contactez immédiatement les urgences.\n\n• Confidentialité : Vos données restent par défaut uniquement sur votre appareil.\n\n• Communauté et tolérance zéro : Tout contenu répréhensible, harcèlement ou comportement abusif est strictement interdit. Les utilisateurs peuvent signaler un contenu (examiné sous 24 h) et bloquer immédiatement tout utilisateur abusif.';
 
   @override
   String get loginTermsAcceptBtn => 'J’ai lu et j’accepte';
@@ -3599,4 +3599,8 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get aboutEmailCopied => 'Adresse e-mail copiée';
+
+  @override
+  String get loginTermsReadFullEula =>
+      'Conditions d’utilisation complètes (EULA)';
 }

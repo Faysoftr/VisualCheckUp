@@ -1162,7 +1162,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get loginTermsModalBody =>
-      '• 非医疗诊断：VisualCheckUp 不是医疗器械，不能替代专业医生的诊断或治疗。\n\n• 仅供参考：视觉检查、化验单摘要与身高体重/BMI评估仅用于日常健康记录与就医准备。\n\n• 紧急提示：如出现胸痛、呼吸困难、剧烈疼痛或突发症状，请立即前往医院急诊。\n\n• 隐私保护：您的健康数据默认仅保存在本地设备，不会向第三方出售或共享。';
+      '• 非医疗诊断：VisualCheckUp 不是医疗器械，不能替代专业医生的诊断或治疗。\n\n• 仅供参考：视觉检查、化验单摘要与身高体重/BMI评估仅用于日常健康记录与就医准备。\n\n• 紧急提示：如出现胸痛、呼吸困难、剧烈疼痛或突发症状，请立即前往医院急诊。\n\n• 隐私保护：您的健康数据默认仅保存在本地设备，不会向第三方出售或共享。\n\n• 社区与零容忍政策：严禁任何令人反感的内容、骚扰或滥用行为。用户可举报违规内容（24小时内审核）并立即拉黑违规用户。';
 
   @override
   String get loginTermsAcceptBtn => '我已阅读并同意';
@@ -3482,4 +3482,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get aboutEmailCopied => '邮箱地址已复制';
+
+  @override
+  String get loginTermsReadFullEula => '完整使用条款 (EULA)';
 }

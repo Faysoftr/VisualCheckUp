@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:visualcheckup/core/l10n/l10n_extensions.dart';
 import 'package:visualcheckup/core/l10n/locale_controller.dart';
 import 'package:visualcheckup/core/theme/app_theme.dart';
@@ -78,11 +79,35 @@ class _LoginScreenState extends State<LoginScreen> {
           ],
         ),
         content: SingleChildScrollView(
-          child: Text(
-            l10n.loginTermsModalBody,
-            style: Theme.of(
-              dialogContext,
-            ).textTheme.bodyMedium?.copyWith(height: 1.45),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                l10n.loginTermsModalBody,
+                style: Theme.of(
+                  dialogContext,
+                ).textTheme.bodyMedium?.copyWith(height: 1.45),
+              ),
+              const SizedBox(height: 8),
+              TextButton.icon(
+                style: TextButton.styleFrom(padding: EdgeInsets.zero),
+                onPressed: () async {
+                  try {
+                    await launchUrl(
+                      Uri.parse(
+                        'https://visualcheckup.blogspot.com/p/terms-of-service.html',
+                      ),
+                      mode: LaunchMode.externalApplication,
+                    );
+                  } catch (_) {
+                    // Ignore on headless/test hosts.
+                  }
+                },
+                icon: const Icon(Icons.open_in_new_rounded, size: 16),
+                label: Text(l10n.loginTermsReadFullEula),
+              ),
+            ],
           ),
         ),
         actions: [

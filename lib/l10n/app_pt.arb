@@ -358,7 +358,7 @@
   "loginTermsCheckbox": "Entendo que o VisualCheckUp não fornece diagnóstico médico definitivo, serve apenas para orientação inicial, e aceito os Termos de uso.",
   "loginTermsRequiredMsg": "Aceite os Termos de uso e o aviso médico antes de entrar.",
   "loginTermsReadMore": "Ler termos",
-  "loginTermsModalBody": "• Sem diagnóstico médico: O VisualCheckUp não é um dispositivo médico e não substitui consulta ou tratamento médico.\n\n• Apenas orientação: Verificações visuais, resumos de exames e escalas de IMC/crescimento auxiliam no acompanhamento pessoal e na consulta médica.\n\n• Emergência: Em caso de dor no peito, falta de ar ou sintomas graves, procure atendimento de emergência imediatamente.\n\n• Privacidade: Seus dados permanecem armazenados apenas no seu dispositivo por padrão.",
+  "loginTermsModalBody": "• Sem diagnóstico médico: O VisualCheckUp não é um dispositivo médico e não substitui consulta ou tratamento médico.\n\n• Apenas orientação: Verificações visuais, resumos de exames e escalas de IMC/crescimento auxiliam no acompanhamento pessoal e na consulta médica.\n\n• Emergência: Em caso de dor no peito, falta de ar ou sintomas graves, procure atendimento de emergência imediatamente.\n\n• Privacidade: Seus dados permanecem armazenados apenas no seu dispositivo por padrão.\n\n• Comunidade e tolerância zero: Conteúdo ofensivo, assédio ou comportamento abusivo não é tolerado. Usuários podem denunciar conteúdo (análise em 24 horas) e bloquear usuários imediatamente.",
   "loginTermsAcceptBtn": "Li e aceito",
   "atlasFilterAll": "Atlas Ilustrado ({count})",
   "atlasFilterUrgent": "Sinais Urgentes ({count})",
@@ -1091,5 +1091,6 @@
   "aboutWebsiteLabel": "Site oficial",
   "aboutDeveloperLabel": "Desenvolvedor",
   "aboutVersionLabel": "Versão",
-  "aboutEmailCopied": "Endereço de e-mail copiado"
+  "aboutEmailCopied": "Endereço de e-mail copiado",
+  "loginTermsReadFullEula": "Termos de Uso completos (EULA)"
 }

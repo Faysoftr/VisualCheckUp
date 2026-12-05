@@ -1,5 +1,6 @@
-import 'dart:typed_data';
+import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:visualcheckup/core/l10n/l10n_extensions.dart';
@@ -360,8 +361,12 @@ class _AdminPanelScreenState extends State<AdminPanelScreen>
                         visualDensity: VisualDensity.compact,
                         avatar: const Icon(Icons.check_circle_rounded,
                             size: 14, color: Color(0xFF16A34A)),
-                        label: const Text('Google Play ile Ödendi',
-                            style: TextStyle(fontSize: 11)),
+                        label: Text(
+                          (!kIsWeb && Platform.isIOS)
+                              ? 'App Store ile Ödendi'
+                              : 'Google Play ile Ödendi',
+                          style: const TextStyle(fontSize: 11),
+                        ),
                       ),
                     if (doc.documentUrl != null && doc.documentUrl!.isNotEmpty)
                       OutlinedButton.icon(

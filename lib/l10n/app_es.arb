@@ -358,7 +358,7 @@
   "loginTermsCheckbox": "Entiendo que VisualCheckUp no ofrece un diagnóstico médico definitivo, es solo orientativo y acepto los Términos de uso.",
   "loginTermsRequiredMsg": "Debes aceptar los Términos de uso y el aviso médico antes de iniciar sesión.",
   "loginTermsReadMore": "Leer términos",
-  "loginTermsModalBody": "• Sin diagnóstico médico: VisualCheckUp no es un dispositivo médico ni sustituye la evaluación o tratamiento de un profesional de la salud.\n\n• Solo orientación: Los controles visuales, resúmenes de análisis y escalas de IMC/crecimiento sirven únicamente para seguimiento personal y consulta médica.\n\n• Emergencias: Ante dolor intenso, dolor de pecho, falta de aire o síntomas urgentes, acude de inmediato a urgencias.\n\n• Privacidad: Tus datos se guardan de forma predeterminada solo en tu dispositivo.",
+  "loginTermsModalBody": "• Sin diagnóstico médico: VisualCheckUp no es un dispositivo médico ni sustituye la evaluación o tratamiento de un profesional de la salud.\n\n• Solo orientación: Los controles visuales, resúmenes de análisis y escalas de IMC/crecimiento sirven únicamente para seguimiento personal y consulta médica.\n\n• Emergencias: Ante dolor intenso, dolor de pecho, falta de aire o síntomas urgentes, acude de inmediato a urgencias.\n\n• Privacidad: Tus datos se guardan de forma predeterminada solo en tu dispositivo.\n\n• Comunidad y tolerancia cero: No se tolera contenido ofensivo, acoso ni comportamiento abusivo. Los usuarios pueden reportar contenido (revisión en 24 horas) y bloquear usuarios de inmediato.",
   "loginTermsAcceptBtn": "He leído y acepto",
   "atlasFilterAll": "Atlas Ilustrado ({count})",
   "atlasFilterUrgent": "Signos Urgentes ({count})",
@@ -1091,5 +1091,6 @@
   "aboutWebsiteLabel": "Sitio web oficial",
   "aboutDeveloperLabel": "Desarrollador",
   "aboutVersionLabel": "Versión",
-  "aboutEmailCopied": "Dirección de correo copiada"
+  "aboutEmailCopied": "Dirección de correo copiada",
+  "loginTermsReadFullEula": "Términos de uso completos (EULA)"
 }

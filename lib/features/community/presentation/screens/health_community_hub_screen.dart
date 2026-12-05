@@ -327,6 +327,7 @@ class _HealthCommunityHubScreenState extends State<HealthCommunityHubScreen>
                       widget.currentUser.displayName,
                   myCountryCode: _myProfile?.countryCode ?? 'TR',
                   repository: _wallRepository,
+                  safetyRepository: widget.repository,
                 ),
                 CommunitySupportGroupsTab(
                   myUid: _myUid,
@@ -335,6 +336,7 @@ class _HealthCommunityHubScreenState extends State<HealthCommunityHubScreen>
                   myCountryCode: _myProfile?.countryCode ?? 'TR',
                   myLanguageCode: _myProfile?.languageCode ?? 'tr',
                   repository: _groupRepository,
+                  safetyRepository: widget.repository,
                 ),
                 _buildMessagesTab(context),
                 SocialProfileView(

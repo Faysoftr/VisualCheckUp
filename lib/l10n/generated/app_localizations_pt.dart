@@ -1206,7 +1206,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get loginTermsModalBody =>
-      '• Sem diagnóstico médico: O VisualCheckUp não é um dispositivo médico e não substitui consulta ou tratamento médico.\n\n• Apenas orientação: Verificações visuais, resumos de exames e escalas de IMC/crescimento auxiliam no acompanhamento pessoal e na consulta médica.\n\n• Emergência: Em caso de dor no peito, falta de ar ou sintomas graves, procure atendimento de emergência imediatamente.\n\n• Privacidade: Seus dados permanecem armazenados apenas no seu dispositivo por padrão.';
+      '• Sem diagnóstico médico: O VisualCheckUp não é um dispositivo médico e não substitui consulta ou tratamento médico.\n\n• Apenas orientação: Verificações visuais, resumos de exames e escalas de IMC/crescimento auxiliam no acompanhamento pessoal e na consulta médica.\n\n• Emergência: Em caso de dor no peito, falta de ar ou sintomas graves, procure atendimento de emergência imediatamente.\n\n• Privacidade: Seus dados permanecem armazenados apenas no seu dispositivo por padrão.\n\n• Comunidade e tolerância zero: Conteúdo ofensivo, assédio ou comportamento abusivo não é tolerado. Usuários podem denunciar conteúdo (análise em 24 horas) e bloquear usuários imediatamente.';
 
   @override
   String get loginTermsAcceptBtn => 'Li e aceito';
@@ -3590,4 +3590,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get aboutEmailCopied => 'Endereço de e-mail copiado';
+
+  @override
+  String get loginTermsReadFullEula => 'Termos de Uso completos (EULA)';
 }

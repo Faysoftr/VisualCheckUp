@@ -432,6 +432,12 @@ class _HealthChatScreenState extends State<HealthChatScreen> {
         reporterUid: widget.myUid,
         targetType: 'message',
         targetId: '${_chatId}_${msg.id}',
+        targetUserUid: msg.senderId,
+        onUserBlocked: () {
+          if (mounted) {
+            setState(() => _iBlockedPeer = true);
+          }
+        },
       );
     }
   }
@@ -505,6 +511,12 @@ class _HealthChatScreenState extends State<HealthChatScreen> {
                   reporterUid: widget.myUid,
                   targetType: 'profile',
                   targetId: widget.peer.uid,
+                  targetUserUid: widget.peer.uid,
+                  onUserBlocked: () {
+                    if (mounted) {
+                      setState(() => _iBlockedPeer = true);
+                    }
+                  },
                 );
               } else if (value == 'block') {
                 await _toggleBlock();

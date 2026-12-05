@@ -1217,7 +1217,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get loginTermsModalBody =>
-      '• Kesin Teşhis Koymaz: VisualCheckUp tıbbi bir cihaz değildir; hastalık tanısı koymaz, tedavi önermez ve doktor muayenesinin yerini almaz.\n\n• Yalnızca Ön Farkındalık: Görsel kontroller, kan tahlili özetleri ve boy/kilo/VKİ skalaları yalnızca kişisel takip ve doktor görüşmesine hazırlık amaçlıdır.\n\n• Acil Durum Uyarısı: Şiddetli ağrı, göğüs ağrısı, nefes darlığı, ani görme kaybı veya acil belirtilerde vakit kaybetmeden 112’ye ya da en yakın sağlık kuruluşuna başvurun.\n\n• Gizlilik: Sağlık verileriniz varsayılan olarak yalnızca cihazınızda saklanır ve üçüncü taraflarla paylaşılmaz.';
+      '• Kesin Teşhis Koymaz: VisualCheckUp tıbbi bir cihaz değildir; hastalık tanısı koymaz, tedavi önermez ve doktor muayenesinin yerini almaz.\n\n• Yalnızca Ön Farkındalık: Görsel kontroller, kan tahlili özetleri ve boy/kilo/VKİ skalaları yalnızca kişisel takip ve doktor görüşmesine hazırlık amaçlıdır.\n\n• Acil Durum Uyarısı: Şiddetli ağrı, göğüs ağrısı, nefes darlığı, ani görme kaybı veya acil belirtilerde vakit kaybetmeden 112’ye ya da en yakın sağlık kuruluşuna başvurun.\n\n• Gizlilik: Sağlık verileriniz varsayılan olarak yalnızca cihazınızda saklanır ve üçüncü taraflarla paylaşılmaz.\n\n• Topluluk & Sıfır Tolerans Politikası: Rahatsız edici içerik, taciz, yanıltıcı tıbbi yönlendirme ve kötüye kullanıma kesinlikle sıfır tolerans uygulanır. Kullanıcılar uygunsuz içerikleri bildirebilir (24 saat içinde incelenir) ve kötüye kullanan kişileri anında engelleyebilir.';
 
   @override
   String get loginTermsAcceptBtn => 'Okudum, Onaylıyorum';
@@ -3610,4 +3610,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get aboutEmailCopied => 'E-posta adresi kopyalandı';
+
+  @override
+  String get loginTermsReadFullEula => 'Tam Kullanım Koşulları (EULA)';
 }

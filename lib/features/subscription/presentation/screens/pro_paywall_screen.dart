@@ -1,4 +1,9 @@
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:in_app_purchase/in_app_purchase.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:visualcheckup/core/iap/in_app_purchase_service.dart';
 import 'package:visualcheckup/core/l10n/l10n_extensions.dart';
 import 'package:visualcheckup/core/theme/app_theme.dart';
@@ -20,6 +25,22 @@ class ProPaywallScreen extends StatefulWidget {
   final String? userId;
   final bool triggeredByLabLimit;
 
+  /// Platform-specific auto-renewal disclosure text (Apple Guideline 2.3.10
+  /// forbids mentioning Google Play inside iOS App Store binaries).
+  static String storeBillingDisclosure({
+    required bool isIos,
+    bool isTurkish = true,
+  }) {
+    if (isIos) {
+      return isTurkish
+          ? 'Ödeme, satın alma onayının ardından Apple Kimliği (App Store) hesabınızdan tahsil edilir. Abonelik, geçerli dönemin bitiminden en az 24 saat önce iptal edilmediği sürece otomatik yenilenir. Aboneliğinizi dilediğiniz zaman Apple Kimliği hesap ayarlarınızdan yönetebilir veya iptal edebilirsiniz.'
+          : 'Payment will be charged to your Apple ID account at confirmation of purchase. Subscription automatically renews unless canceled at least 24 hours before the end of the current period. You can manage and cancel your subscriptions in your App Store Account Settings.';
+    }
+    return isTurkish
+        ? 'Ödeme, satın alma onayının ardından Google Play hesabınızdan tahsil edilir. Abonelik, geçerli dönemin bitiminden en az 24 saat önce iptal edilmediği sürece otomatik yenilenir. Aboneliğinizi dilediğiniz zaman Google Play hesap ayarlarınızdan yönetebilir veya iptal edebilirsiniz.'
+        : 'Payment will be charged to your Google Play account at confirmation of purchase. Subscription automatically renews unless canceled at least 24 hours before the end of the current period. You can manage and cancel your subscriptions in your Google Play Account Settings.';
+  }
+
   @override
   State<ProPaywallScreen> createState() => _ProPaywallScreenState();
 }
@@ -30,6 +51,8 @@ class _ProPaywallScreenState extends State<ProPaywallScreen> {
   bool _loading = true;
   bool _submitting = false;
   bool _awaitingVerification = false;
+  ProductDetails? _monthlyProduct;
+  ProductDetails? _yearlyProduct;
 
   @override
   void initState() {
@@ -66,6 +89,10 @@ class _ProPaywallScreenState extends State<ProPaywallScreen> {
   }
 
   Future<void> _load() async {
+    final iap = HealthInAppPurchaseService.instance;
+    if (iap.isAvailable && iap.products.isEmpty) {
+      await iap.loadProducts();
+    }
     final state = await widget.repository.loadSubscription(uid: widget.userId);
     if (!mounted) return;
     setState(() {
@@ -73,8 +100,41 @@ class _ProPaywallScreenState extends State<ProPaywallScreen> {
       if (state.tier.isPro) {
         _selectedTier = state.tier;
       }
+      _monthlyProduct = iap.getProduct(HealthInAppPurchaseService.proMonthly);
+      _yearlyProduct = iap.getProduct(HealthInAppPurchaseService.proYearly);
       _loading = false;
     });
+  }
+
+  Future<void> _openTermsAndEula() async {
+    final uri = Uri.parse(
+      'https://visualcheckup.blogspot.com/p/terms-of-service.html',
+    );
+    var launched = false;
+    try {
+      launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } catch (_) {
+      launched = false;
+    }
+    if (launched || !mounted) return;
+    final l10n = context.l10n;
+    await showDialog<void>(
+      context: context,
+      builder: (dlgCtx) => AlertDialog(
+        title: Text(l10n.loginTermsTitle),
+        content: SingleChildScrollView(
+          child: Text(
+            '${l10n.loginTermsModalBody}\n\n${ProPaywallScreen.storeBillingDisclosure(isIos: !kIsWeb && Platform.isIOS, isTurkish: Localizations.localeOf(context).languageCode == "tr")}',
+          ),
+        ),
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.of(dlgCtx).pop(),
+            child: Text(l10n.disclaimerAccept),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _activate() async {
@@ -264,10 +324,12 @@ class _ProPaywallScreenState extends State<ProPaywallScreen> {
                 _PlanOptionTile(
                   key: const Key('pro_plan_yearly_tile'),
                   title: l10n.proPlanYearly,
-                  priceText:
-                      '${SubscriptionTier.proYearly.localizedPrice(langCode)} ${l10n.proPerYear}',
-                  subtitle:
-                      '${SubscriptionTier.proYearly.localizedMonthlyEquivalent(langCode)} ${l10n.proPerMonth} • \$34.99 USD',
+                  priceText: _yearlyProduct != null
+                      ? '${_yearlyProduct!.price} ${l10n.proPerYear}'
+                      : '${SubscriptionTier.proYearly.localizedPrice(langCode)} ${l10n.proPerYear}',
+                  subtitle: _yearlyProduct != null
+                      ? l10n.proPlanYearly
+                      : '${SubscriptionTier.proYearly.localizedMonthlyEquivalent(langCode)} ${l10n.proPerMonth} • \$34.99 USD',
                   badge: l10n.proSaveBadge,
                   selected: _selectedTier == SubscriptionTier.proYearly,
                   onTap: () =>
@@ -277,9 +339,12 @@ class _ProPaywallScreenState extends State<ProPaywallScreen> {
                 _PlanOptionTile(
                   key: const Key('pro_plan_monthly_tile'),
                   title: l10n.proPlanMonthly,
-                  priceText:
-                      '${SubscriptionTier.proMonthly.localizedPrice(langCode)} ${l10n.proPerMonth}',
-                  subtitle: '\$4.99 USD ${l10n.proPerMonth}',
+                  priceText: _monthlyProduct != null
+                      ? '${_monthlyProduct!.price} ${l10n.proPerMonth}'
+                      : '${SubscriptionTier.proMonthly.localizedPrice(langCode)} ${l10n.proPerMonth}',
+                  subtitle: _monthlyProduct != null
+                      ? l10n.proPlanMonthly
+                      : '\$4.99 USD ${l10n.proPerMonth}',
                   selected: _selectedTier == SubscriptionTier.proMonthly,
                   onTap: () => setState(
                     () => _selectedTier = SubscriptionTier.proMonthly,
@@ -348,13 +413,7 @@ class _ProPaywallScreenState extends State<ProPaywallScreen> {
                     Text(' • ', style: TextStyle(color: colorScheme.onSurfaceVariant)),
                     TextButton(
                       key: const Key('pro_terms_eula_link'),
-                      onPressed: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => const PrivacyPolicyScreen(),
-                          ),
-                        );
-                      },
+                      onPressed: _openTermsAndEula,
                       child: Text(
                         'Kullanım Koşulları (EULA)',
                         style: TextStyle(
@@ -370,7 +429,10 @@ class _ProPaywallScreenState extends State<ProPaywallScreen> {
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: Text(
-                    'Ödeme, satın alma onayının ardından Apple Kimliği (App Store) veya Google Play hesabınızdan tahsil edilir. Abonelik, geçerli dönemin bitiminden en az 24 saat önce iptal edilmediği sürece otomatik yenilenir. Aboneliğinizi dilediğiniz zaman App Store / Google Play hesap ayarlarınızdan yönetebilir veya iptal edebilirsiniz.',
+                    ProPaywallScreen.storeBillingDisclosure(
+                      isIos: !kIsWeb && Platform.isIOS,
+                      isTurkish: langCode == 'tr',
+                    ),
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 10.5,

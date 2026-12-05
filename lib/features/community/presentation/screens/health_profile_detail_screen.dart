@@ -464,6 +464,12 @@ class _HealthProfileDetailScreenState extends State<HealthProfileDetailScreen> {
                     reporterUid: widget.myUid,
                     targetType: 'profile',
                     targetId: _profile.uid,
+                    targetUserUid: _profile.uid,
+                    onUserBlocked: () {
+                      if (mounted) {
+                        setState(() => _blocked = true);
+                      }
+                    },
                   );
                 } else if (value == 'block') {
                   await _toggleBlock();

@@ -48,6 +48,7 @@ class HealthCommunityRepository {
   static const String _convosKey = 'visualcheckup_comm_convos_v1';
   static const String _messagesKeyPrefix = 'visualcheckup_comm_msgs_v1_';
   static const String _reportsKey = 'visualcheckup_comm_reports_v1';
+  static const String _blockAlertsKey = 'visualcheckup_comm_block_alerts_v1';
   static const String _rateKeyPrefix = 'visualcheckup_comm_rate_v1_';
   static const String _musicListenersKeyPrefix =
       'visualcheckup_comm_music_listeners_v1_';
@@ -1065,16 +1066,37 @@ class HealthCommunityRepository {
     blocks.add(targetUid);
     await prefs.setStringList('$_blocksKeyPrefix$myUid', blocks.toList());
 
+    // Record automatic developer moderation notification for user blocks
+    // (Apple Guideline 1.2 compliance) without colliding with report metrics.
+    final alertPayload = {
+      'reporterId': myUid,
+      'targetType': 'user_block',
+      'targetId': targetUid,
+      'reason': CommunityReportReason.harassment.name,
+      'note': 'Auto-notification: user blocked by $myUid',
+      'createdAt': _clock().toIso8601String(),
+      'status': 'pending',
+    };
+    final existingAlerts = prefs.getStringList(_blockAlertsKey) ?? <String>[];
+    existingAlerts.add(jsonEncode(alertPayload));
+    await prefs.setStringList(_blockAlertsKey, existingAlerts);
+
     if (_canUseFirestore) {
       try {
         await _db.collection('community_safety').doc(myUid).set({
           'blockedUsers': FieldValue.arrayUnion([targetUid]),
           'updatedAt': _clock().toIso8601String(),
         }, SetOptions(merge: true));
+        await _db.collection('community_reports').add(alertPayload);
       } catch (_) {
         // Ignore offline failure.
       }
     }
+  }
+
+  Future<int> loadBlockNotificationCount() async {
+    final prefs = await SharedPreferences.getInstance();
+    return (prefs.getStringList(_blockAlertsKey) ?? const []).length;
   }
 
   Future<void> unblockUser({

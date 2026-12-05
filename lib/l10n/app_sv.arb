@@ -357,7 +357,7 @@
   "loginTermsCheckbox": "I understand that VisualCheckUp does not provide a medical diagnosis and is for preliminary awareness only, and I accept the Terms of Use.",
   "loginTermsRequiredMsg": "Please accept the Terms of Use & Medical Notice before signing in.",
   "loginTermsReadMore": "Read Terms",
-  "loginTermsModalBody": "• Not a Medical Diagnosis: VisualCheckUp is not a medical device and does not diagnose, treat, or replace a licensed physician.\n\n• Awareness & Preparation Only: Visual checks, lab summaries, and growth/BMI scales are informational tools to help you prepare for doctor visits.\n\n• Emergency Warning: If you experience severe pain, chest pain, shortness of breath, sudden vision loss, or urgent symptoms, seek emergency medical care immediately.\n\n• Privacy: Your health records stay on your device by default and are never sold or shared with third parties.",
+  "loginTermsModalBody": "• Not a Medical Diagnosis: VisualCheckUp is not a medical device and does not diagnose, treat, or replace a licensed physician.\n\n• Awareness & Preparation Only: Visual checks, lab summaries, and growth/BMI scales are informational tools to help you prepare for doctor visits.\n\n• Emergency Warning: If you experience severe pain, chest pain, shortness of breath, sudden vision loss, or urgent symptoms, seek emergency medical care immediately.\n\n• Privacy: Your health records stay on your device by default and are never sold or shared with third parties.\n\n• Community och nolltolerans: Stötande innehåll, trakasserier eller missbruk tolereras inte alls. Användare kan rapportera innehåll (granskas inom 24 timmar) och blockera användare direkt.",
   "loginTermsAcceptBtn": "I Have Read & Accept",
   "atlasFilterAll": "Illustrated Atlas ({count})",
   "atlasFilterUrgent": "Urgent Signs ({count})",
@@ -1091,5 +1091,6 @@
   "aboutWebsiteLabel": "Officiell webbplats",
   "aboutDeveloperLabel": "Utvecklare",
   "aboutVersionLabel": "Version",
-  "aboutEmailCopied": "E-postadress kopierad"
+  "aboutEmailCopied": "E-postadress kopierad",
+  "loginTermsReadFullEula": "Fullständiga användarvillkor (EULA)"
 }

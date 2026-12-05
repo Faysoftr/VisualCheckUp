@@ -1,8 +1,9 @@
 import 'dart:io';
-import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:visualcheckup/core/iap/in_app_purchase_service.dart';
 import 'package:visualcheckup/core/l10n/l10n_extensions.dart';
 import 'package:visualcheckup/core/safety/content_safety_service.dart';
@@ -55,6 +56,7 @@ class _DoctorApplicationScreenState extends State<DoctorApplicationScreen> {
   double _aiConfidence = 0.0;
   String _aiNotes = '';
   bool _isPaid = false;
+  ProductDetails? _doctorStoreProduct;
 
   @override
   void initState() {
@@ -76,10 +78,22 @@ class _DoctorApplicationScreenState extends State<DoctorApplicationScreen> {
   }
 
   Future<void> _loadExisting() async {
+    final iap = HealthInAppPurchaseService.instance;
+    if (iap.isAvailable && iap.products.isEmpty) {
+      await iap.loadProducts();
+    }
+    final storeProduct = iap.getProduct(HealthInAppPurchaseService.doctorApplication);
     final existing =
         await widget.repository.loadMyApplication(widget.currentUser.id);
-    if (!mounted || existing == null) return;
+    if (!mounted) return;
+    if (existing == null) {
+      if (storeProduct != null) {
+        setState(() => _doctorStoreProduct = storeProduct);
+      }
+      return;
+    }
     setState(() {
+      _doctorStoreProduct = storeProduct;
       _existingApp = existing;
       _titleCtrl.text = existing.title;
       _nameCtrl.text = existing.fullName;
@@ -533,7 +547,9 @@ class _DoctorApplicationScreenState extends State<DoctorApplicationScreen> {
           OutlinedButton.icon(
             key: const Key('doctor_play_purchase_button'),
             onPressed: () async {
-              final storeName = Platform.isIOS ? 'App Store' : 'Google Play';
+              final storeName = (!kIsWeb && Platform.isIOS)
+                  ? 'App Store'
+                  : 'Google Play';
               final initiated = await HealthInAppPurchaseService.instance.buyDoctorPackage(
                 doctorUserId: widget.currentUser.id,
                 onCompleted: (ok) {
@@ -565,8 +581,8 @@ class _DoctorApplicationScreenState extends State<DoctorApplicationScreen> {
             ),
             label: Text(
               _isPaid
-                  ? '✓ ${Platform.isIOS ? "App Store" : "Google Play"} ile Satın Alındı (${_selectedPlan.localizedPrice(langCode)})'
-                  : '${Platform.isIOS ? "App Store" : "Google Play"} ile Satın Al (${_selectedPlan.localizedPrice(langCode)})',
+                  ? '✓ ${(!kIsWeb && Platform.isIOS) ? "App Store" : "Google Play"} ile Satın Alındı (${_doctorStoreProduct?.price ?? _selectedPlan.localizedPrice(langCode)})'
+                  : '${(!kIsWeb && Platform.isIOS) ? "App Store" : "Google Play"} ile Satın Al (${_doctorStoreProduct?.price ?? _selectedPlan.localizedPrice(langCode)})',
               style: TextStyle(
                 fontWeight: FontWeight.w700,
                 color: _isPaid ? const Color(0xFF16A34A) : null,

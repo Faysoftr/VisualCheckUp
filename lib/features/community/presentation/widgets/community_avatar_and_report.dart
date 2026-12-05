@@ -135,9 +135,15 @@ Future<bool> showCommunityReportDialog({
   required String reporterUid,
   required String targetType,
   required String targetId,
+  String? targetUserUid,
+  VoidCallback? onUserBlocked,
 }) async {
   final l10n = context.l10n;
   CommunityReportReason? selectedReason;
+  var alsoBlockUser = false;
+  final canBlockUser = targetUserUid != null &&
+      targetUserUid.isNotEmpty &&
+      targetUserUid != reporterUid;
   final noteController = TextEditingController();
 
   final submitted = await showDialog<bool>(
@@ -201,6 +207,25 @@ Future<bool> showCommunityReportDialog({
                       ),
                     ),
                   ),
+                  if (canBlockUser) ...[
+                    const SizedBox(height: 8),
+                    CheckboxListTile(
+                      key: const Key('comm_report_block_user_checkbox'),
+                      value: alsoBlockUser,
+                      onChanged: (v) =>
+                          setDialogState(() => alsoBlockUser = v ?? false),
+                      controlAffinity: ListTileControlAffinity.leading,
+                      contentPadding: EdgeInsets.zero,
+                      dense: true,
+                      title: Text(
+                        l10n.commBlockUser,
+                        style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          color: Theme.of(ctx).colorScheme.error,
+                        ),
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -238,6 +263,13 @@ Future<bool> showCommunityReportDialog({
       reason: selectedReason!,
       note: note,
     );
+    if (canBlockUser && alsoBlockUser) {
+      await repository.blockUser(
+        myUid: reporterUid,
+        targetUid: targetUserUid,
+      );
+      onUserBlocked?.call();
+    }
     if (context.mounted) {
       ScaffoldMessenger.of(
         context,

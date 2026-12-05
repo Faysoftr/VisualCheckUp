@@ -5,8 +5,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:visualcheckup/core/iap/in_app_purchase_service.dart';
 import 'package:visualcheckup/features/auth/data/auth_service.dart';
 import 'package:visualcheckup/features/auth/domain/auth_user.dart';
+import 'package:visualcheckup/features/community/data/health_community_repository.dart';
+import 'package:visualcheckup/features/community/data/support_group_repository.dart';
+import 'package:visualcheckup/features/community/data/wellness_wall_repository.dart';
+import 'package:visualcheckup/features/community/domain/health_community_models.dart';
+import 'package:visualcheckup/features/community/presentation/widgets/community_wall_and_groups_tabs.dart';
 import 'package:visualcheckup/features/doctors/data/doctor_repository.dart';
 import 'package:visualcheckup/features/doctors/presentation/screens/doctor_application_screen.dart';
+import 'package:visualcheckup/features/settings/presentation/screens/privacy_policy_screen.dart';
 import 'package:visualcheckup/features/subscription/data/subscription_repository.dart';
 import 'package:visualcheckup/features/subscription/presentation/screens/pro_paywall_screen.dart';
 import 'package:visualcheckup/l10n/generated/app_localizations.dart';
@@ -58,6 +64,19 @@ void main() {
       expect(content, contains('use_modular_headers!'));
       expect(content, contains('PERMISSION_CAMERA=1'));
       expect(content, contains('PERMISSION_PHOTOS=1'));
+    });
+
+    test('PrivacyInfo.xcprivacy and Info.plist include Apple Privacy & photo add keys', () {
+      final privacyManifest = File('ios/Runner/PrivacyInfo.xcprivacy');
+      expect(privacyManifest.existsSync(), isTrue);
+      final manifestXml = privacyManifest.readAsStringSync();
+      expect(manifestXml, contains('NSPrivacyTracking'));
+      expect(manifestXml, contains('NSPrivacyAccessedAPICategoryUserDefaults'));
+      expect(manifestXml, contains('CA92.1'));
+
+      final infoPlist = File('ios/Runner/Info.plist').readAsStringSync();
+      expect(infoPlist, contains('NSPhotoLibraryAddUsageDescription'));
+      expect(infoPlist, contains('NSFaceIDUsageDescription'));
     });
   });
 
@@ -138,8 +157,44 @@ void main() {
       expect(find.byKey(const Key('pro_privacy_policy_link')), findsOneWidget);
       expect(find.byKey(const Key('pro_terms_eula_link')), findsOneWidget);
 
-      // Check Auto-Renew Terms Disclaimer
-      expect(find.textContaining('Apple Kimliği (App Store) veya Google Play'), findsOneWidget);
+      // Check Platform-separated Store Billing Disclosure (Guideline 2.3.10)
+      final iosTr = ProPaywallScreen.storeBillingDisclosure(
+        isIos: true,
+        isTurkish: true,
+      );
+      final iosEn = ProPaywallScreen.storeBillingDisclosure(
+        isIos: true,
+        isTurkish: false,
+      );
+      final androidTr = ProPaywallScreen.storeBillingDisclosure(
+        isIos: false,
+        isTurkish: true,
+      );
+      expect(iosTr, contains('Apple'));
+      expect(iosTr, isNot(contains('Google Play')));
+      expect(iosEn, contains('Apple ID'));
+      expect(iosEn, isNot(contains('Google Play')));
+      expect(androidTr, contains('Google Play'));
+      expect(androidTr, isNot(contains('Apple')));
+
+      expect(
+        find.text(
+          ProPaywallScreen.storeBillingDisclosure(
+            isIos: Platform.isIOS,
+            isTurkish: true,
+          ),
+        ),
+        findsOneWidget,
+      );
+
+      // Tapping Terms of Use (EULA) must NOT route to PrivacyPolicyScreen.
+      await tester.tap(find.byKey(const Key('pro_terms_eula_link')));
+      await tester.pumpAndSettle();
+      expect(find.byType(PrivacyPolicyScreen), findsNothing);
+      if (find.byType(AlertDialog).evaluate().isNotEmpty) {
+        await tester.tap(find.text('Okudum, Anladım'));
+        await tester.pumpAndSettle();
+      }
 
       // Tap Subscribe Button
       await tester.tap(find.byKey(const Key('pro_subscribe_button')));
@@ -223,6 +278,96 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(find.byKey(const Key('pro_privacy_policy_link')), findsOneWidget);
       expect(find.byKey(const Key('pro_terms_eula_link')), findsOneWidget);
+    });
+
+    testWidgets('Guideline 1.2: blockUser auto-notifies developer and Wall & Support Group hide blocked users immediately', (tester) async {
+      final safetyRepo = HealthCommunityRepository(useFirebase: false);
+      final wallRepo = WellnessWallRepository(useFirebase: false);
+      final groupRepo = SupportGroupRepository(useFirebase: false);
+
+      // 1. Auto developer alert on blockUser without breaking report count
+      await safetyRepo.blockUser(myUid: 'me_1', targetUid: 'bad_actor');
+      expect(await safetyRepo.loadBlockNotificationCount(), 1);
+      expect(await safetyRepo.loadSubmittedReportCount(), 0);
+      await safetyRepo.unblockUser(myUid: 'me_1', targetUid: 'bad_actor');
+
+      // 2. Wellness Wall shows Report/Block menu on other users' posts & removes immediately when blocked
+      final post = await wallRepo.createPost(
+        authorUid: 'spam_user_1',
+        authorName: 'Spammer Ali',
+        authorCountryCode: 'TR',
+        condition: ChronicCondition.type2Diabetes,
+        title: 'Test Wall Post',
+        body: 'Normal deneyim paylaşımı',
+      );
+      expect(post, isNotNull);
+
+      await tester.pumpWidget(
+        _wrap(
+          Scaffold(
+            body: CommunityWellnessWallTab(
+              myUid: 'me_1',
+              myDisplayName: 'Test User',
+              myCountryCode: 'TR',
+              repository: wallRepo,
+              safetyRepository: safetyRepo,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Test Wall Post'), findsOneWidget);
+      final wallMenu = find.byKey(Key('wall_post_safety_menu_${post!.id}'));
+      expect(wallMenu, findsOneWidget);
+      await tester.tap(wallMenu);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Kullanıcıyı Engelle'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Test Wall Post'), findsNothing);
+
+      // 3. Support Group Chat shows Report/Block menu & hides blocked sender messages
+      final group = await groupRepo.createGroup(
+        name: 'Test Support Room',
+        description: 'Support group description',
+        condition: ChronicCondition.type2Diabetes,
+        countryCode: 'TR',
+        languageCode: 'tr',
+        creatorUid: 'me_1',
+        creatorName: 'Test User',
+      );
+      expect(group, isNotNull);
+      final msg = await groupRepo.sendMessage(
+        groupId: group!.id,
+        senderUid: 'rude_user_2',
+        senderName: 'Rude Peer',
+        text: 'Uygunsuz grup mesajı testi',
+      );
+      expect(msg, isNotNull);
+
+      await tester.pumpWidget(
+        _wrap(
+          SupportGroupChatScreen(
+            group: group,
+            myUid: 'me_1',
+            myDisplayName: 'Test User',
+            repository: groupRepo,
+            safetyRepository: safetyRepo,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Uygunsuz grup mesajı testi'), findsOneWidget);
+      final msgMenu = find.byKey(Key('group_msg_safety_menu_${msg!.id}'));
+      expect(msgMenu, findsOneWidget);
+      await tester.tap(msgMenu);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Kullanıcıyı Engelle'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Uygunsuz grup mesajı testi'), findsNothing);
     });
   });
 }

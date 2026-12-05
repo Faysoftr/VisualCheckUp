@@ -1210,7 +1210,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get loginTermsModalBody =>
-      '• Not a Medical Diagnosis: VisualCheckUp is not a medical device and does not diagnose, treat, or replace a licensed physician.\n\n• Awareness & Preparation Only: Visual checks, lab summaries, and growth/BMI scales are informational tools to help you prepare for doctor visits.\n\n• Emergency Warning: If you experience severe pain, chest pain, shortness of breath, sudden vision loss, or urgent symptoms, seek emergency medical care immediately.\n\n• Privacy: Your health records stay on your device by default and are never sold or shared with third parties.';
+      '• Not a Medical Diagnosis: VisualCheckUp is not a medical device and does not diagnose, treat, or replace a licensed physician.\n\n• Awareness & Preparation Only: Visual checks, lab summaries, and growth/BMI scales are informational tools to help you prepare for doctor visits.\n\n• Emergency Warning: If you experience severe pain, chest pain, shortness of breath, sudden vision loss, or urgent symptoms, seek emergency medical care immediately.\n\n• Privacy: Your health records stay on your device by default and are never sold or shared with third parties.\n\n• Community och nolltolerans: Stötande innehåll, trakasserier eller missbruk tolereras inte alls. Användare kan rapportera innehåll (granskas inom 24 timmar) och blockera användare direkt.';
 
   @override
   String get loginTermsAcceptBtn => 'I Have Read & Accept';
@@ -3603,4 +3603,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get aboutEmailCopied => 'E-postadress kopierad';
+
+  @override
+  String get loginTermsReadFullEula => 'Fullständiga användarvillkor (EULA)';
 }
