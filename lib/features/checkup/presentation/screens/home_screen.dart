@@ -16,6 +16,7 @@ import 'package:visualcheckup/core/theme/theme_controller.dart';
 import 'package:visualcheckup/features/admin/data/admin_repository.dart';
 import 'package:visualcheckup/features/admin/domain/admin_models.dart';
 import 'package:visualcheckup/features/admin/presentation/screens/admin_panel_screen.dart';
+import 'package:visualcheckup/features/admin/presentation/widgets/dynamic_promo_slot_card.dart';
 import 'package:visualcheckup/features/admin/presentation/widgets/global_announcement_and_promo_banners.dart';
 import 'package:visualcheckup/features/auth/domain/auth_user.dart';
 import 'package:visualcheckup/features/checkup/data/color_health_analyzer.dart';
@@ -1257,6 +1258,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                                 ),
                                 const SizedBox(height: 12),
 
+                                // 1a2. Hidden Dynamic Promo / Partner Card Slot 1 (Top)
+                                DynamicPromoSlotCard(
+                                  key: const Key('home_hidden_slot_1'),
+                                  placement: PromotionPlacement.homeSlot1,
+                                  repository: widget.adminRepository,
+                                  margin: const EdgeInsets.only(bottom: 12),
+                                ),
+
                                 // 1b. Glowing Daily Health Quote / Tip of the Day Card
                                 const SfbDailyHealthTipCard(),
                                 const SizedBox(height: 14),
@@ -1655,6 +1664,19 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                           ),
                         ),
 
+                        // 5b. Hidden Dynamic Promo / Partner Card Slot 2 (Middle)
+                        SliverToBoxAdapter(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            child: DynamicPromoSlotCard(
+                              key: const Key('home_hidden_slot_2'),
+                              placement: PromotionPlacement.homeSlot2,
+                              repository: widget.adminRepository,
+                              margin: const EdgeInsets.only(top: 14),
+                            ),
+                          ),
+                        ),
+
                         // 6. Recent Checks Timeline
                         if (_recent.isNotEmpty) ...[
                           SliverToBoxAdapter(
@@ -1827,6 +1849,19 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                               ),
                             ),
                           ),
+
+                        // 8. Hidden Dynamic Promo / Partner Card Slot 3 (Bottom)
+                        SliverToBoxAdapter(
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
+                            child: DynamicPromoSlotCard(
+                              key: const Key('home_hidden_slot_3'),
+                              placement: PromotionPlacement.homeSlot3,
+                              repository: widget.adminRepository,
+                              margin: EdgeInsets.zero,
+                            ),
+                          ),
+                        ),
                       ],
                     ),
                   if (_activeContest != null &&

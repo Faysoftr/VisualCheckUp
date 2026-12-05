@@ -32,6 +32,8 @@ class AdminRepository {
   static final ValueNotifier<int> announcementsRevisionNotifier =
       ValueNotifier<int>(0);
   static const String _promotionsKey = 'visualcheckup_admin_promotions_v1';
+  static final ValueNotifier<int> promotionsRevisionNotifier =
+      ValueNotifier<int>(0);
   static const String _reportsKey = 'visualcheckup_comm_reports_v1';
 
   bool get _canUseFirestore {
@@ -172,7 +174,10 @@ class AdminRepository {
       if (placement != null && p.placement != placement) return false;
       return true;
     }).toList()
-      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      ..sort((a, b) {
+        final orderCmp = a.sortOrder.compareTo(b.sortOrder);
+        return orderCmp != 0 ? orderCmp : b.createdAt.compareTo(a.createdAt);
+      });
     return list;
   }
 
@@ -198,6 +203,7 @@ class AdminRepository {
             .set(promo.toJson());
       } catch (_) {}
     }
+    promotionsRevisionNotifier.value++;
     return promo;
   }
 
@@ -211,6 +217,7 @@ class AdminRepository {
         await _db.collection('app_promotions').doc(id).delete();
       } catch (_) {}
     }
+    promotionsRevisionNotifier.value++;
   }
 
   // ---------------------------------------------------------------------------

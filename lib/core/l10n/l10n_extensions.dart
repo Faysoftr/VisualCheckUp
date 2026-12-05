@@ -802,10 +802,56 @@ extension PromotionPlacementL10n on PromotionPlacement {
     switch (this) {
       case PromotionPlacement.homeTop:
         return l10n.adminPlacementHome;
+      case PromotionPlacement.homeSlot1:
+        return 'Gizli Kart 1 (Ana Sayfa Üst)';
+      case PromotionPlacement.homeSlot2:
+        return 'Gizli Kart 2 (Ana Sayfa Orta)';
+      case PromotionPlacement.homeSlot3:
+        return 'Gizli Kart 3 (Ana Sayfa Alt)';
       case PromotionPlacement.communityTop:
         return l10n.adminPlacementCommunity;
       case PromotionPlacement.profileTop:
         return l10n.adminPlacementProfile;
+    }
+  }
+}
+
+extension PromotionFormatL10n on PromotionFormat {
+  String get label {
+    switch (this) {
+      case PromotionFormat.image:
+        return 'Resim / Görsel';
+      case PromotionFormat.html:
+        return 'HTML İçerik';
+      case PromotionFormat.youtube:
+        return 'YouTube Video';
+      case PromotionFormat.banner:
+        return 'Banner';
+      case PromotionFormat.featuredCard:
+        return 'Öne Çıkan Kart';
+      case PromotionFormat.adMobBanner:
+        return 'AdMob Banner';
+      case PromotionFormat.adMobNative:
+        return 'AdMob Native';
+    }
+  }
+
+  String get shortTag {
+    switch (this) {
+      case PromotionFormat.image:
+        return 'RESİM';
+      case PromotionFormat.html:
+        return 'HTML';
+      case PromotionFormat.youtube:
+        return 'YOUTUBE';
+      case PromotionFormat.banner:
+        return 'BANNER';
+      case PromotionFormat.featuredCard:
+        return 'KART';
+      case PromotionFormat.adMobBanner:
+        return 'ADMOB';
+      case PromotionFormat.adMobNative:
+        return 'NATIVE';
     }
   }
 }

@@ -1014,9 +1014,30 @@ class _AdminPanelScreenState extends State<AdminPanelScreen>
                           crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
                             Text(
-                              promo.title,
+                              promo.title.isNotEmpty
+                                  ? promo.title
+                                  : promo.format.label,
                               style:
                                   const TextStyle(fontWeight: FontWeight.w800),
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: colorScheme.primaryContainer
+                                    .withValues(alpha: 0.65),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text(
+                                '${promo.format.shortTag} #${promo.sortOrder}',
+                                style: TextStyle(
+                                  color: colorScheme.primary,
+                                  fontSize: 9.5,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
                             ),
                             InkWell(
                               key: Key('admin_toggle_promo_live_${promo.id}'),
@@ -1887,8 +1908,14 @@ class _CreatePromotionSheetState extends State<_CreatePromotionSheet> {
   late final TextEditingController _titleCtrl;
   late final TextEditingController _subtitleCtrl;
   late final TextEditingController _linkCtrl;
+  late final TextEditingController _htmlCtrl;
+  late final TextEditingController _youtubeCtrl;
+  late final TextEditingController _imageUrlCtrl;
+  late final TextEditingController _sortOrderCtrl;
   late PromotionPlacement _placement;
+  late PromotionFormat _format;
   late bool _isActive;
+  late bool _showForProUsers;
   String? _uploadedImageUrl;
   String? _uploadedImageKey;
   bool _uploading = false;
@@ -1900,8 +1927,16 @@ class _CreatePromotionSheetState extends State<_CreatePromotionSheet> {
     _titleCtrl = TextEditingController(text: initial?.title ?? '');
     _subtitleCtrl = TextEditingController(text: initial?.subtitle ?? '');
     _linkCtrl = TextEditingController(text: initial?.linkUrl ?? '');
+    _htmlCtrl = TextEditingController(text: initial?.htmlContent ?? '');
+    _youtubeCtrl = TextEditingController(text: initial?.youtubeUrl ?? '');
+    _imageUrlCtrl = TextEditingController(text: initial?.imageUrl ?? '');
+    _sortOrderCtrl = TextEditingController(
+      text: '${initial?.sortOrder ?? 0}',
+    );
     _placement = initial?.placement ?? PromotionPlacement.homeTop;
+    _format = initial?.format ?? PromotionFormat.banner;
     _isActive = initial?.isActive ?? true;
+    _showForProUsers = initial?.showForProUsers ?? true;
     _uploadedImageUrl = initial?.imageUrl;
     _uploadedImageKey = initial?.imageKey;
   }
@@ -1911,6 +1946,10 @@ class _CreatePromotionSheetState extends State<_CreatePromotionSheet> {
     _titleCtrl.dispose();
     _subtitleCtrl.dispose();
     _linkCtrl.dispose();
+    _htmlCtrl.dispose();
+    _youtubeCtrl.dispose();
+    _imageUrlCtrl.dispose();
+    _sortOrderCtrl.dispose();
     super.dispose();
   }
 
@@ -1938,6 +1977,7 @@ class _CreatePromotionSheetState extends State<_CreatePromotionSheet> {
         setState(() {
           _uploadedImageUrl = res.url;
           _uploadedImageKey = res.objectKey;
+          _imageUrlCtrl.text = res.url;
         });
       }
     } catch (_) {
@@ -1958,11 +1998,16 @@ class _CreatePromotionSheetState extends State<_CreatePromotionSheet> {
         20,
         MediaQuery.of(context).viewInsets.bottom + 20,
       ),
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Flexible(
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
             Text(
               isEditing ? 'Reklamı / Kampanyayı Düzenle' : l10n.adminNewPromotion,
               style: Theme.of(context).textTheme.titleLarge?.copyWith(
@@ -1990,6 +2035,53 @@ class _CreatePromotionSheetState extends State<_CreatePromotionSheet> {
               },
             ),
             const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  flex: 2,
+                  child: DropdownButtonFormField<PromotionFormat>(
+                    key: const Key('admin_promo_format_dropdown'),
+                    initialValue: _format,
+                    decoration: InputDecoration(
+                      isDense: true,
+                      labelText: 'İçerik Türü',
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                    items: [
+                      for (final f in const [
+                        PromotionFormat.image,
+                        PromotionFormat.html,
+                        PromotionFormat.youtube,
+                        PromotionFormat.banner,
+                        PromotionFormat.featuredCard,
+                      ])
+                        DropdownMenuItem(value: f, child: Text(f.label)),
+                    ],
+                    onChanged: (v) {
+                      if (v != null) setState(() => _format = v);
+                    },
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: TextField(
+                    key: const Key('admin_promo_sort_field'),
+                    controller: _sortOrderCtrl,
+                    keyboardType: TextInputType.number,
+                    decoration: InputDecoration(
+                      isDense: true,
+                      labelText: 'Slayt Sıra',
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
             SwitchListTile(
               dense: true,
               visualDensity: VisualDensity.compact,
@@ -2012,6 +2104,21 @@ class _CreatePromotionSheetState extends State<_CreatePromotionSheet> {
               ),
               value: _isActive,
               onChanged: (v) => setState(() => _isActive = v),
+            ),
+            SwitchListTile(
+              dense: true,
+              visualDensity: VisualDensity.compact,
+              contentPadding: EdgeInsets.zero,
+              title: const Text(
+                'Pro Kullanıcılara da Göster',
+                style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+              ),
+              subtitle: const Text(
+                'Özel hastane / bilgilendirme kartları tüm kullanıcılarda görünür',
+                style: TextStyle(fontSize: 11),
+              ),
+              value: _showForProUsers,
+              onChanged: (v) => setState(() => _showForProUsers = v),
             ),
             const SizedBox(height: 6),
             TextField(
@@ -2038,6 +2145,44 @@ class _CreatePromotionSheetState extends State<_CreatePromotionSheet> {
                 ),
               ),
             ),
+            if (_format == PromotionFormat.html) ...[
+              const SizedBox(height: 8),
+              TextField(
+                key: const Key('admin_promo_html_field'),
+                controller: _htmlCtrl,
+                maxLines: 4,
+                decoration: InputDecoration(
+                  isDense: true,
+                  labelText: 'HTML İçeriği',
+                  hintText: '<h3>Başlık</h3><p><b>Bilgi</b> metni...</p>',
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+              ),
+            ],
+            if (_format == PromotionFormat.youtube) ...[
+              const SizedBox(height: 8),
+              TextField(
+                key: const Key('admin_promo_youtube_field'),
+                controller: _youtubeCtrl,
+                onChanged: (_) => setState(() {}),
+                decoration: InputDecoration(
+                  isDense: true,
+                  labelText: 'YouTube Video Linki',
+                  hintText: 'https://www.youtube.com/watch?v=...',
+                  helperText: HealthPromotion.extractYoutubeVideoId(
+                            _youtubeCtrl.text,
+                          ) !=
+                          null
+                      ? '✓ Video ID algılandı: ${HealthPromotion.extractYoutubeVideoId(_youtubeCtrl.text)}'
+                      : null,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+              ),
+            ],
             const SizedBox(height: 8),
             TextField(
               controller: _linkCtrl,
@@ -2049,6 +2194,20 @@ class _CreatePromotionSheetState extends State<_CreatePromotionSheet> {
                 ),
               ),
             ),
+            if (_format != PromotionFormat.html) ...[
+              const SizedBox(height: 8),
+              TextField(
+                key: const Key('admin_promo_image_url_field'),
+                controller: _imageUrlCtrl,
+                decoration: InputDecoration(
+                  isDense: true,
+                  labelText: 'Görsel URL (veya aşağıdan yükleyin)',
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+              ),
+            ],
             const SizedBox(height: 8),
             OutlinedButton.icon(
               style: OutlinedButton.styleFrom(
@@ -2063,16 +2222,30 @@ class _CreatePromotionSheetState extends State<_CreatePromotionSheet> {
                     )
                   : const Icon(Icons.add_photo_alternate_outlined),
               label: Text(
-                _uploadedImageUrl != null
+                (_uploadedImageUrl != null ||
+                        _imageUrlCtrl.text.trim().isNotEmpty)
                     ? '✓ ${l10n.commUploadPhoto}'
                     : l10n.commUploadPhoto,
               ),
             ),
-            const SizedBox(height: 10),
-            FilledButton.icon(
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          FilledButton.icon(
               key: const Key('admin_promo_save_button'),
               onPressed: () {
-                if (_titleCtrl.text.trim().isEmpty) return;
+                final effectiveImageUrl = _imageUrlCtrl.text.trim().isNotEmpty
+                    ? _imageUrlCtrl.text.trim()
+                    : _uploadedImageUrl;
+                final hasAnyContent = _titleCtrl.text.trim().isNotEmpty ||
+                    _htmlCtrl.text.trim().isNotEmpty ||
+                    _youtubeCtrl.text.trim().isNotEmpty ||
+                    (effectiveImageUrl != null &&
+                        effectiveImageUrl.trim().isNotEmpty);
+                if (!hasAnyContent) return;
+                final sortOrder = int.tryParse(_sortOrderCtrl.text.trim()) ?? 0;
                 final existing = widget.initialPromotion;
                 Navigator.of(context).pop(
                   existing != null
@@ -2080,9 +2253,14 @@ class _CreatePromotionSheetState extends State<_CreatePromotionSheet> {
                           title: _titleCtrl.text.trim(),
                           subtitle: _subtitleCtrl.text.trim(),
                           placement: _placement,
-                          imageUrl: _uploadedImageUrl,
+                          format: _format,
+                          imageUrl: effectiveImageUrl,
                           imageKey: _uploadedImageKey,
                           linkUrl: _linkCtrl.text.trim(),
+                          htmlContent: _htmlCtrl.text.trim(),
+                          youtubeUrl: _youtubeCtrl.text.trim(),
+                          sortOrder: sortOrder,
+                          showForProUsers: _showForProUsers,
                           isActive: _isActive,
                         )
                       : HealthPromotion(
@@ -2090,9 +2268,14 @@ class _CreatePromotionSheetState extends State<_CreatePromotionSheet> {
                           title: _titleCtrl.text.trim(),
                           subtitle: _subtitleCtrl.text.trim(),
                           placement: _placement,
-                          imageUrl: _uploadedImageUrl,
+                          format: _format,
+                          imageUrl: effectiveImageUrl,
                           imageKey: _uploadedImageKey,
                           linkUrl: _linkCtrl.text.trim(),
+                          htmlContent: _htmlCtrl.text.trim(),
+                          youtubeUrl: _youtubeCtrl.text.trim(),
+                          sortOrder: sortOrder,
+                          showForProUsers: _showForProUsers,
                           isActive: _isActive,
                           createdAt: DateTime.now(),
                         ),
@@ -2105,8 +2288,7 @@ class _CreatePromotionSheetState extends State<_CreatePromotionSheet> {
                 isEditing ? 'Değişiklikleri Kaydet' : l10n.adminNewPromotion,
               ),
             ),
-          ],
-        ),
+        ],
       ),
     );
   }

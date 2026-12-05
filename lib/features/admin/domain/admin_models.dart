@@ -264,6 +264,9 @@ class GlobalAnnouncement {
 /// Placement slots where promotional cards / ads can be displayed.
 enum PromotionPlacement {
   homeTop,
+  homeSlot1,
+  homeSlot2,
+  homeSlot3,
   communityTop,
   profileTop,
 }
@@ -280,6 +283,9 @@ extension PromotionPlacementX on PromotionPlacement {
 enum PromotionFormat {
   banner,
   featuredCard,
+  image,
+  html,
+  youtube,
   adMobBanner,
   adMobNative,
 }
@@ -304,6 +310,10 @@ class HealthPromotion {
     this.imageUrl,
     this.imageKey,
     this.linkUrl = '',
+    this.htmlContent = '',
+    this.youtubeUrl = '',
+    this.sortOrder = 0,
+    this.showForProUsers = true,
     this.isActive = true,
     required this.createdAt,
   });
@@ -316,8 +326,59 @@ class HealthPromotion {
   final String? imageUrl;
   final String? imageKey;
   final String linkUrl;
+  final String htmlContent;
+  final String youtubeUrl;
+  final int sortOrder;
+  final bool showForProUsers;
   final bool isActive;
   final DateTime createdAt;
+
+  static final RegExp _youtubeIdPattern = RegExp(r'^[A-Za-z0-9_-]{11}$');
+
+  /// Extracts an 11-character YouTube video ID from common YouTube URL formats
+  /// (`watch?v=`, `youtu.be/`, `/shorts/`, `/embed/`, `/live/`) or bare IDs.
+  static String? extractYoutubeVideoId(String rawUrl) {
+    final trimmed = rawUrl.trim();
+    if (trimmed.isEmpty) return null;
+    if (_youtubeIdPattern.hasMatch(trimmed)) return trimmed;
+
+    final uri = Uri.tryParse(trimmed);
+    if (uri == null) return null;
+    final host = uri.host.toLowerCase();
+    if (!host.contains('youtube.com') &&
+        !host.contains('youtu.be') &&
+        !host.contains('youtube-nocookie.com')) {
+      return null;
+    }
+
+    if (host.contains('youtu.be')) {
+      final seg = uri.pathSegments.isNotEmpty ? uri.pathSegments.first : '';
+      return _youtubeIdPattern.hasMatch(seg) ? seg : null;
+    }
+
+    final vParam = uri.queryParameters['v'] ?? '';
+    if (_youtubeIdPattern.hasMatch(vParam)) return vParam;
+
+    final segs = uri.pathSegments;
+    for (var i = 0; i < segs.length - 1; i++) {
+      if (segs[i] == 'embed' ||
+          segs[i] == 'shorts' ||
+          segs[i] == 'live' ||
+          segs[i] == 'v') {
+        final candidate = segs[i + 1];
+        if (_youtubeIdPattern.hasMatch(candidate)) return candidate;
+      }
+    }
+    return null;
+  }
+
+  String? get youtubeVideoId => extractYoutubeVideoId(youtubeUrl);
+
+  String? get youtubeThumbnailUrl {
+    final vid = youtubeVideoId;
+    if (vid == null) return null;
+    return 'https://img.youtube.com/vi/$vid/hqdefault.jpg';
+  }
 
   HealthPromotion copyWith({
     String? title,
@@ -327,6 +388,10 @@ class HealthPromotion {
     String? imageUrl,
     String? imageKey,
     String? linkUrl,
+    String? htmlContent,
+    String? youtubeUrl,
+    int? sortOrder,
+    bool? showForProUsers,
     bool? isActive,
   }) {
     return HealthPromotion(
@@ -338,6 +403,10 @@ class HealthPromotion {
       imageUrl: imageUrl ?? this.imageUrl,
       imageKey: imageKey ?? this.imageKey,
       linkUrl: linkUrl ?? this.linkUrl,
+      htmlContent: htmlContent ?? this.htmlContent,
+      youtubeUrl: youtubeUrl ?? this.youtubeUrl,
+      sortOrder: sortOrder ?? this.sortOrder,
+      showForProUsers: showForProUsers ?? this.showForProUsers,
       isActive: isActive ?? this.isActive,
       createdAt: createdAt,
     );
@@ -354,6 +423,10 @@ class HealthPromotion {
         if (imageKey != null && imageKey!.trim().isNotEmpty)
           'imageKey': imageKey!.trim(),
         if (linkUrl.trim().isNotEmpty) 'linkUrl': linkUrl.trim(),
+        if (htmlContent.trim().isNotEmpty) 'htmlContent': htmlContent.trim(),
+        if (youtubeUrl.trim().isNotEmpty) 'youtubeUrl': youtubeUrl.trim(),
+        'sortOrder': sortOrder,
+        'showForProUsers': showForProUsers,
         'isActive': isActive,
         'createdAt': createdAt.toIso8601String(),
       };
@@ -371,6 +444,10 @@ class HealthPromotion {
       imageUrl: json['imageUrl'] as String?,
       imageKey: json['imageKey'] as String?,
       linkUrl: (json['linkUrl'] as String?) ?? '',
+      htmlContent: (json['htmlContent'] as String?) ?? '',
+      youtubeUrl: (json['youtubeUrl'] as String?) ?? '',
+      sortOrder: (json['sortOrder'] as num?)?.toInt() ?? 0,
+      showForProUsers: (json['showForProUsers'] as bool?) ?? true,
       isActive: (json['isActive'] as bool?) ?? true,
       createdAt: DateTime.tryParse((json['createdAt'] as String?) ?? '') ??
           DateTime.now(),
