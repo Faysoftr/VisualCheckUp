@@ -18,6 +18,7 @@ class HealthQuickWidgetsHub extends StatefulWidget {
     required this.onOpenSobriety,
     required this.onOpenVitals,
     required this.onOpenAlarms,
+    this.onOpenWater,
     this.pedometerService,
     this.sobrietyRepository,
     this.vitalsRepository,
@@ -28,6 +29,7 @@ class HealthQuickWidgetsHub extends StatefulWidget {
   final VoidCallback onOpenSobriety;
   final VoidCallback onOpenVitals;
   final VoidCallback onOpenAlarms;
+  final VoidCallback? onOpenWater;
   final PedometerService? pedometerService;
   final SobrietyRepository? sobrietyRepository;
   final LabsVitalsRepository? vitalsRepository;
@@ -101,6 +103,9 @@ class _HealthQuickWidgetsHubState extends State<HealthQuickWidgetsHub> {
     switch (target) {
       case 'pedometer':
         widget.onOpenPedometer();
+        break;
+      case 'water':
+        widget.onOpenWater?.call();
         break;
       case 'sobriety':
         widget.onOpenSobriety();
@@ -654,17 +659,34 @@ class _HealthQuickWidgetsHubState extends State<HealthQuickWidgetsHub> {
     final goal = st.dailyStepGoal.clamp(1, 100000);
     final ratio = (today / goal).clamp(0.0, 1.0);
     final accent = QuickWidgetType.pedometer.accentColor;
+    final active = st.activeSession;
+    final fmt = NumberFormat.decimalPattern('tr');
+
+    if (active != null) {
+      return _MiniWidgetShell(
+        key: const Key('quick_widget_pedometer'),
+        closeKey: const Key('close_widget_pedometer_btn'),
+        accent: active.mode.accentColor,
+        icon: active.mode.icon,
+        title: 'Anlık Mod • ${active.mode.shortLabel}',
+        badge: 'Anlık',
+        primaryValue: '${fmt.format(active.steps)} adım',
+        secondaryText: st.isContinuousMode
+            ? '${active.distanceKm.toStringAsFixed(2)} km • Gün: ${fmt.format(today)}'
+            : '${active.distanceKm.toStringAsFixed(2)} km • ${active.caloriesKcal.round()} kcal',
+        onTap: widget.onOpenPedometer,
+        onClose: () => _closeSingleCard(QuickWidgetType.pedometer),
+      );
+    }
 
     return _MiniWidgetShell(
       key: const Key('quick_widget_pedometer'),
       closeKey: const Key('close_widget_pedometer_btn'),
       accent: accent,
       icon: Icons.directions_walk_rounded,
-      title: 'Yürüyüş & Adım',
-      badge: st.isInstantSessionRunning
-          ? 'Anlık'
-          : (st.isContinuousMode ? 'Sürekli' : 'Başlat'),
-      primaryValue: '${NumberFormat.decimalPattern('tr').format(today)} adım',
+      title: st.isContinuousMode ? 'Sürekli Adım Sayar' : 'Yürüyüş & Adım',
+      badge: st.isContinuousMode ? 'Sürekli' : 'Başlat',
+      primaryValue: '${fmt.format(today)} adım',
       secondaryText:
           'Hedef: %${(ratio * 100).round()} • ${st.selectedMode.shortLabel}',
       onTap: widget.onOpenPedometer,

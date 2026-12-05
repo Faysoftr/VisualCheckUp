@@ -346,6 +346,11 @@ class _StepCounterScreenState extends State<StepCounterScreen>
         icon = Icons.sensors_rounded;
         color = const Color(0xFF0D9488);
         break;
+      case 'hybrid_accel':
+        label = 'Hibrit Canlı Sensör Aktif';
+        icon = Icons.sensors_rounded;
+        color = const Color(0xFF0D9488);
+        break;
       case 'step_counter':
         label = 'Donanım Adım Sayacı Aktif';
         icon = Icons.sensors_rounded;
@@ -518,6 +523,7 @@ class _StepCounterScreenState extends State<StepCounterScreen>
                     key: const Key('pedometer_today_box'),
                     title: 'Bugün',
                     stepsFormatted: _formatSteps(todaySteps),
+                    animatedSteps: todaySteps,
                     subLabel:
                         '${st.todayDistanceKmAt(now).toStringAsFixed(2)} km • ${st.todayCaloriesAt(now).round()} kcal',
                     inverted: st.isContinuousMode,
@@ -651,6 +657,7 @@ class _StepCounterScreenState extends State<StepCounterScreen>
                     child: _InstantMetricPill(
                       label: 'Anlık Adım',
                       value: _formatSteps(active.steps),
+                      animatedSteps: active.steps,
                       accent: accent,
                     ),
                   ),
@@ -911,23 +918,76 @@ class _ModeChoiceTile extends StatelessWidget {
   }
 }
 
+class _AnimatedStepNumber extends StatefulWidget {
+  const _AnimatedStepNumber({
+    required this.steps,
+    required this.style,
+  });
+
+  final int steps;
+  final TextStyle style;
+
+  @override
+  State<_AnimatedStepNumber> createState() => _AnimatedStepNumberState();
+}
+
+class _AnimatedStepNumberState extends State<_AnimatedStepNumber> {
+  late int _fromSteps;
+
+  @override
+  void initState() {
+    super.initState();
+    _fromSteps = widget.steps;
+  }
+
+  @override
+  void didUpdateWidget(covariant _AnimatedStepNumber oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.steps != widget.steps) {
+      _fromSteps = oldWidget.steps;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final diff = (widget.steps - _fromSteps).abs();
+    final ms = diff == 0 ? 0 : (diff * 55).clamp(220, 900);
+    return TweenAnimationBuilder<int>(
+      tween: IntTween(begin: _fromSteps, end: widget.steps),
+      duration: Duration(milliseconds: ms),
+      curve: Curves.easeOutCubic,
+      builder: (_, val, _) => Text(
+        NumberFormat.decimalPattern('tr').format(val),
+        style: widget.style,
+      ),
+    );
+  }
+}
+
 class _PeriodStepsBox extends StatelessWidget {
   const _PeriodStepsBox({
     super.key,
     required this.title,
     required this.stepsFormatted,
+    this.animatedSteps,
     required this.subLabel,
     required this.inverted,
   });
 
   final String title;
   final String stepsFormatted;
+  final int? animatedSteps;
   final String subLabel;
   final bool inverted;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final stepStyle = TextStyle(
+      fontSize: 17,
+      fontWeight: FontWeight.w900,
+      color: inverted ? Colors.white : theme.colorScheme.onSurface,
+    );
     return Container(
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
@@ -953,14 +1013,12 @@ class _PeriodStepsBox extends StatelessWidget {
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
-            child: Text(
-              stepsFormatted,
-              style: TextStyle(
-                fontSize: 17,
-                fontWeight: FontWeight.w900,
-                color: inverted ? Colors.white : theme.colorScheme.onSurface,
-              ),
-            ),
+            child: animatedSteps != null
+                ? _AnimatedStepNumber(
+                    steps: animatedSteps!,
+                    style: stepStyle,
+                  )
+                : Text(stepsFormatted, style: stepStyle),
           ),
           const SizedBox(height: 2),
           Text(
@@ -984,15 +1042,22 @@ class _InstantMetricPill extends StatelessWidget {
   const _InstantMetricPill({
     required this.label,
     required this.value,
+    this.animatedSteps,
     required this.accent,
   });
 
   final String label;
   final String value;
+  final int? animatedSteps;
   final Color accent;
 
   @override
   Widget build(BuildContext context) {
+    final valueStyle = TextStyle(
+      fontSize: 15,
+      fontWeight: FontWeight.w900,
+      color: accent,
+    );
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
       decoration: BoxDecoration(
@@ -1010,14 +1075,12 @@ class _InstantMetricPill extends StatelessWidget {
           const SizedBox(height: 3),
           FittedBox(
             fit: BoxFit.scaleDown,
-            child: Text(
-              value,
-              style: TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w900,
-                color: accent,
-              ),
-            ),
+            child: animatedSteps != null
+                ? _AnimatedStepNumber(
+                    steps: animatedSteps!,
+                    style: valueStyle,
+                  )
+                : Text(value, style: valueStyle),
           ),
         ],
       ),

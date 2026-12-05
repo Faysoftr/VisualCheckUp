@@ -10,6 +10,7 @@ import 'package:visualcheckup/features/pedometer/presentation/screens/step_count
 import 'package:visualcheckup/features/sobriety/data/sobriety_repository.dart';
 import 'package:visualcheckup/features/sobriety/domain/sobriety_models.dart';
 import 'package:visualcheckup/features/sobriety/presentation/screens/sobriety_tracker_screen.dart';
+import 'package:visualcheckup/features/water_tracker/data/water_repository.dart';
 import 'package:visualcheckup/features/widgets_hub/presentation/screens/widgets_manager_screen.dart';
 import 'package:visualcheckup/features/widgets_hub/presentation/widgets/health_quick_widgets_hub.dart';
 import 'package:visualcheckup/l10n/generated/app_localizations.dart';
@@ -376,6 +377,47 @@ void main() {
       expect(service.sensorSource, 'accelerometer');
       expect(service.state.activeSession?.steps, 3);
     });
+
+    test('PedometerService persists mode-aware widget cache for Instant vs Continuous mode', () async {
+      final t0 = DateTime(2026, 12, 5, 16, 0);
+      final service = PedometerService(profileId: 'widget_mode_cache');
+      final prefs = await SharedPreferences.getInstance();
+
+      await service.setContinuousMode(true, now: t0);
+      await service.recordSteps(320, now: t0);
+      expect(prefs.getString(PedometerService.widgetModeTypeKey), 'continuous');
+      expect(prefs.getInt(PedometerService.widgetTodayStepsKey), 320);
+
+      await service.startInstantSession(mode: WalkActivityMode.running, now: t0);
+      await service.recordSteps(45, now: t0);
+      expect(prefs.getString(PedometerService.widgetModeTypeKey), 'instant');
+      expect(prefs.getInt(PedometerService.widgetInstantStepsKey), 45);
+      expect(prefs.getString(PedometerService.widgetInstantModeKey), 'Koşu');
+      expect(prefs.getInt(PedometerService.widgetTodayStepsKey), 365);
+
+      await service.stopInstantSession(now: t0.add(const Duration(minutes: 2)));
+      expect(prefs.getString(PedometerService.widgetModeTypeKey), 'continuous');
+    });
+
+    test('WaterRepository consumes native Android widget +250 ml pending entries cleanly', () async {
+      final now = DateTime.now();
+      final todayKey = WaterRepository.dateKeyFor(now);
+      SharedPreferences.setMockInitialValues({
+        WaterRepository.widgetWaterTodayMlKey: 500,
+        WaterRepository.widgetWaterDateKey: todayKey,
+        WaterRepository.widgetWaterPendingMlKey: 500,
+        WaterRepository.widgetWaterPendingDateKey: todayKey,
+      });
+
+      final repo = WaterRepository();
+      final summary = await repo.getTodaySummary();
+      expect(summary.consumedMl, 500);
+      expect(summary.entries.length, 2);
+
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getInt(WaterRepository.widgetWaterPendingMlKey), 0);
+      expect(prefs.getInt(WaterRepository.widgetWaterTodayMlKey), 500);
+    });
   });
 
   group('Closable Widgets Hub & Android Home Screen Widgets Manager', () {
@@ -423,6 +465,7 @@ void main() {
 
       expect(find.byKey(const Key('android_pin_all_btn')), findsOneWidget);
       expect(find.byKey(const Key('android_pin_pedometer_btn')), findsOneWidget);
+      expect(find.byKey(const Key('android_pin_water_btn')), findsOneWidget);
       expect(find.byKey(const Key('android_pin_sobriety_btn')), findsOneWidget);
       expect(find.byKey(const Key('android_pin_vitals_btn')), findsOneWidget);
       expect(find.byKey(const Key('android_pin_alarms_btn')), findsOneWidget);

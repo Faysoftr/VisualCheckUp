@@ -70,6 +70,7 @@ import 'package:visualcheckup/features/settings/presentation/screens/settings_sc
 import 'package:visualcheckup/features/settings/presentation/widgets/feature_selection_wizard.dart';
 import 'package:visualcheckup/features/breath_lung/presentation/screens/breath_lung_screen.dart';
 import 'package:visualcheckup/features/vein_varicose/presentation/screens/vein_analysis_screen.dart';
+import 'package:visualcheckup/features/water_tracker/data/water_repository.dart';
 import 'package:visualcheckup/features/water_tracker/presentation/screens/water_tracker_screen.dart';
 import 'package:visualcheckup/features/skin/domain/skin_check_context.dart';
 import 'package:visualcheckup/features/skin/presentation/screens/skin_check_screen.dart';
@@ -211,6 +212,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     ContestRepository.revisionNotifier.addListener(_loadContests);
     _loadContests();
     unawaited(PedometerService.instance.ensureLoaded());
+    unawaited(WaterRepository().consumePendingWidgetWater());
     _bootstrap();
   }
 
@@ -229,6 +231,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       _loadSobriety();
       _loadContests();
       unawaited(PedometerService.instance.refreshSensorConnection());
+      unawaited(WaterRepository().consumePendingWidgetWater());
     }
   }
 
@@ -1274,6 +1277,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                                   onOpenSobriety: _openSobrietyTracker,
                                   onOpenVitals: () => _openVitalsTracker(),
                                   onOpenAlarms: _openMedicationReminders,
+                                  onOpenWater: _openWaterTracker,
                                   vitalsRepository: _labsVitalsRepository,
                                   medicationRepository: _medicationRepository,
                                 ),

@@ -50,6 +50,9 @@ class MainActivity : FlutterFragmentActivity() {
     private var activeSensorSource: String = "idle"
     private var hasHardwareCounter: Boolean = false
     private var hasHardwareDetector: Boolean = false
+    private var detectorEventsSinceStart: Int = 0
+    private var lastBootStepsForAdaptive: Int? = null
+    private var adaptiveAccelAttached: Boolean = false
     private var homeWidgetMethodChannel: MethodChannel? = null
     private var pendingWidgetTarget: String? = null
     private var ttsChannel: MethodChannel? = null
@@ -126,6 +129,7 @@ class MainActivity : FlutterFragmentActivity() {
                         val widgetType = call.argument<String>("widgetType") ?: "all"
                         val providerClass = when (widgetType) {
                             "pedometer" -> PedometerHomeWidgetProvider::class.java
+                            "water" -> WaterHomeWidgetProvider::class.java
                             "sobriety" -> SobrietyHomeWidgetProvider::class.java
                             "vitals" -> VitalsHomeWidgetProvider::class.java
                             "alarms" -> AlarmHomeWidgetProvider::class.java
@@ -248,6 +252,38 @@ class MainActivity : FlutterFragmentActivity() {
         }
     }
 
+    private fun attachHybridAccelerometer(
+        mgr: SensorManager,
+        accelSensor: Sensor,
+        sink: EventChannel.EventSink?,
+    ): Boolean {
+        val detector = AccelerometerStepDetector(emitFirstBurstAsSingle = true) { delta ->
+            emitSensorEventOnUiThread(
+                sink,
+                mapOf(
+                    "type" to "detector",
+                    "delta" to delta,
+                    "sensor" to "hybrid_accel",
+                ),
+            )
+        }
+        val registered = try {
+            mgr.registerListener(
+                detector,
+                accelSensor,
+                SensorManager.SENSOR_DELAY_GAME,
+                0,
+            )
+        } catch (_: Exception) {
+            false
+        }
+        if (registered) {
+            accelerometerListener = detector
+            adaptiveAccelAttached = true
+        }
+        return registered
+    }
+
     private fun startStepListening(sink: EventChannel.EventSink?) {
         stopStepListening()
         val mgr = getSystemService(Context.SENSOR_SERVICE) as? SensorManager
@@ -266,12 +302,34 @@ class MainActivity : FlutterFragmentActivity() {
         val hasPerm = hasActivityRecognitionPermission()
         var counterRegistered = false
         var detectorRegistered = false
+        var hybridAccelRegistered = false
 
         if (hasPerm) {
             if (counterSensor != null) {
                 val listener = object : SensorEventListener {
                     override fun onSensorChanged(event: SensorEvent?) {
                         val stepsSinceBoot = event?.values?.firstOrNull()?.toInt() ?: return
+                        val base = lastBootStepsForAdaptive
+                        if (base == null) {
+                            lastBootStepsForAdaptive = stepsSinceBoot
+                        } else if ((stepsSinceBoot - base) >= 3 &&
+                            detectorEventsSinceStart == 0 &&
+                            !adaptiveAccelAttached &&
+                            accelSensor != null
+                        ) {
+                            // OEM STEP_DETECTOR appears silent/batched: switch to live
+                            // accelerometer paired with STEP_COUNTER reconciliation.
+                            stepDetectorListener?.let { silent ->
+                                try {
+                                    mgr.unregisterListener(silent)
+                                } catch (_: Exception) {}
+                                stepDetectorListener = null
+                            }
+                            if (attachHybridAccelerometer(mgr, accelSensor, sink)) {
+                                activeSensorSource = "hybrid_accel"
+                                emitSensorEventOnUiThread(sink, buildSensorStatusMap())
+                            }
+                        }
                         emitSensorEventOnUiThread(
                             sink,
                             mapOf(
@@ -307,6 +365,7 @@ class MainActivity : FlutterFragmentActivity() {
                     override fun onSensorChanged(event: SensorEvent?) {
                         val detected = event?.values?.firstOrNull()?.toInt() ?: 1
                         if (detected > 0) {
+                            detectorEventsSinceStart += detected
                             emitSensorEventOnUiThread(
                                 sink,
                                 mapOf(
@@ -334,11 +393,15 @@ class MainActivity : FlutterFragmentActivity() {
                     stepDetectorListener = listener
                 }
             }
+
+            if (counterRegistered && !detectorRegistered && accelSensor != null) {
+                hybridAccelRegistered = attachHybridAccelerometer(mgr, accelSensor, sink)
+            }
         }
 
         var accelRegistered = false
         if (!counterRegistered && !detectorRegistered && accelSensor != null) {
-            val detector = AccelerometerStepDetector { delta ->
+            val detector = AccelerometerStepDetector(emitFirstBurstAsSingle = false) { delta ->
                 emitSensorEventOnUiThread(
                     sink,
                     mapOf(
@@ -364,6 +427,7 @@ class MainActivity : FlutterFragmentActivity() {
         }
 
         activeSensorSource = when {
+            counterRegistered && hybridAccelRegistered -> "hybrid_accel"
             counterRegistered && detectorRegistered -> "hybrid"
             counterRegistered -> "step_counter"
             detectorRegistered -> "step_detector"
@@ -407,6 +471,9 @@ class MainActivity : FlutterFragmentActivity() {
         stepCounterListener = null
         stepDetectorListener = null
         accelerometerListener = null
+        detectorEventsSinceStart = 0
+        lastBootStepsForAdaptive = null
+        adaptiveAccelAttached = false
         activeSensorSource = "idle"
     }
 
@@ -417,10 +484,11 @@ class MainActivity : FlutterFragmentActivity() {
 
     /**
      * Fallback 3-axis accelerometer peak detector for devices without hardware
-     * TYPE_STEP_COUNTER/DETECTOR or before ACTIVITY_RECOGNITION permission is granted.
-     * Requires a rhythmic 2-step cadence confirmation so single phone shakes are ignored.
+     * TYPE_STEP_COUNTER/DETECTOR or paired alongside batched TYPE_STEP_COUNTER
+     * for responsive 1-by-1 UI updates.
      */
     private class AccelerometerStepDetector(
+        private val emitFirstBurstAsSingle: Boolean = false,
         private val onStepsDetected: (Int) -> Unit,
     ) : SensorEventListener {
         private var gravityEstimate = 9.81f
@@ -444,7 +512,7 @@ class MainActivity : FlutterFragmentActivity() {
             val linearAcc = kotlin.math.abs(magnitude - gravityEstimate)
             smoothedLinear = 0.65f * smoothedLinear + 0.35f * linearAcc
 
-            val dynamicThreshold = (adaptivePeakEnvelope * 0.55f).coerceIn(1.15f, 3.2f)
+            val dynamicThreshold = (adaptivePeakEnvelope * 0.55f).coerceIn(0.95f, 3.2f)
             val nowMs = System.currentTimeMillis()
 
             if (!inPeak && smoothedLinear > dynamicThreshold) {
@@ -465,7 +533,7 @@ class MainActivity : FlutterFragmentActivity() {
                         val total = pendingUnconfirmedSteps + 1
                         pendingUnconfirmedSteps = 0
                         lastEmittedStepAtMs = nowMs
-                        onStepsDetected(total)
+                        onStepsDetected(if (emitFirstBurstAsSingle) 1 else total)
                     } else {
                         pendingUnconfirmedSteps = 1
                     }

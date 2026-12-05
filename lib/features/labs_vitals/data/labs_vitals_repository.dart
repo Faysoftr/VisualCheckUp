@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
 import 'package:visualcheckup/core/storage/secure_health_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:visualcheckup/features/labs_vitals/domain/lab_models.dart';
@@ -23,6 +24,8 @@ class LabsVitalsRepository {
   static const String _bpReadingsBase = 'visualcheckup_bp_readings_v1';
   static const String _sugarReadingsBase = 'visualcheckup_sugar_readings_v1';
   static const String _widgetVitalsSummaryKey = 'vcu_widget_vitals_summary';
+  static const String _widgetVitalsBpKey = 'vcu_widget_vitals_bp';
+  static const String _widgetVitalsSugarKey = 'vcu_widget_vitals_sugar';
 
   String _scoped(String base) => profileId == 'self' ? base : '${base}_$profileId';
   String get _labReportsKey => _scoped(_labReportsBase);
@@ -34,12 +37,21 @@ class LabsVitalsRepository {
       final prefs = await SharedPreferences.getInstance();
       final bps = await loadBloodPressureReadings();
       final sugars = await loadBloodSugarReadings();
+      final df = DateFormat('dd.MM HH:mm');
       final bpText = bps.isNotEmpty ? bps.first.formatted : '--/-- mmHg';
       final sugarText = sugars.isNotEmpty ? sugars.first.formatted : '-- mg/dL';
+      final bpDetail = bps.isNotEmpty
+          ? '${bps.first.formatted} • ${df.format(bps.first.recordedAt)}'
+          : 'Henüz tansiyon ölçümü yok';
+      final sugarDetail = sugars.isNotEmpty
+          ? '${sugars.first.formatted} (${sugars.first.measurementType.label}) • ${df.format(sugars.first.recordedAt)}'
+          : 'Henüz şeker ölçümü yok';
       await prefs.setString(
         _widgetVitalsSummaryKey,
         'Tansiyon: $bpText | Şeker: $sugarText',
       );
+      await prefs.setString(_widgetVitalsBpKey, bpDetail);
+      await prefs.setString(_widgetVitalsSugarKey, sugarDetail);
     } catch (_) {}
     revisionNotifier.value++;
     unawaited(_refreshNativeWidgetSafe());

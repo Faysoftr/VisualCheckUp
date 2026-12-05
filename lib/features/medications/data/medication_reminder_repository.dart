@@ -25,6 +25,9 @@ class MedicationReminderRepository {
   static const String _baseMedicationUsageKey =
       'visualcheckup_medication_usage_v1';
   static const String _widgetAlarmSummaryKey = 'vcu_widget_alarm_summary';
+  static const String _widgetAlarmProgressKey = 'vcu_widget_alarm_progress';
+  static const String _widgetAlarmTakenKey = 'vcu_widget_alarm_taken';
+  static const String _widgetAlarmTotalKey = 'vcu_widget_alarm_total';
 
   String _scoped(String baseKey) =>
       profileId == 'default' ? baseKey : '${baseKey}_$profileId';
@@ -108,10 +111,22 @@ class MedicationReminderRepository {
     final prefs = await SharedPreferences.getInstance();
     final encoded = jsonEncode(reminders.map((r) => r.toJson()).toList());
     await prefs.setString(_remindersKey, encoded);
+    await _syncWidgetAlarmCache(prefs: prefs, reminders: reminders);
+  }
+
+  Future<void> _syncWidgetAlarmCache({
+    SharedPreferences? prefs,
+    List<MedicationReminder>? reminders,
+    List<MedicationDoseLog>? logs,
+  }) async {
+    final p = prefs ?? await SharedPreferences.getInstance();
+    final list = reminders ?? await loadReminders();
+    final doseLogs = logs ?? await loadDoseLogs();
 
     final now = DateTime.now();
+    final todayKey = MedicationReminder.dateKeyFor(now);
     final nowMinutes = now.hour * 60 + now.minute;
-    final active = reminders.where((r) => r.enabled).toList();
+    final active = list.where((r) => r.enabled).toList();
     MedicationReminder? nextAlarm;
     int bestOffsetMinutes = 1 << 30;
     for (final r in active) {
@@ -131,10 +146,31 @@ class MedicationReminderRepository {
       active.sort((a, b) => a.minutesFromMidnight.compareTo(b.minutesFromMidnight));
       nextAlarm = active.first;
     }
+
+    final todayStatus = <String, MedicationDoseStatus>{};
+    for (final l in doseLogs) {
+      if (l.dateKey == todayKey) {
+        todayStatus[l.reminderId] = l.status;
+      }
+    }
+    final scheduledToday =
+        active.where((r) => r.isScheduledForWeekday(now.weekday)).toList();
+    final takenCount = scheduledToday
+        .where((r) => todayStatus[r.id] == MedicationDoseStatus.taken)
+        .length;
+    final totalCount = scheduledToday.length;
+
     final alarmText = nextAlarm != null
         ? '${nextAlarm.formattedTime} • ${nextAlarm.title}'
         : 'Aktif alarm yok';
-    await prefs.setString(_widgetAlarmSummaryKey, alarmText);
+    final progressText = totalCount > 0
+        ? 'Bugün: $takenCount/$totalCount doz alındı'
+        : 'Bugün için planlı doz yok';
+
+    await p.setString(_widgetAlarmSummaryKey, alarmText);
+    await p.setString(_widgetAlarmProgressKey, progressText);
+    await p.setInt(_widgetAlarmTakenKey, takenCount);
+    await p.setInt(_widgetAlarmTotalKey, totalCount);
     revisionNotifier.value++;
     unawaited(_refreshNativeWidgetSafe());
   }
@@ -238,6 +274,7 @@ class MedicationReminderRepository {
     final trimmed = logs.take(400).toList();
     final encoded = jsonEncode(trimmed.map((l) => l.toJson()).toList());
     await prefs.setString(_doseLogsKey, encoded);
+    await _syncWidgetAlarmCache(prefs: prefs, logs: trimmed);
   }
 
   Future<void> logDoseStatus({

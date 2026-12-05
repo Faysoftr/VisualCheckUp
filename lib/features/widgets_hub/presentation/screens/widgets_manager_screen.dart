@@ -122,12 +122,25 @@ class _WidgetsManagerScreenState extends State<WidgetsManagerScreen> {
                       _AndroidWidgetPinTile(
                         key: const Key('android_pin_pedometer_btn'),
                         title: 'VisualCheckUp • Adım Sayar & Yürüyüş',
-                        subtitle: 'Günlük adım sayısı, hedef ve yürüyüş modu',
+                        subtitle: 'Anlık veya sürekli mod adım sayısı ve hedef',
                         icon: Icons.directions_walk_rounded,
                         accent: const Color(0xFF38BDF8),
                         onPin: () => _pinToAndroid(
                           'pedometer',
                           'VisualCheckUp • Adım Sayar',
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      _AndroidWidgetPinTile(
+                        key: const Key('android_pin_water_btn'),
+                        title: 'VisualCheckUp • Su Takibi (+250 ml)',
+                        subtitle:
+                            'Günlük su hedefi ve ana ekrandan tek dokunuşla su ekleme',
+                        icon: Icons.water_drop_rounded,
+                        accent: const Color(0xFF06B6D4),
+                        onPin: () => _pinToAndroid(
+                          'water',
+                          'VisualCheckUp • Su Takibi',
                         ),
                       ),
                       const SizedBox(height: 8),

@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hesap ve Veri Silme / Account Deletion — VisualCheckUp</title>
+  <style>
+    :root {
+      --bg: #f4f8f7;
+      --surface: #ffffff;
+      --primary: #0f766e;
+      --primary-dark: #115e59;
+      --danger: #b91c1c;
+      --text: #102a27;
+      --muted: #4b635f;
+      --border: #d7e5e2;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+    }
+    header {
+      background: linear-gradient(135deg, #0f766e, #0d9488);
+      color: #fff;
+      padding: 32px 20px;
+      text-align: center;
+    }
+    header h1 { margin: 0 0 6px; font-size: 1.85rem; }
+    header p { margin: 0; opacity: 0.92; }
+    nav {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 16px;
+    }
+    nav a {
+      color: #fff;
+      text-decoration: none;
+      background: rgba(255, 255, 255, 0.16);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+    main {
+      max-width: 860px;
+      margin: 24px auto;
+      padding: 0 16px 48px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 22px 24px;
+      margin-bottom: 16px;
+      box-shadow: 0 4px 14px rgba(15, 118, 110, 0.04);
+    }
+    h2 { margin-top: 0; color: var(--primary-dark); font-size: 1.2rem; }
+    ol, ul { padding-left: 22px; margin: 8px 0; }
+    .cta {
+      display: inline-block;
+      margin-top: 10px;
+      background: var(--danger);
+      color: #fff;
+      text-decoration: none;
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-weight: 700;
+    }
+    footer { text-align: center; color: var(--muted); font-size: 0.9rem; padding: 16px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>VisualCheckUp — Hesap ve Veri Silme / Account Deletion</h1>
+    <p>Verilerinizi uygulama içinden anında veya web/e-posta yoluyla kalıcı olarak silebilirsiniz</p>
+    <nav>
+      <a href="/">Ana Sayfa / Home</a>
+      <a href="/privacy">Gizlilik Politikası / Privacy</a>
+      <a href="/terms">Hizmet Şartları / Terms</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="card">
+      <h2>Yöntem 1: Uygulama İçinden Anında Silme (Önerilen) / Method 1: Instant In-App Deletion</h2>
+      <ol>
+        <li>VisualCheckUp uygulamasını açın ve sol üst menüyü (veya Ayarlar ekranını) açın.</li>
+        <li><strong>"Hesabı Sil"</strong> seçeneğine dokunun ve onaylayın.</li>
+        <li>Bu işlem cihazınızdaki yerel kayıtları, kontrol fotoğraflarını, Firebase Authentication hesabınızı ve varsa Firestore bulut yedeklerinizi tek seferde kalıcı olarak siler.</li>
+      </ol>
+      <p><strong>EN:</strong> Open <strong>VisualCheckUp</strong> &rarr; open the side menu / Settings &rarr; tap <strong>"Delete Account / Hesabı Sil"</strong> and confirm. All local health logs, photos, your Firebase Auth account, and Firestore backups are deleted immediately.</p>
+    </section>
+
+    <section class="card">
+      <h2>Yöntem 2: Web / E-posta ile Hesap Silme Talebi / Method 2: Email Deletion Request</h2>
+      <p><strong>TR:</strong> Uygulamaya erişiminiz yoksa veya hesabınızı uygulama dışından sildirmek istiyorsanız, kayıtlı e-posta adresinizden aşağıdaki adrese silme talebi gönderebilirsiniz. Talepler en geç <strong>7 iş günü</strong> içinde tamamlanır.</p>
+      <p><strong>EN:</strong> If you no longer have the app installed, email us from your registered account address with subject <code>VisualCheckUp Account Deletion</code>. Requests are completed within <strong>7 business days</strong>.</p>
+      <a class="cta" href="mailto:f.s.yuksek@gmail.com?subject=VisualCheckUp%20Account%20Deletion&body=Merhaba%2C%20VisualCheckUp%20hesab%C4%B1m%C4%B1n%20ve%20ili%C5%9Fkili%20t%C3%BCm%20verilerin%20kal%C4%B1c%C4%B1%20olarak%20silinmesini%20talep%20ediyorum.%0AKay%C4%B1tl%C4%B1%20E-posta%3A%20">Hesap Silme E-postası Gönder / Request Deletion</a>
+    </section>
+
+    <section class="card">
+      <h2>Hangi Veriler Silinir ve Hangileri Saklanır? / What Data Is Deleted vs. Retained</h2>
+      <ul>
+        <li><strong>Kalıcı Olarak Silinenler / Permanently Deleted:</strong> Firebase Auth kullanıcı kaydı (e-posta, UID, ad), Firestore bulut yedekleri (sağlık kayıtları, su/adım/tahlil/ilaç verileri), varsa topluluk gönderileri ve yüklenen medya dosyaları, cihaz içi önbellek.</li>
+        <li><strong>Saklama İstisnası / Legal Retention:</strong> Google Play veya Apple App Store tarafından yürütülen ödeme/fatura kayıtları ilgili mağazanın kendi yasal muhasebe süreleri kapsamında saklanır; ayrıca anonimleştirilmiş çökme raporları kişisel kimlik içermez.</li>
+        <li><strong>Abonelik İptali / Subscriptions:</strong> Hesabınızı silmeden önce aktif Pro aboneliğiniz varsa Google Play Store &gt; Abonelikler menüsünden iptal etmeyi unutmayın.</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer>
+    &copy; 2026 VisualCheckUp (Faysoft) &bull; <a href="mailto:f.s.yuksek@gmail.com">f.s.yuksek@gmail.com</a>
+  </footer>
+</body>
+</html>

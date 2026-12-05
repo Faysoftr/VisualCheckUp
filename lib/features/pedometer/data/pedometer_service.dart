@@ -18,6 +18,12 @@ class PedometerService extends ChangeNotifier {
   static const String widgetTodayStepsKey = 'vcu_widget_steps_today';
   static const String widgetGoalStepsKey = 'vcu_widget_steps_goal';
   static const String widgetModeLabelKey = 'vcu_widget_steps_mode';
+  static const String widgetModeTypeKey = 'vcu_widget_steps_mode_type';
+  static const String widgetTodayDetailKey = 'vcu_widget_steps_today_detail';
+  static const String widgetInstantStepsKey = 'vcu_widget_instant_steps';
+  static const String widgetInstantModeKey = 'vcu_widget_instant_mode';
+  static const String widgetInstantDetailKey = 'vcu_widget_instant_detail';
+  static const String widgetContinuousOnKey = 'vcu_widget_steps_continuous_on';
 
   static const EventChannel _sensorChannel =
       EventChannel('com.faysoft.visualcheckup/step_events');
@@ -77,13 +83,40 @@ class PedometerService extends ChangeNotifier {
     await prefs.setString(_storageKey, jsonEncode(_state.toJson()));
 
     final ref = now ?? DateTime.now();
-    await prefs.setInt(widgetTodayStepsKey, _state.todayStepsAt(ref));
+    final active = _state.activeSession;
+    final todaySteps = _state.todayStepsAt(ref);
+    final goal = _state.dailyStepGoal.clamp(1, 100000);
+    final pct = ((todaySteps / goal).clamp(0.0, 1.0) * 100).round();
+
+    await prefs.setInt(widgetTodayStepsKey, todaySteps);
     await prefs.setInt(widgetGoalStepsKey, _state.dailyStepGoal);
+    await prefs.setBool(widgetContinuousOnKey, _state.isContinuousMode);
+    await prefs.setString(
+      widgetModeTypeKey,
+      active != null
+          ? 'instant'
+          : (_state.isContinuousMode ? 'continuous' : 'idle'),
+    );
     await prefs.setString(
       widgetModeLabelKey,
-      _state.activeSession != null
-          ? '${_state.activeSession!.mode.shortLabel} (Anlık Aktif)'
-          : (_state.isContinuousMode ? 'Sürekli Mod Açık' : 'Hazır'),
+      active != null
+          ? 'Anlık Mod • ${active.mode.shortLabel}'
+          : (_state.isContinuousMode ? 'Sürekli Mod' : 'Hazır'),
+    );
+    await prefs.setString(
+      widgetTodayDetailKey,
+      '${_state.todayDistanceKmAt(ref).toStringAsFixed(2)} km • ${_state.todayCaloriesAt(ref).round()} kcal • Hedef %$pct',
+    );
+    await prefs.setInt(widgetInstantStepsKey, active?.steps ?? 0);
+    await prefs.setString(
+      widgetInstantModeKey,
+      active?.mode.shortLabel ?? _state.selectedMode.shortLabel,
+    );
+    await prefs.setString(
+      widgetInstantDetailKey,
+      active != null
+          ? '${active.distanceKm.toStringAsFixed(2)} km • ${active.caloriesKcal.round()} kcal • Bugün: $todaySteps'
+          : '',
     );
 
     notifyListeners();

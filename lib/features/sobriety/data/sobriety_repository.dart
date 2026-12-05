@@ -17,6 +17,8 @@ class SobrietyRepository {
   static const String widgetTotalTryKey = 'vcu_widget_sobriety_total_try';
   static const String widgetLifeKey = 'vcu_widget_sobriety_life';
   static const String widgetActiveKey = 'vcu_widget_sobriety_active';
+  static const String widgetQuitEpochMsKey = 'vcu_widget_sobriety_quit_epoch_ms';
+  static const String widgetDailyCostKey = 'vcu_widget_sobriety_daily_cost';
 
   static final ValueNotifier<int> revisionNotifier = ValueNotifier<int>(0);
   static const MethodChannel _homeWidgetChannel =
@@ -43,8 +45,28 @@ class SobrietyRepository {
     await prefs.setString(_storageKey, jsonEncode(state.toJson()));
 
     final ref = now ?? DateTime.now();
+    DateTime? earliestQuit;
+    if (state.smokeQuitAt != null && state.alcoholQuitAt != null) {
+      earliestQuit = state.smokeQuitAt!.isBefore(state.alcoholQuitAt!)
+          ? state.smokeQuitAt
+          : state.alcoholQuitAt;
+    } else {
+      earliestQuit = state.smokeQuitAt ?? state.alcoholQuitAt;
+    }
+    final activeDailyCost =
+        (state.isSmokingActive ? state.dailySmokeSpendTry : 0.0) +
+        (state.isAlcoholActive ? state.dailyAlcoholCostTry : 0.0);
+
     await prefs.setBool(widgetActiveKey, state.isAnyActive);
     await prefs.setInt(widgetDaysKey, state.maxActiveDayNumber(ref));
+    await prefs.setInt(
+      widgetQuitEpochMsKey,
+      earliestQuit?.millisecondsSinceEpoch ?? 0,
+    );
+    await prefs.setString(
+      widgetDailyCostKey,
+      activeDailyCost.toStringAsFixed(2),
+    );
     await prefs.setString(
       widgetTodayTryKey,
       SobrietyState.formatTry(state.todayMoneySavedAt(ref)),
