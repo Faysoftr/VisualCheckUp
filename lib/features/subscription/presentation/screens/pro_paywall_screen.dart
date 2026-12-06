@@ -154,10 +154,13 @@ class _ProPaywallScreenState extends State<ProPaywallScreen> {
 
     if (success) {
       _awaitingVerification = true;
+      final isTr = context.l10n.localeName == 'tr';
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
-            'Ödeme işlemi mağazada başlatıldı. Mağaza doğrulaması tamamlanınca abonelik aktifleşecek.',
+            isTr
+                ? 'Ödeme işlemi mağazada başlatıldı. Mağaza doğrulaması tamamlanınca abonelik aktifleşecek.'
+                : 'Purchase started in the store. Your subscription will activate once store verification completes.',
           ),
         ),
       );
@@ -183,8 +186,15 @@ class _ProPaywallScreenState extends State<ProPaywallScreen> {
       );
       Navigator.of(context).pop(true);
     } else {
+      final isTr = context.l10n.localeName == 'tr';
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Aktif bir abonelik bulunamadı.')),
+        SnackBar(
+          content: Text(
+            isTr
+                ? 'Aktif bir abonelik bulunamadı.'
+                : 'No active subscription found.',
+          ),
+        ),
       );
     }
   }
@@ -402,7 +412,9 @@ class _ProPaywallScreenState extends State<ProPaywallScreen> {
                         );
                       },
                       child: Text(
-                        'Gizlilik Politikası',
+                        context.l10n.localeName == 'tr'
+                            ? 'Gizlilik Politikası'
+                            : 'Privacy Policy',
                         style: TextStyle(
                           fontSize: 12,
                           color: colorScheme.onSurfaceVariant,
@@ -415,7 +427,9 @@ class _ProPaywallScreenState extends State<ProPaywallScreen> {
                       key: const Key('pro_terms_eula_link'),
                       onPressed: _openTermsAndEula,
                       child: Text(
-                        'Kullanım Koşulları (EULA)',
+                        context.l10n.localeName == 'tr'
+                            ? 'Kullanım Koşulları (EULA)'
+                            : 'Terms of Use (EULA)',
                         style: TextStyle(
                           fontSize: 12,
                           color: colorScheme.onSurfaceVariant,

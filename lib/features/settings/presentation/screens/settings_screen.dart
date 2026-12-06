@@ -149,9 +149,12 @@ class _SettingsScreenState extends State<SettingsScreen>
       );
     } catch (e) {
       if (!mounted) return;
+      final isTr = context.l10n.localeName == 'tr';
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('PDF oluşturulamadı: $e'),
+          content: Text(
+            isTr ? 'PDF oluşturulamadı: $e' : 'Could not create PDF: $e',
+          ),
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -845,14 +848,20 @@ class _SettingsScreenState extends State<SettingsScreen>
                     Icons.notifications_active_outlined,
                     color: colorScheme.primary,
                   ),
-                  title: const Text(
-                    'Takip Planı Hatırlatıcısı',
-                    style: TextStyle(fontWeight: FontWeight.w600),
+                  title: Text(
+                    context.l10n.localeName == 'tr'
+                        ? 'Takip Planı Hatırlatıcısı'
+                        : 'Follow-Up Plan Reminder',
+                    style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
                   subtitle: Text(
-                    _reminderConfig.enabled
-                        ? 'Aktif • Günlük saat ${_reminderConfig.formattedTime}'
-                        : 'Kapalı • Kişisel takip planı hatırlatması',
+                    context.l10n.localeName == 'tr'
+                        ? (_reminderConfig.enabled
+                            ? 'Aktif • Günlük saat ${_reminderConfig.formattedTime}'
+                            : 'Kapalı • Kişisel takip planı hatırlatması')
+                        : (_reminderConfig.enabled
+                            ? 'Active • Daily at ${_reminderConfig.formattedTime}'
+                            : 'Off • Personal follow-up reminder'),
                   ),
                   value: _reminderConfig.enabled,
                   onChanged: _toggleReminder,
@@ -861,7 +870,11 @@ class _SettingsScreenState extends State<SettingsScreen>
                   ListTile(
                     dense: true,
                     leading: const SizedBox(width: 24),
-                    title: const Text('Hatırlatma Saati'),
+                    title: Text(
+                      context.l10n.localeName == 'tr'
+                          ? 'Hatırlatma Saati'
+                          : 'Reminder Time',
+                    ),
                     trailing: TextButton(
                       onPressed: _pickReminderTime,
                       child: Text(_reminderConfig.formattedTime),
@@ -873,12 +886,16 @@ class _SettingsScreenState extends State<SettingsScreen>
                     Icons.picture_as_pdf_outlined,
                     color: colorScheme.primary,
                   ),
-                  title: const Text(
-                    'Bütüncül Doktor Dosyası PDF',
-                    style: TextStyle(fontWeight: FontWeight.w600),
+                  title: Text(
+                    context.l10n.localeName == 'tr'
+                        ? 'Bütüncül Doktor Dosyası PDF'
+                        : 'Holistic Doctor Report PDF',
+                    style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
-                  subtitle: const Text(
-                    'Son tahlil, tansiyon/şeker ve görsel kontroller tek PDF’te',
+                  subtitle: Text(
+                    context.l10n.localeName == 'tr'
+                        ? 'Son tahlil, tansiyon/şeker ve görsel kontroller tek PDF’te'
+                        : 'Latest labs, blood pressure/sugar and visual checks in one PDF',
                   ),
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: _exportHolisticDoctorFile,
@@ -911,7 +928,11 @@ class _SettingsScreenState extends State<SettingsScreen>
                     Icons.privacy_tip_outlined,
                     color: colorScheme.primary,
                   ),
-                  title: const Text('Gizlilik Politikası & KVKK'),
+                  title: Text(
+                    context.l10n.localeName == 'tr'
+                        ? 'Gizlilik Politikası & KVKK'
+                        : 'Privacy Policy & Data Protection',
+                  ),
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: () => PrivacyPolicyScreen.open(context),
                 ),

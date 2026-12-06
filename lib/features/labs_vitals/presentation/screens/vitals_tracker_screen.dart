@@ -132,9 +132,12 @@ class _VitalsTrackerScreenState extends State<VitalsTrackerScreen>
       );
     } catch (e) {
       if (!mounted) return;
+      final isTr = context.l10n.localeName == 'tr';
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('PDF oluşturulamadı: $e'),
+          content: Text(
+            isTr ? 'PDF oluşturulamadı: $e' : 'Could not create PDF: $e',
+          ),
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -152,7 +155,9 @@ class _VitalsTrackerScreenState extends State<VitalsTrackerScreen>
         actions: [
           IconButton(
             onPressed: _exportDoctorPdf,
-            tooltip: 'Doktora Göster • Özet PDF Oluştur',
+            tooltip: context.l10n.localeName == 'tr'
+                ? 'Doktora Göster • Özet PDF Oluştur'
+                : 'Show to Doctor • Create Summary PDF',
             icon: const Icon(Icons.picture_as_pdf_outlined),
           ),
           IconButton(

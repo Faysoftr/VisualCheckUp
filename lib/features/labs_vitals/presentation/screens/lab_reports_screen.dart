@@ -699,16 +699,24 @@ class _AddLabReportSheetState extends State<_AddLabReportSheet> {
       builder: (dialogCtx) {
         var loadingAd = false;
         return StatefulBuilder(
-          builder: (ctx, setDialogState) => AlertDialog(
+          builder: (ctx, setDialogState) {
+            final isTr = ctx.l10n.localeName == 'tr';
+            return AlertDialog(
             icon: const Icon(
               Icons.ondemand_video_rounded,
               color: AppTheme.primaryTeal,
               size: 32,
             ),
-            title: const Text('Ödüllü Reklam ile Tahlil AI Okuma'),
-            content: const SingleChildScrollView(
+            title: Text(
+              isTr
+                  ? 'Ödüllü Reklam ile Tahlil AI Okuma'
+                  : 'Read Lab Report with AI via Rewarded Ad',
+            ),
+            content: SingleChildScrollView(
               child: Text(
-                'PDF/fotoğraftan tahlil değerlerini yapay zeka ile otomatik çıkarmak için kısa bir ödüllü reklam izleyin veya Pro\'ya geçin.',
+                isTr
+                    ? 'PDF/fotoğraftan tahlil değerlerini yapay zeka ile otomatik çıkarmak için kısa bir ödüllü reklam izleyin veya Pro\'ya geçin.'
+                    : 'Watch a short rewarded ad or upgrade to Pro to automatically extract lab values from PDFs/photos using AI.',
               ),
             ),
             actions: [
@@ -717,7 +725,7 @@ class _AddLabReportSheetState extends State<_AddLabReportSheet> {
                 onPressed: loadingAd
                     ? null
                     : () => Navigator.of(dialogCtx).pop(false),
-                child: const Text('Manuel Değer Gir'),
+                child: Text(isTr ? 'Manuel Değer Gir' : 'Enter Manually'),
               ),
               OutlinedButton(
                 onPressed: loadingAd
@@ -726,7 +734,7 @@ class _AddLabReportSheetState extends State<_AddLabReportSheet> {
                         Navigator.of(dialogCtx).pop(false);
                         widget.onOpenProPaywall?.call();
                       },
-                child: const Text('Pro\'ya Geç'),
+                child: Text(isTr ? 'Pro\'ya Geç' : 'Go Pro'),
               ),
               FilledButton.icon(
                 key: const Key('lab_watch_rewarded_ad_button'),
@@ -761,11 +769,18 @@ class _AddLabReportSheetState extends State<_AddLabReportSheet> {
                       )
                     : const Icon(Icons.play_circle_fill_rounded, size: 18),
                 label: Text(
-                  loadingAd ? 'Yükleniyor...' : 'Ödüllü Reklam İzle',
+                  loadingAd
+                      ? context.l10n.localeName == 'tr'
+                          ? 'Yükleniyor...'
+                          : 'Loading...'
+                      : context.l10n.localeName == 'tr'
+                          ? 'Ödüllü Reklam İzle'
+                          : 'Watch Rewarded Ad',
                 ),
               ),
             ],
-          ),
+          );
+          },
         );
       },
     );
@@ -853,8 +868,9 @@ class _AddLabReportSheetState extends State<_AddLabReportSheet> {
           // Keep base file-loaded feedback so user can enter values or notes.
         }
       } else if (doc.isImage && extractedCount == 0) {
-        feedback =
-            'AI okuma için ödüllü reklam izleyin, Pro\'ya geçin veya değerleri manuel girin.';
+        feedback = context.l10n.localeName == 'tr'
+            ? 'AI okuma için ödüllü reklam izleyin, Pro\'ya geçin veya değerleri manuel girin.'
+            : 'Watch a rewarded ad, go Pro, or enter values manually for AI extraction.';
       }
     } else if (doc.isImage && extractedCount == 0 && !widget.aiExtractor.isAvailable) {
       feedback = l10n.labPhotoOfflineHint;

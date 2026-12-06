@@ -1385,10 +1385,13 @@ class _CommunityBirthdayShowcaseCardState
   }
 
   void _showWishSheet(HealthCommunityProfile member) {
+    final isTr = context.l10n.localeName == 'tr';
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final controller = TextEditingController(
-      text: '🎂 Sağlıklı, mutlu ve neşeyle dolu nice güzel yaşlara! 🎉',
+      text: isTr
+          ? '🎂 Sağlıklı, mutlu ve neşeyle dolu nice güzel yaşlara! 🎉'
+          : '🎂 Wishing you a healthy, happy, and joyful birthday! 🎉',
     );
 
     showModalBottomSheet<void>(
@@ -1436,13 +1439,17 @@ class _CommunityBirthdayShowcaseCardState
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          '${member.visibleName} için Doğum Günü Notu',
+                          isTr
+                              ? '${member.visibleName} için Doğum Günü Notu'
+                              : 'Birthday Note for ${member.visibleName}',
                           style: theme.textTheme.titleSmall?.copyWith(
                             fontWeight: FontWeight.w800,
                           ),
                         ),
                         Text(
-                          'Tebrik dileğin topluluk panosuna iletilecek',
+                          isTr
+                              ? 'Tebrik dileğin topluluk panosuna iletilecek'
+                              : 'Your greeting will be shared on the community wall',
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: theme.colorScheme.onSurfaceVariant,
                             fontSize: 11,
@@ -1459,19 +1466,27 @@ class _CommunityBirthdayShowcaseCardState
                 runSpacing: 6,
                 children: [
                   _wishChip(
-                    '🎂 Nice Sağlıklı Yaşlara!',
+                    isTr ? '🎂 Nice Sağlıklı Yaşlara!' : '🎂 Happy Birthday!',
                     controller,
-                    '🎂 Sağlıklı, mutlu ve neşeyle dolu nice güzel yaşlara! 🎉',
+                    isTr
+                        ? '🎂 Sağlıklı, mutlu ve neşeyle dolu nice güzel yaşlara! 🎉'
+                        : '🎂 Wishing you a healthy, happy, and joyful birthday! 🎉',
                   ),
                   _wishChip(
-                    '✨ Şifa & Huzur',
+                    isTr ? '✨ Şifa & Huzur' : '✨ Health & Peace',
                     controller,
-                    '✨ Yeni yaşın sana bol şifa, enerji ve huzur getirsin! 🌟',
+                    isTr
+                        ? '✨ Yeni yaşın sana bol şifa, enerji ve huzur getirsin! 🌟'
+                        : '✨ May this new year bring you health, energy, and peace! 🌟',
                   ),
                   _wishChip(
-                    '💪 Sağlık Yolculuğunda Başarılar',
+                    isTr
+                        ? '💪 Sağlık Yolculuğunda Başarılar'
+                        : '💪 Wellness Wishes',
                     controller,
-                    '💪 Sağlıklı yaşam yolculuğunda nice başarılı yıllara! 🌿',
+                    isTr
+                        ? '💪 Sağlıklı yaşam yolculuğunda nice başarılı yıllara! 🌿'
+                        : '💪 Wishing you many thriving years on your wellness journey! 🌿',
                   ),
                 ],
               ),
@@ -1480,7 +1495,9 @@ class _CommunityBirthdayShowcaseCardState
                 controller: controller,
                 maxLines: 2,
                 decoration: InputDecoration(
-                  hintText: 'Tebrik mesajını yaz...',
+                  hintText: isTr
+                      ? 'Tebrik mesajını yaz...'
+                      : 'Write your birthday message...',
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
                   ),
@@ -1502,7 +1519,9 @@ class _CommunityBirthdayShowcaseCardState
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
-                                '${member.visibleName} için kutlama notun iletildi! 🎉',
+                                isTr
+                                    ? '${member.visibleName} için kutlama notun iletildi! 🎉'
+                                    : 'Birthday note sent to ${member.visibleName}! 🎉',
                                 style: const TextStyle(fontWeight: FontWeight.w600),
                               ),
                             ),
@@ -1525,9 +1544,9 @@ class _CommunityBirthdayShowcaseCardState
                     ),
                   ),
                   icon: const Icon(Icons.send_rounded, size: 18),
-                  label: const Text(
-                    'Kutlamayı İlet 💌',
-                    style: TextStyle(fontWeight: FontWeight.w800),
+                  label: Text(
+                    isTr ? 'Kutlamayı İlet 💌' : 'Send Wish 💌',
+                    style: const TextStyle(fontWeight: FontWeight.w800),
                   ),
                 ),
               ),
@@ -1561,6 +1580,7 @@ class _CommunityBirthdayShowcaseCardState
 
     if (members.isEmpty) return const SizedBox.shrink();
 
+    final isTr = context.l10n.localeName == 'tr';
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
 
@@ -1605,7 +1625,9 @@ class _CommunityBirthdayShowcaseCardState
                 const SizedBox(width: 9),
                 Expanded(
                   child: Text(
-                    'Bugün Doğum Günü Olan Üyelerimiz',
+                    isTr
+                        ? 'Bugün Doğum Günü Olan Üyelerimiz'
+                        : 'Members Celebrating Today',
                     style: theme.textTheme.titleSmall?.copyWith(
                       fontWeight: FontWeight.w800,
                       letterSpacing: 0.2,
@@ -1725,7 +1747,9 @@ class _CommunityBirthdayShowcaseCardState
                             ),
                           ),
                           child: Text(
-                            isCelebrated ? '✓ Kutlandı' : 'Kutla 🎉',
+                            isCelebrated
+                                ? (isTr ? '✓ Kutlandı' : '✓ Sent')
+                                : (isTr ? 'Kutla 🎉' : 'Celebrate 🎉'),
                             style: const TextStyle(
                               fontSize: 10,
                               fontWeight: FontWeight.w800,

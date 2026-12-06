@@ -12,29 +12,47 @@ enum QuickWidgetType {
 }
 
 extension QuickWidgetTypeX on QuickWidgetType {
-  String get title {
+  String get title => localizedTitle(true);
+
+  String localizedTitle(bool isTr) {
     switch (this) {
       case QuickWidgetType.pedometer:
-        return 'Adım Sayar & Yürüyüş Widget’ı';
+        return isTr ? 'Adım Sayar & Yürüyüş Widget’ı' : 'Step Counter Widget';
       case QuickWidgetType.sobriety:
-        return 'Sigara & Alkol Bırakma Widget’ı';
+        return isTr
+            ? 'Sigara & Alkol Bırakma Widget’ı'
+            : 'Quit Smoking & Alcohol Widget';
       case QuickWidgetType.vitals:
-        return 'Şeker & Tansiyon Takip Widget’ı';
+        return isTr
+            ? 'Şeker & Tansiyon Takip Widget’ı'
+            : 'BP & Sugar Tracker Widget';
       case QuickWidgetType.alarms:
-        return 'İlaç & Su Alarmı Widget’ı';
+        return isTr
+            ? 'İlaç & Su Alarmı Widget’ı'
+            : 'Medication & Water Alarm Widget';
     }
   }
 
-  String get subtitle {
+  String get subtitle => localizedSubtitle(true);
+
+  String localizedSubtitle(bool isTr) {
     switch (this) {
       case QuickWidgetType.pedometer:
-        return 'Bugünkü adım, hedef ilerlemesi ve anlık yürüyüş kısayolu';
+        return isTr
+            ? 'Bugünkü adım, hedef ilerlemesi ve anlık yürüyüş kısayolu'
+            : 'Daily steps, goal progress, and quick walk session shortcut';
       case QuickWidgetType.sobriety:
-        return 'Bugün kazanılan para, kazanılan ömür ve özgürlük günü';
+        return isTr
+            ? 'Bugün kazanılan para, kazanılan ömür ve özgürlük günü'
+            : 'Money saved today, life regained, and smoke-free days';
       case QuickWidgetType.vitals:
-        return 'Son tansiyon/şeker değerleri ve tek tıkla hızlı ölçüm kaydı';
+        return isTr
+            ? 'Son tansiyon/şeker değerleri ve tek tıkla hızlı ölçüm kaydı'
+            : 'Latest blood pressure/glucose values and 1-tap quick log';
       case QuickWidgetType.alarms:
-        return 'Sıradaki hatırlatıcı saati ve günlük doz durumu';
+        return isTr
+            ? 'Sıradaki hatırlatıcı saati ve günlük doz durumu'
+            : 'Next reminder schedule and daily dose tracking status';
     }
   }
 

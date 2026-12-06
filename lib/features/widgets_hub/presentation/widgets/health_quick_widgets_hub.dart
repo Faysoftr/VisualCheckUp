@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:visualcheckup/core/l10n/l10n_extensions.dart';
 import 'package:visualcheckup/features/labs_vitals/data/labs_vitals_repository.dart';
 import 'package:visualcheckup/features/labs_vitals/domain/vital_models.dart';
 import 'package:visualcheckup/features/medications/data/medication_reminder_repository.dart';
@@ -143,14 +144,17 @@ class _HealthQuickWidgetsHubState extends State<HealthQuickWidgetsHub> {
         .where((r) => r.enabled)
         .toList();
 
+    final isTr = mounted ? context.l10n.localeName == 'tr' : true;
     final bpText = bps.isNotEmpty ? bps.first.formatted : '--/-- mmHg';
     final sugarText = sugars.isNotEmpty ? sugars.first.formatted : '-- mg/dL';
     final alarmText = alarms.isNotEmpty
         ? '${alarms.first.formattedTime} • ${alarms.first.title}'
-        : 'Aktif alarm yok';
+        : (isTr ? 'Aktif alarm yok' : 'No active alarms');
 
     await QuickWidgetsPreferences.syncVitalsAndAlarmWidgetCache(
-      vitalsSummary: 'Tansiyon: $bpText | Şeker: $sugarText',
+      vitalsSummary: isTr
+          ? 'Tansiyon: $bpText | Şeker: $sugarText'
+          : 'BP: $bpText | Sugar: $sugarText',
       alarmSummary: alarmText,
     );
 
@@ -171,13 +175,16 @@ class _HealthQuickWidgetsHubState extends State<HealthQuickWidgetsHub> {
     });
     await QuickWidgetsPreferences.setHubVisible(false);
     if (!mounted) return;
+    final isTr = context.l10n.localeName == 'tr';
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: const Text(
-          'Hızlı Widget Paneli kapatıldı. Menü > Widget Merkezi’nden dilediğiniz zaman tekrar açabilirsiniz.',
+        content: Text(
+          isTr
+              ? 'Hızlı Widget Paneli kapatıldı. Menü > Widget Merkezi’nden dilediğiniz zaman tekrar açabilirsiniz.'
+              : 'Quick Widgets panel hidden. You can re-enable it anytime from Menu > Widgets Hub.',
         ),
         action: SnackBarAction(
-          label: 'Geri Aç',
+          label: isTr ? 'Geri Aç' : 'Undo',
           onPressed: () => QuickWidgetsPreferences.setHubVisible(true),
         ),
       ),
@@ -190,11 +197,16 @@ class _HealthQuickWidgetsHubState extends State<HealthQuickWidgetsHub> {
     });
     await QuickWidgetsPreferences.closeSingleWidget(type);
     if (!mounted) return;
+    final isTr = context.l10n.localeName == 'tr';
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('${type.title} gizlendi.'),
+        content: Text(
+          isTr
+              ? '${type.localizedTitle(isTr)} gizlendi.'
+              : '${type.localizedTitle(isTr)} hidden.',
+        ),
         action: SnackBarAction(
-          label: 'Geri Al',
+          label: isTr ? 'Geri Al' : 'Undo',
           onPressed: () async {
             final current = await QuickWidgetsPreferences.loadEnabledWidgets();
             if (!current.contains(type)) {
@@ -216,12 +228,17 @@ class _HealthQuickWidgetsHubState extends State<HealthQuickWidgetsHub> {
       widgetType: widgetType,
     );
     if (!ctx.mounted) return;
+    final isTr = ctx.l10n.localeName == 'tr';
     ScaffoldMessenger.of(ctx).showSnackBar(
       SnackBar(
         content: Text(
           pinned
-              ? '📱 "$label" Android ana ekranına gönderildi! Açılan sistem penceresinden onaylayın.'
-              : 'Telefonunuzun ana ekranına basılı tutup Widget’lar > VisualCheckUp altından "$label" widget’ını ekleyebilirsiniz.',
+              ? (isTr
+                  ? '📱 "$label" Android ana ekranına gönderildi! Açılan sistem penceresinden onaylayın.'
+                  : '📱 "$label" sent to your Android home screen! Confirm in the system prompt.')
+              : (isTr
+                  ? 'Telefonunuzun ana ekranına basılı tutup Widget’lar > VisualCheckUp altından "$label" widget’ını ekleyebilirsiniz.'
+                  : 'Long-press your home screen and add "$label" under Widgets > VisualCheckUp.'),
         ),
       ),
     );
@@ -237,6 +254,7 @@ class _HealthQuickWidgetsHubState extends State<HealthQuickWidgetsHub> {
         var workingHubVisible = _hubVisible;
         return StatefulBuilder(
           builder: (ctx, setModalState) {
+            final isTr = ctx.l10n.localeName == 'tr';
             return SafeArea(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
@@ -250,7 +268,9 @@ class _HealthQuickWidgetsHubState extends State<HealthQuickWidgetsHub> {
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            'Android & Ana Sayfa Widget’ları',
+                            isTr
+                                ? 'Android & Ana Sayfa Widget’ları'
+                                : 'Android & Home Screen Widgets',
                             style: Theme.of(ctx).textTheme.titleMedium
                                 ?.copyWith(fontWeight: FontWeight.w800),
                           ),
@@ -264,7 +284,7 @@ class _HealthQuickWidgetsHubState extends State<HealthQuickWidgetsHub> {
                               ),
                             );
                           },
-                          child: const Text('Tam Ekran Aç'),
+                          child: Text(isTr ? 'Tam Ekran Aç' : 'Open Full Screen'),
                         ),
                       ],
                     ),
@@ -272,16 +292,20 @@ class _HealthQuickWidgetsHubState extends State<HealthQuickWidgetsHub> {
                       key: const Key('sheet_hub_visibility_switch'),
                       dense: true,
                       contentPadding: EdgeInsets.zero,
-                      title: const Text(
-                        'Uygulama Ana Sayfasında Widget Panelini Göster',
-                        style: TextStyle(
+                      title: Text(
+                        isTr
+                            ? 'Uygulama Ana Sayfasında Widget Panelini Göster'
+                            : 'Show Quick Widgets Panel on Home Screen',
+                        style: const TextStyle(
                           fontWeight: FontWeight.w800,
                           fontSize: 13.5,
                         ),
                       ),
-                      subtitle: const Text(
-                        'Kapatırsanız uygulama içindeki widget alanı tamamen gizlenir.',
-                        style: TextStyle(fontSize: 11.5),
+                      subtitle: Text(
+                        isTr
+                            ? 'Kapatırsanız uygulama içindeki widget alanı tamamen gizlenir.'
+                            : 'Turning this off hides the widget section inside the app.',
+                        style: const TextStyle(fontSize: 11.5),
                       ),
                       value: workingHubVisible,
                       onChanged: (v) {
@@ -290,7 +314,9 @@ class _HealthQuickWidgetsHubState extends State<HealthQuickWidgetsHub> {
                     ),
                     const Divider(height: 12),
                     Text(
-                      'Tek tıkla sağdaki telefon simgesine basarak istediğiniz widget’ı doğrudan Android telefonunuzun ana ekranına ekleyebilirsiniz:',
+                      isTr
+                          ? 'Tek tıkla sağdaki telefon simgesine basarak istediğiniz widget’ı doğrudan Android telefonunuzun ana ekranına ekleyebilirsiniz:'
+                          : 'Tap the phone icon on the right to pin any widget directly to your Android home screen:',
                       style: Theme.of(ctx).textTheme.bodySmall,
                     ),
                     const SizedBox(height: 8),
@@ -314,14 +340,14 @@ class _HealthQuickWidgetsHubState extends State<HealthQuickWidgetsHub> {
                                 ),
                               ),
                               title: Text(
-                                type.title,
+                                type.localizedTitle(isTr),
                                 style: const TextStyle(
                                   fontWeight: FontWeight.w700,
                                   fontSize: 13.5,
                                 ),
                               ),
                               subtitle: Text(
-                                type.subtitle,
+                                type.localizedSubtitle(isTr),
                                 style: const TextStyle(fontSize: 11.5),
                               ),
                               value: working.contains(type),
@@ -373,11 +399,15 @@ class _HealthQuickWidgetsHubState extends State<HealthQuickWidgetsHub> {
                         onPressed: () => _pinNativeWidgetWithFeedback(
                           ctx,
                           'all',
-                          'VisualCheckUp • Tümü Bir Arada',
+                          isTr
+                              ? 'VisualCheckUp • Tümü Bir Arada'
+                              : 'VisualCheckUp • All-in-One',
                         ),
                         icon: const Icon(Icons.android_rounded),
-                        label: const Text(
-                          'Tümü Bir Arada Widget’ı Android’e Ekle',
+                        label: Text(
+                          isTr
+                              ? 'Tümü Bir Arada Widget’ı Android’e Ekle'
+                              : 'Add All-in-One Widget to Android',
                         ),
                       ),
                     ),
@@ -397,7 +427,11 @@ class _HealthQuickWidgetsHubState extends State<HealthQuickWidgetsHub> {
                           Navigator.of(ctx).pop();
                         },
                         icon: const Icon(Icons.check_rounded),
-                        label: const Text('Widget Düzenini Kaydet'),
+                        label: Text(
+                          isTr
+                              ? 'Widget Düzenini Kaydet'
+                              : 'Save Widget Layout',
+                        ),
                       ),
                     ),
                   ],
@@ -419,7 +453,9 @@ class _HealthQuickWidgetsHubState extends State<HealthQuickWidgetsHub> {
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      builder: (ctx) => Padding(
+      builder: (ctx) {
+        final isTr = ctx.l10n.localeName == 'tr';
+        return Padding(
         padding: EdgeInsets.only(
           left: 20,
           right: 20,
@@ -432,7 +468,9 @@ class _HealthQuickWidgetsHubState extends State<HealthQuickWidgetsHub> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Hızlı Tansiyon & Şeker Kaydı',
+                isTr
+                    ? 'Hızlı Tansiyon & Şeker Kaydı'
+                    : 'Quick BP & Blood Sugar Log',
                 style: Theme.of(
                   ctx,
                 ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
@@ -444,8 +482,8 @@ class _HealthQuickWidgetsHubState extends State<HealthQuickWidgetsHub> {
                     child: TextField(
                       controller: sysCtrl,
                       keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(
-                        labelText: 'Büyük (Sistolik)',
+                      decoration: InputDecoration(
+                        labelText: isTr ? 'Büyük (Sistolik)' : 'Systolic (High)',
                         suffixText: 'mmHg',
                       ),
                     ),
@@ -455,8 +493,8 @@ class _HealthQuickWidgetsHubState extends State<HealthQuickWidgetsHub> {
                     child: TextField(
                       controller: diaCtrl,
                       keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(
-                        labelText: 'Küçük (Diyastolik)',
+                      decoration: InputDecoration(
+                        labelText: isTr ? 'Küçük (Diyastolik)' : 'Diastolic (Low)',
                         suffixText: 'mmHg',
                       ),
                     ),
@@ -467,9 +505,11 @@ class _HealthQuickWidgetsHubState extends State<HealthQuickWidgetsHub> {
               TextField(
                 controller: sugarCtrl,
                 keyboardType: TextInputType.number,
-                decoration: const InputDecoration(
-                  labelText: 'Kan Şekeri (İsteğe Bağlı)',
-                  hintText: 'Örn: 96',
+                decoration: InputDecoration(
+                  labelText: isTr
+                      ? 'Kan Şekeri (İsteğe Bağlı)'
+                      : 'Blood Sugar (Optional)',
+                  hintText: isTr ? 'Örn: 96' : 'e.g. 96',
                   suffixText: 'mg/dL',
                 ),
               ),
@@ -507,13 +547,14 @@ class _HealthQuickWidgetsHubState extends State<HealthQuickWidgetsHub> {
                     await _refreshAll();
                   },
                   icon: const Icon(Icons.save_outlined),
-                  label: const Text('Kaydet'),
+                  label: Text(isTr ? 'Kaydet' : 'Save'),
                 ),
               ),
             ],
           ),
         ),
-      ),
+      );
+      },
     );
   }
 
@@ -521,6 +562,7 @@ class _HealthQuickWidgetsHubState extends State<HealthQuickWidgetsHub> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final isTr = context.l10n.localeName == 'tr';
 
     if (!_hubVisible || _enabled.isEmpty) {
       return Align(
@@ -533,9 +575,9 @@ class _HealthQuickWidgetsHubState extends State<HealthQuickWidgetsHub> {
             size: 15,
             color: colorScheme.primary,
           ),
-          label: const Text(
-            '+ Hızlı Widget’ları Göster',
-            style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700),
+          label: Text(
+            isTr ? '+ Hızlı Widget’ları Göster' : '+ Show Quick Widgets',
+            style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700),
           ),
           onPressed: () async {
             final restoreDefaults = _enabled.isEmpty;
@@ -570,7 +612,7 @@ class _HealthQuickWidgetsHubState extends State<HealthQuickWidgetsHub> {
             const SizedBox(width: 6),
             Expanded(
               child: Text(
-                'Hızlı Takip Widget’larım',
+                isTr ? 'Hızlı Takip Widget’larım' : 'Quick Health Widgets',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: theme.textTheme.titleSmall?.copyWith(
@@ -586,9 +628,10 @@ class _HealthQuickWidgetsHubState extends State<HealthQuickWidgetsHub> {
               ),
               onPressed: _openCustomizeSheet,
               icon: const Icon(Icons.add_to_home_screen_rounded, size: 15),
-              label: const Text(
-                'Android / Düzenle',
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+              label: Text(
+                isTr ? 'Android / Düzenle' : 'Android / Edit',
+                style:
+                    const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
               ),
             ),
             IconButton(
@@ -596,7 +639,7 @@ class _HealthQuickWidgetsHubState extends State<HealthQuickWidgetsHub> {
               visualDensity: VisualDensity.compact,
               padding: EdgeInsets.zero,
               constraints: const BoxConstraints.tightFor(width: 28, height: 28),
-              tooltip: 'Widget Panelini Kapat',
+              tooltip: isTr ? 'Widget Panelini Kapat' : 'Hide Widgets Panel',
               onPressed: _closeEntireHub,
               icon: Icon(
                 Icons.close_rounded,
@@ -614,9 +657,13 @@ class _HealthQuickWidgetsHubState extends State<HealthQuickWidgetsHub> {
               dense: true,
               onTap: _openCustomizeSheet,
               leading: const Icon(Icons.widgets_rounded),
-              title: const Text('Tüm kartlar gizlendi'),
-              subtitle: const Text(
-                'Widget eklemek için dokunun veya sağ üstteki ✕ ile paneli tamamen kapatın.',
+              title: Text(
+                isTr ? 'Tüm kartlar gizlendi' : 'All widget cards hidden',
+              ),
+              subtitle: Text(
+                isTr
+                    ? 'Widget eklemek için dokunun veya sağ üstteki ✕ ile paneli tamamen kapatın.'
+                    : 'Tap to add widgets or press ✕ above to hide the panel.',
               ),
               trailing: IconButton(
                 icon: const Icon(Icons.close_rounded),
@@ -639,13 +686,13 @@ class _HealthQuickWidgetsHubState extends State<HealthQuickWidgetsHub> {
               final type = _enabled[index];
               switch (type) {
                 case QuickWidgetType.pedometer:
-                  return _buildPedometerMiniWidget(now, theme);
+                  return _buildPedometerMiniWidget(now, theme, isTr);
                 case QuickWidgetType.sobriety:
-                  return _buildSobrietyMiniWidget(now, theme);
+                  return _buildSobrietyMiniWidget(now, theme, isTr);
                 case QuickWidgetType.vitals:
-                  return _buildVitalsMiniWidget(theme);
+                  return _buildVitalsMiniWidget(theme, isTr);
                 case QuickWidgetType.alarms:
-                  return _buildAlarmsMiniWidget(theme);
+                  return _buildAlarmsMiniWidget(theme, isTr);
               }
             },
           ),
@@ -653,14 +700,14 @@ class _HealthQuickWidgetsHubState extends State<HealthQuickWidgetsHub> {
     );
   }
 
-  Widget _buildPedometerMiniWidget(DateTime now, ThemeData theme) {
+  Widget _buildPedometerMiniWidget(DateTime now, ThemeData theme, bool isTr) {
     final st = _pedometer.state;
     final today = st.todayStepsAt(now);
     final goal = st.dailyStepGoal.clamp(1, 100000);
     final ratio = (today / goal).clamp(0.0, 1.0);
     final accent = QuickWidgetType.pedometer.accentColor;
     final active = st.activeSession;
-    final fmt = NumberFormat.decimalPattern('tr');
+    final fmt = NumberFormat.decimalPattern(isTr ? 'tr' : 'en');
 
     if (active != null) {
       return _MiniWidgetShell(
@@ -668,11 +715,17 @@ class _HealthQuickWidgetsHubState extends State<HealthQuickWidgetsHub> {
         closeKey: const Key('close_widget_pedometer_btn'),
         accent: active.mode.accentColor,
         icon: active.mode.icon,
-        title: 'Anlık Mod • ${active.mode.shortLabel}',
-        badge: 'Anlık',
-        primaryValue: '${fmt.format(active.steps)} adım',
+        title: isTr
+            ? 'Anlık Mod • ${active.mode.shortLabel}'
+            : 'Live • ${active.mode.shortLabel}',
+        badge: isTr ? 'Anlık' : 'Live',
+        primaryValue: isTr
+            ? '${fmt.format(active.steps)} adım'
+            : '${fmt.format(active.steps)} steps',
         secondaryText: st.isContinuousMode
-            ? '${active.distanceKm.toStringAsFixed(2)} km • Gün: ${fmt.format(today)}'
+            ? (isTr
+                ? '${active.distanceKm.toStringAsFixed(2)} km • Gün: ${fmt.format(today)}'
+                : '${active.distanceKm.toStringAsFixed(2)} km • Today: ${fmt.format(today)}')
             : '${active.distanceKm.toStringAsFixed(2)} km • ${active.caloriesKcal.round()} kcal',
         onTap: widget.onOpenPedometer,
         onClose: () => _closeSingleCard(QuickWidgetType.pedometer),
@@ -684,17 +737,24 @@ class _HealthQuickWidgetsHubState extends State<HealthQuickWidgetsHub> {
       closeKey: const Key('close_widget_pedometer_btn'),
       accent: accent,
       icon: Icons.directions_walk_rounded,
-      title: st.isContinuousMode ? 'Sürekli Adım Sayar' : 'Yürüyüş & Adım',
-      badge: st.isContinuousMode ? 'Sürekli' : 'Başlat',
-      primaryValue: '${fmt.format(today)} adım',
-      secondaryText:
-          'Hedef: %${(ratio * 100).round()} • ${st.selectedMode.shortLabel}',
+      title: st.isContinuousMode
+          ? (isTr ? 'Sürekli Adım Sayar' : 'Step Counter')
+          : (isTr ? 'Yürüyüş & Adım' : 'Steps & Walking'),
+      badge: st.isContinuousMode
+          ? (isTr ? 'Sürekli' : 'Active')
+          : (isTr ? 'Başlat' : 'Start'),
+      primaryValue: isTr
+          ? '${fmt.format(today)} adım'
+          : '${fmt.format(today)} steps',
+      secondaryText: isTr
+          ? 'Hedef: %${(ratio * 100).round()} • ${st.selectedMode.shortLabel}'
+          : 'Goal: ${(ratio * 100).round()}% • ${st.selectedMode.shortLabel}',
       onTap: widget.onOpenPedometer,
       onClose: () => _closeSingleCard(QuickWidgetType.pedometer),
     );
   }
 
-  Widget _buildSobrietyMiniWidget(DateTime now, ThemeData theme) {
+  Widget _buildSobrietyMiniWidget(DateTime now, ThemeData theme, bool isTr) {
     final accent = QuickWidgetType.sobriety.accentColor;
     final active = _sobriety.isAnyActive;
     final todayTry = SobrietyState.formatTry(_sobriety.todayMoneySavedAt(now));
@@ -707,18 +767,26 @@ class _HealthQuickWidgetsHubState extends State<HealthQuickWidgetsHub> {
       closeKey: const Key('close_widget_sobriety_btn'),
       accent: accent,
       icon: Icons.smoke_free_rounded,
-      title: 'Sigara & Alkol',
-      badge: active ? 'Gün ${_sobriety.maxActiveDayNumber(now)}' : 'Başlat',
-      primaryValue: active ? 'Bugün $todayTry' : 'Özgürlüğe Başla',
+      title: isTr ? 'Sigara & Alkol' : 'Quit Smoking & Alcohol',
+      badge: active
+          ? (isTr
+              ? 'Gün ${_sobriety.maxActiveDayNumber(now)}'
+              : 'Day ${_sobriety.maxActiveDayNumber(now)}')
+          : (isTr ? 'Başlat' : 'Start'),
+      primaryValue: active
+          ? (isTr ? 'Bugün $todayTry' : 'Today $todayTry')
+          : (isTr ? 'Özgürlüğe Başla' : 'Start Tracking'),
       secondaryText: active
-          ? 'Ömür: +$lifeStr'
-          : 'Ort: ${SobrietyState.formatTry(_sobriety.combinedMonthlySpendTry)}/ay',
+          ? (isTr ? 'Ömür: +$lifeStr' : 'Life gained: +$lifeStr')
+          : (isTr
+              ? 'Ort: ${SobrietyState.formatTry(_sobriety.combinedMonthlySpendTry)}/ay'
+              : 'Avg: ${SobrietyState.formatTry(_sobriety.combinedMonthlySpendTry)}/mo'),
       onTap: widget.onOpenSobriety,
       onClose: () => _closeSingleCard(QuickWidgetType.sobriety),
     );
   }
 
-  Widget _buildVitalsMiniWidget(ThemeData theme) {
+  Widget _buildVitalsMiniWidget(ThemeData theme, bool isTr) {
     final accent = QuickWidgetType.vitals.accentColor;
     final bpStr = _latestBp?.formatted ?? '--/-- mmHg';
     final sugarStr = _latestSugar?.formatted ?? '-- mg/dL';
@@ -728,17 +796,17 @@ class _HealthQuickWidgetsHubState extends State<HealthQuickWidgetsHub> {
       closeKey: const Key('close_widget_vitals_btn'),
       accent: accent,
       icon: Icons.monitor_heart_rounded,
-      title: 'Şeker & Tansiyon',
-      badge: '+ Hızlı',
+      title: isTr ? 'Şeker & Tansiyon' : 'BP & Blood Sugar',
+      badge: isTr ? '+ Hızlı' : '+ Quick',
       primaryValue: bpStr,
-      secondaryText: 'Şeker: $sugarStr',
+      secondaryText: isTr ? 'Şeker: $sugarStr' : 'Sugar: $sugarStr',
       onTap: widget.onOpenVitals,
       onBadgeTap: _openQuickVitalEntrySheet,
       onClose: () => _closeSingleCard(QuickWidgetType.vitals),
     );
   }
 
-  Widget _buildAlarmsMiniWidget(ThemeData theme) {
+  Widget _buildAlarmsMiniWidget(ThemeData theme, bool isTr) {
     final accent = QuickWidgetType.alarms.accentColor;
     final next = _activeAlarms.isNotEmpty ? _activeAlarms.first : null;
 
@@ -747,12 +815,18 @@ class _HealthQuickWidgetsHubState extends State<HealthQuickWidgetsHub> {
       closeKey: const Key('close_widget_alarms_btn'),
       accent: accent,
       icon: Icons.alarm_on_rounded,
-      title: 'İlaç & Alarm',
-      badge: '${_activeAlarms.length} Aktif',
-      primaryValue: next != null ? next.formattedTime : 'Alarm Kur',
+      title: isTr ? 'İlaç & Alarm' : 'Meds & Alarms',
+      badge: isTr
+          ? '${_activeAlarms.length} Aktif'
+          : '${_activeAlarms.length} Active',
+      primaryValue: next != null
+          ? next.formattedTime
+          : (isTr ? 'Alarm Kur' : 'Set Alarm'),
       secondaryText: next != null
           ? next.title
-          : 'Su & ilaç hatırlatıcısı ekleyin',
+          : (isTr
+              ? 'Su & ilaç hatırlatıcısı ekleyin'
+              : 'Add water & pill reminders'),
       onTap: widget.onOpenAlarms,
       onClose: () => _closeSingleCard(QuickWidgetType.alarms),
     );

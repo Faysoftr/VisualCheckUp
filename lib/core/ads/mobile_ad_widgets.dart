@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:visualcheckup/core/ads/ad_ids.dart';
+import 'package:visualcheckup/core/l10n/l10n_extensions.dart';
 
 /// Ensures [MobileAds.instance.initialize] finishes once before any ad loads.
 class MobileAdsBootstrap {
@@ -172,6 +173,7 @@ class _AdMobBannerWidgetState extends State<AdMobBannerWidget> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final isTr = context.l10n.localeName == 'tr';
     final ad = _bannerAd;
     if (!_loaded || ad == null) {
       if (!widget.showDebugStatus) {
@@ -180,8 +182,10 @@ class _AdMobBannerWidgetState extends State<AdMobBannerWidget> {
       final slotTitle = widget.placementLabel ?? 'Banner';
       final statusText = _errorMessage ??
           (!AdIds.isMobileAdsSupported
-              ? 'AdMob bu platformda desteklenmiyor'
-              : 'AdMob yükleniyor...');
+              ? (isTr
+                  ? 'AdMob bu platformda desteklenmiyor'
+                  : 'AdMob is not supported on this platform')
+              : (isTr ? 'AdMob yükleniyor...' : 'Loading AdMob...'));
       return Container(
         key: const Key('admob_admin_preview_status'),
         width: double.infinity,
@@ -203,7 +207,9 @@ class _AdMobBannerWidgetState extends State<AdMobBannerWidget> {
             const SizedBox(width: 8),
             Expanded(
               child: Text(
-                'Admin Önizleme • $slotTitle: $statusText',
+                isTr
+                    ? 'Admin Önizleme • $slotTitle: $statusText'
+                    : 'Admin Preview • $slotTitle: $statusText',
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: theme.textTheme.labelSmall?.copyWith(
@@ -221,7 +227,9 @@ class _AdMobBannerWidgetState extends State<AdMobBannerWidget> {
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
-            widget.showDebugStatus ? 'Admin Önizleme • Reklam' : 'Reklam',
+            widget.showDebugStatus
+                ? (isTr ? 'Admin Önizleme • Reklam' : 'Admin Preview • Ad')
+                : (isTr ? 'Reklam' : 'Ad'),
             style: theme.textTheme.labelSmall?.copyWith(
               fontSize: 9.5,
               color: theme.colorScheme.onSurfaceVariant,

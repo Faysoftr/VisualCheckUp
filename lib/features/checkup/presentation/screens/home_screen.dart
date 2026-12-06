@@ -820,13 +820,22 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _openSettings() async {
+    final isTr = context.l10n.localeName == 'tr';
     final allowed = await BiometricGuard.authenticate(
-      reason: 'Hassas sağlık ayarlarını açmak için kimlik doğrulaması gerekli',
+      reason: isTr
+          ? 'Hassas sağlık ayarlarını açmak için kimlik doğrulaması gerekli'
+          : 'Authentication required to access sensitive health settings',
     );
     if (!mounted) return;
     if (!allowed) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Kimlik doğrulaması başarısız oldu')),
+        SnackBar(
+          content: Text(
+            isTr
+                ? 'Kimlik doğrulaması başarısız oldu'
+                : 'Authentication failed',
+          ),
+        ),
       );
       return;
     }
@@ -847,13 +856,22 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _openHistory() async {
+    final isTr = context.l10n.localeName == 'tr';
     final allowed = await BiometricGuard.authenticate(
-      reason: 'Sağlık geçmişini görüntülemek için kimlik doğrulaması gerekli',
+      reason: isTr
+          ? 'Sağlık geçmişini görüntülemek için kimlik doğrulaması gerekli'
+          : 'Authentication required to view health history',
     );
     if (!mounted) return;
     if (!allowed) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Kimlik doğrulaması başarısız oldu')),
+        SnackBar(
+          content: Text(
+            isTr
+                ? 'Kimlik doğrulaması başarısız oldu'
+                : 'Authentication failed',
+          ),
+        ),
       );
       return;
     }
@@ -2690,7 +2708,9 @@ class _HeroWellnessCard extends StatelessWidget {
                               const Text('🔥', style: TextStyle(fontSize: 11)),
                               const SizedBox(width: 3),
                               Text(
-                                '$streakDays Gün',
+                                context.l10n.localeName == 'tr'
+                                    ? '$streakDays Gün'
+                                    : '$streakDays ${streakDays == 1 ? 'Day' : 'Days'}',
                                 style: const TextStyle(
                                   color: Colors.white,
                                   fontSize: 11.5,

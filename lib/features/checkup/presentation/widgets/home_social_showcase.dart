@@ -280,7 +280,9 @@ class SfbDailyHealthTipCard extends StatelessWidget {
               IconButton(
                 icon: const Icon(Icons.auto_stories_rounded, size: 18),
                 color: const Color(0xFF0891B2),
-                tooltip: 'Faydalı Bilgiler Köşesi',
+                tooltip: context.l10n.localeName == 'tr'
+                    ? 'Faydalı Bilgiler Köşesi'
+                    : 'Health Tips Corner',
                 visualDensity: VisualDensity.compact,
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
@@ -289,11 +291,12 @@ class SfbDailyHealthTipCard extends StatelessWidget {
               IconButton(
                 icon: const Icon(Icons.copy_rounded, size: 18),
                 color: const Color(0xFF0891B2),
-                tooltip: 'Kopyala',
+                tooltip: context.l10n.localeName == 'tr' ? 'Kopyala' : 'Copy',
                 visualDensity: VisualDensity.compact,
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
                 onPressed: () {
+                  final isTr = context.l10n.localeName == 'tr';
                   HapticFeedback.lightImpact();
                   Clipboard.setData(ClipboardData(
                     text: '“${tipItem.quote}”\n— ${tipItem.category} (${tipItem.source ?? 'Visual CheckUp'})',
@@ -306,7 +309,9 @@ class SfbDailyHealthTipCard extends StatelessWidget {
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
-                              '${tipItem.category} bilgisi panoya kopyalandı 📋',
+                              isTr
+                                  ? '${tipItem.category} bilgisi panoya kopyalandı 📋'
+                                  : '${tipItem.category} tip copied to clipboard 📋',
                               style: const TextStyle(fontWeight: FontWeight.w600),
                             ),
                           ),
@@ -347,22 +352,24 @@ class SfbDailyHealthTipCard extends StatelessWidget {
               InkWell(
                 borderRadius: BorderRadius.circular(8),
                 onTap: () => WellnessKnowledgeCornerSheet.show(context),
-                child: const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(
+                      const Icon(
                         Icons.menu_book_rounded,
                         size: 13,
                         color: Color(0xFF0891B2),
                       ),
-                      SizedBox(width: 4),
+                      const SizedBox(width: 4),
                       Flexible(
                         child: Text(
-                          'Faydalı Bilgiler Köşesi ➔',
+                          context.l10n.localeName == 'tr'
+                              ? 'Faydalı Bilgiler Köşesi ➔'
+                              : 'Health Tips Corner ➔',
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
+                          style: const TextStyle(
                             fontSize: 10.5,
                             fontWeight: FontWeight.w800,
                             color: Color(0xFF0891B2),

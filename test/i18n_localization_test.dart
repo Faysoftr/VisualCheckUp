@@ -16,6 +16,8 @@ import 'package:visualcheckup/features/checkup/domain/check_category.dart';
 import 'package:visualcheckup/features/labs_vitals/data/labs_vitals_repository.dart';
 import 'package:visualcheckup/features/labs_vitals/presentation/screens/lab_reports_screen.dart';
 import 'package:visualcheckup/features/labs_vitals/presentation/screens/vitals_tracker_screen.dart';
+import 'package:visualcheckup/features/sobriety/data/sobriety_repository.dart';
+import 'package:visualcheckup/features/sobriety/domain/sobriety_models.dart';
 import 'package:visualcheckup/l10n/generated/app_localizations.dart';
 
 void main() {
@@ -327,6 +329,68 @@ void main() {
       expect(find.text('Mis informes'), findsOneWidget);
       expect(find.text('Tendencias'), findsOneWidget);
       expect(find.textContaining('Raporlarım'), findsNothing);
+    });
+
+    testWidgets('HomeScreen displays English streak ("9 Days") and localized quick widgets', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(430, 932);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+      tester.platformDispatcher.localeTestValue = const Locale('en');
+      addTearDown(tester.platformDispatcher.clearLocaleTestValue);
+      SharedPreferences.setMockInitialValues({
+        'visualcheckup_disclaimer_v1': true,
+      });
+
+      await SobrietyRepository().saveState(
+        SobrietyState(
+          smokeQuitAt: DateTime.now().subtract(const Duration(days: 8, hours: 2)),
+        ),
+      );
+
+      final localeController = LocaleController();
+      await localeController.setLocale(const Locale('en'));
+
+      await tester.pumpWidget(
+        VisualCheckUpApp(
+          localeController: localeController,
+          initialUser: const AuthUser(
+            id: 'guest_en_home',
+            displayName: 'Guest',
+            provider: AuthProviderType.guest,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Regression guard for the top hero streak badge ("9 Gün" -> "9 Days")
+      expect(find.text('9 Days'), findsOneWidget);
+      expect(find.text('9 Gün'), findsNothing);
+
+      // Verify Daily Health Tip ("Health Tips Corner ➔") above Quick Health Widgets
+      await tester.scrollUntilVisible(
+        find.text('Health Tips Corner ➔'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('Health Tips Corner ➔'), findsOneWidget);
+      expect(find.textContaining('Faydalı Bilgiler'), findsNothing);
+
+      // Scroll down to Quick Health Widgets Hub and verify English labels
+      await tester.scrollUntilVisible(
+        find.text('Quick Health Widgets'),
+        250,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('Quick Health Widgets'), findsOneWidget);
+      expect(find.textContaining('Hızlı Sağlık'), findsNothing);
+      expect(find.textContaining('Sigara & Alkol'), findsNothing);
+
+      localeController.dispose();
     });
   });
 }

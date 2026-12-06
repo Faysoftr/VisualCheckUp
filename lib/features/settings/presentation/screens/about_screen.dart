@@ -194,9 +194,11 @@ class AboutScreen extends StatelessWidget {
                     Icons.privacy_tip_outlined,
                     color: colorScheme.primary,
                   ),
-                  title: const Text(
-                    'Gizlilik Politikası & KVKK',
-                    style: TextStyle(fontWeight: FontWeight.w600),
+                  title: Text(
+                    context.l10n.localeName == 'tr'
+                        ? 'Gizlilik Politikası & KVKK'
+                        : 'Privacy Policy & Data Protection',
+                    style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: () => PrivacyPolicyScreen.open(context),

@@ -183,7 +183,9 @@ class _DietHubScreenState extends State<DietHubScreen>
               ),
               const SizedBox(height: 16),
               Text(
-                'Günlük Tabak Kalori Limiti Doldu',
+                sheetCtx.l10n.localeName == 'tr'
+                    ? 'Günlük Tabak Kalori Limiti Doldu'
+                    : 'Daily Plate Calorie Limit Reached',
                 textAlign: TextAlign.center,
                 style: theme.textTheme.titleLarge?.copyWith(
                   fontWeight: FontWeight.w800,
@@ -191,9 +193,13 @@ class _DietHubScreenState extends State<DietHubScreen>
               ),
               const SizedBox(height: 10),
               Text(
-                isPro
-                    ? 'Pro üyelikte günlük ${UserSubscriptionState.proDailyPlateCalorieLimit} tabak kalori analizi hakkınızı doldurdunuz. Haklarınız her gece yarısı sıfırlanır.'
-                    : 'Ücretsiz planda günde en fazla ${UserSubscriptionState.freeDailyPlateCalorieLimit} tabak kalori analizi yapabilirsiniz. Bugünkü ${UserSubscriptionState.freeDailyPlateCalorieLimit} hakkınızı kullandınız.\n\nVisualCheckUp Pro ile reklamsız günde ${UserSubscriptionState.proDailyPlateCalorieLimit} tabak AI kalori analizi yapabilir, sınırsız tahlil analizi ve reklamsız deneyimin tadını çıkarabilirsiniz.',
+                sheetCtx.l10n.localeName == 'tr'
+                    ? (isPro
+                        ? 'Pro üyelikte günlük ${UserSubscriptionState.proDailyPlateCalorieLimit} tabak kalori analizi hakkınızı doldurdunuz. Haklarınız her gece yarısı sıfırlanır.'
+                        : 'Ücretsiz planda günde en fazla ${UserSubscriptionState.freeDailyPlateCalorieLimit} tabak kalori analizi yapabilirsiniz. Bugünkü ${UserSubscriptionState.freeDailyPlateCalorieLimit} hakkınızı kullandınız.\n\nVisualCheckUp Pro ile reklamsız günde ${UserSubscriptionState.proDailyPlateCalorieLimit} tabak AI kalori analizi yapabilir, sınırsız tahlil analizi ve reklamsız deneyimin tadını çıkarabilirsiniz.')
+                    : (isPro
+                        ? 'You have used all ${UserSubscriptionState.proDailyPlateCalorieLimit} daily AI plate calorie analyses included in Pro. Your quota resets every midnight.'
+                        : 'On the free plan you can run up to ${UserSubscriptionState.freeDailyPlateCalorieLimit} plate calorie analyses per day, and today\'s ${UserSubscriptionState.freeDailyPlateCalorieLimit} quota is used up.\n\nUpgrade to VisualCheckUp Pro for ${UserSubscriptionState.proDailyPlateCalorieLimit} ad-free AI plate analyses per day, unlimited lab report AI readings, and an ad-free experience.'),
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: colorScheme.onSurfaceVariant,
@@ -484,7 +490,9 @@ class _DietHubScreenState extends State<DietHubScreen>
                   ),
                   const SizedBox(height: 14),
                   Text(
-                    'Ödüllü Reklam ile AI Kalori Analizi',
+                    ctx.l10n.localeName == 'tr'
+                        ? 'Ödüllü Reklam ile AI Kalori Analizi'
+                        : 'AI Calorie Analysis with Rewarded Ad',
                     textAlign: TextAlign.center,
                     style: theme.textTheme.titleLarge?.copyWith(
                       fontWeight: FontWeight.w800,
@@ -492,7 +500,9 @@ class _DietHubScreenState extends State<DietHubScreen>
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Ücretsiz planda tabaktaki ürünleri Gemini AI ile tek tek tespit etmek için kısa bir ödüllü reklam izleyin veya Pro\'ya geçin.',
+                    ctx.l10n.localeName == 'tr'
+                        ? 'Ücretsiz planda tabaktaki ürünleri Gemini AI ile tek tek tespit etmek için kısa bir ödüllü reklam izleyin veya Pro\'ya geçin.'
+                        : 'Watch a short rewarded ad on the free plan or upgrade to Pro to identify every item on your plate individually with Gemini AI.',
                     textAlign: TextAlign.center,
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: colorScheme.onSurfaceVariant,
@@ -551,9 +561,13 @@ class _DietHubScreenState extends State<DietHubScreen>
                           const SizedBox(width: 8),
                           Flexible(
                             child: Text(
-                              loadingAd
-                                  ? 'Reklam Yükleniyor...'
-                                  : 'Ödüllü Reklam İzle & AI Analizi Yap',
+                              ctx.l10n.localeName == 'tr'
+                                  ? (loadingAd
+                                      ? 'Reklam Yükleniyor...'
+                                      : 'Ödüllü Reklam İzle & AI Analizi Yap')
+                                  : (loadingAd
+                                      ? 'Loading Ad...'
+                                      : 'Watch Rewarded Ad & Run AI Analysis'),
                               textAlign: TextAlign.center,
                               style: const TextStyle(fontWeight: FontWeight.w700),
                             ),
@@ -587,7 +601,9 @@ class _DietHubScreenState extends State<DietHubScreen>
                           const SizedBox(width: 8),
                           Flexible(
                             child: Text(
-                              'Pro\'ya Yükselt (Reklamsız, Günde ${UserSubscriptionState.proDailyPlateCalorieLimit} Hak)',
+                              ctx.l10n.localeName == 'tr'
+                                  ? 'Pro\'ya Yükselt (Reklamsız, Günde ${UserSubscriptionState.proDailyPlateCalorieLimit} Hak)'
+                                  : 'Upgrade to Pro (Ad-Free, ${UserSubscriptionState.proDailyPlateCalorieLimit}/Day)',
                               textAlign: TextAlign.center,
                             ),
                           ),
@@ -601,8 +617,10 @@ class _DietHubScreenState extends State<DietHubScreen>
                     onPressed: loadingAd
                         ? null
                         : () => Navigator.of(sheetCtx).pop(false),
-                    child: const Text(
-                      'Yerel Tahminle Devam Et (Reklamsız)',
+                    child: Text(
+                      ctx.l10n.localeName == 'tr'
+                          ? 'Yerel Tahminle Devam Et (Reklamsız)'
+                          : 'Continue with Local Estimate (Ad-Free)',
                       textAlign: TextAlign.center,
                     ),
                   ),
@@ -1639,14 +1657,16 @@ class _DietHubScreenState extends State<DietHubScreen>
             color: const Color(0xFFF59E0B).withValues(alpha: 0.45),
           ),
         ),
-        child: const Row(
+        child: Row(
           children: [
-            Icon(Icons.shield_rounded, size: 20, color: Color(0xFFD97706)),
-            SizedBox(width: 10),
+            const Icon(Icons.shield_rounded, size: 20, color: Color(0xFFD97706)),
+            const SizedBox(width: 10),
             Expanded(
               child: Text(
-                'Yönetici Hesabı: Sınırsız AI Tabak Kalori Analizi 👑',
-                style: TextStyle(
+                context.l10n.localeName == 'tr'
+                    ? 'Yönetici Hesabı: Sınırsız AI Tabak Kalori Analizi 👑'
+                    : 'Admin Account: Unlimited AI Plate Calorie Analysis 👑',
+                style: const TextStyle(
                   fontWeight: FontWeight.w800,
                   fontSize: 13,
                   color: Color(0xFFB45309),
@@ -1690,9 +1710,13 @@ class _DietHubScreenState extends State<DietHubScreen>
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  isPro
-                      ? 'Pro Üyelik: Günlük Tabak Analizi'
-                      : 'Ücretsiz Plan: Günlük Tabak Analizi',
+                  context.l10n.localeName == 'tr'
+                      ? (isPro
+                          ? 'Pro Üyelik: Günlük Tabak Analizi'
+                          : 'Ücretsiz Plan: Günlük Tabak Analizi')
+                      : (isPro
+                          ? 'Pro Membership: Daily Plate Analysis'
+                          : 'Free Plan: Daily Plate Analysis'),
                   style: TextStyle(
                     fontWeight: FontWeight.w800,
                     fontSize: 13,
@@ -1703,7 +1727,9 @@ class _DietHubScreenState extends State<DietHubScreen>
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  'Kalan Hak: $remaining / $limit (Bugün $used yapıldı)',
+                  context.l10n.localeName == 'tr'
+                      ? 'Kalan Hak: $remaining / $limit (Bugün $used yapıldı)'
+                      : 'Remaining: $remaining / $limit ($used used today)',
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
@@ -1728,7 +1754,9 @@ class _DietHubScreenState extends State<DietHubScreen>
                 ),
                 onPressed: () => _openProPaywall(triggeredByLimit: false),
                 child: Text(
-                  'Pro (${UserSubscriptionState.proDailyPlateCalorieLimit}/gün) ↗',
+                  context.l10n.localeName == 'tr'
+                      ? 'Pro (${UserSubscriptionState.proDailyPlateCalorieLimit}/gün) ↗'
+                      : 'Pro (${UserSubscriptionState.proDailyPlateCalorieLimit}/day) ↗',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -2133,9 +2161,13 @@ class _DietHubScreenState extends State<DietHubScreen>
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
-                              (!_subscription.isPro && !_isAdmin)
-                                  ? 'Şu an ücretsiz yerel tahmin gösteriliyor. Tabaktaki ürünleri tek tek tespit etmek için tekrar hesaplayıp ödüllü reklam izleyebilir, yemek adını yazabilir veya Pro\'ya geçebilirsiniz.'
-                                  : 'Çevrimdışı yerel tahmin gösteriliyor. Tabaktaki ürünleri tek tek tespit etmek için internet + giriş yapılmış hesap gerekir veya yukarıya yemek adını yazabilirsiniz.',
+                              context.l10n.localeName == 'tr'
+                                  ? ((!_subscription.isPro && !_isAdmin)
+                                      ? 'Şu an ücretsiz yerel tahmin gösteriliyor. Tabaktaki ürünleri tek tek tespit etmek için tekrar hesaplayıp ödüllü reklam izleyebilir, yemek adını yazabilir veya Pro\'ya geçebilirsiniz.'
+                                      : 'Çevrimdışı yerel tahmin gösteriliyor. Tabaktaki ürünleri tek tek tespit etmek için internet + giriş yapılmış hesap gerekir veya yukarıya yemek adını yazabilirsiniz.')
+                                  : ((!_subscription.isPro && !_isAdmin)
+                                      ? 'Showing the free local estimate. To detect every item on your plate with AI, recalculate after watching a rewarded ad, enter the dish name, or upgrade to Pro.'
+                                      : 'Showing offline local estimate. Detecting each item individually requires an internet connection + signed-in account, or you can type the dish name above.'),
                               style: theme.textTheme.bodySmall?.copyWith(
                                 color: colorScheme.onSecondaryContainer,
                                 fontSize: 11.5,
@@ -2250,7 +2282,9 @@ class _DietHubScreenState extends State<DietHubScreen>
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    'Malzeme Bazında Kalori (${scaledPreview.items.length})',
+                                    context.l10n.localeName == 'tr'
+                                        ? 'Malzeme Bazında Kalori (${scaledPreview.items.length})'
+                                        : 'Calories by Ingredient (${scaledPreview.items.length})',
                                     style: theme.textTheme.titleSmall?.copyWith(
                                       fontWeight: FontWeight.w800,
                                       color: isDark
@@ -2259,7 +2293,9 @@ class _DietHubScreenState extends State<DietHubScreen>
                                     ),
                                   ),
                                   Text(
-                                    'Porsiyon ve kalori dökümü',
+                                    context.l10n.localeName == 'tr'
+                                        ? 'Porsiyon ve kalori dökümü'
+                                        : 'Portion & calorie breakdown',
                                     style: TextStyle(
                                       fontSize: 11,
                                       fontWeight: FontWeight.w500,
@@ -2410,9 +2446,11 @@ class _DietHubScreenState extends State<DietHubScreen>
                                 crossAxisAlignment:
                                     CrossAxisAlignment.start,
                                 children: [
-                                  const Text(
-                                    'TOPLAM KALORİ',
-                                    style: TextStyle(
+                                  Text(
+                                    context.l10n.localeName == 'tr'
+                                        ? 'TOPLAM KALORİ'
+                                        : 'TOTAL CALORIES',
+                                    style: const TextStyle(
                                       fontWeight: FontWeight.w900,
                                       fontSize: 12,
                                       letterSpacing: 0.8,
@@ -2420,7 +2458,9 @@ class _DietHubScreenState extends State<DietHubScreen>
                                     ),
                                   ),
                                   Text(
-                                    '${scaledPreview.items.length} malzemenin toplamı',
+                                    context.l10n.localeName == 'tr'
+                                        ? '${scaledPreview.items.length} malzemenin toplamı'
+                                        : 'Sum of ${scaledPreview.items.length} ingredients',
                                     style: TextStyle(
                                       fontSize: 11,
                                       fontWeight: FontWeight.w600,
@@ -2896,19 +2936,26 @@ class _CalorieScanHistoryTile extends StatelessWidget {
     final carbsPct = totalGrams > 0 ? (scan.carbsG / totalGrams * 100).round() : 0;
     final fatPct = totalGrams > 0 ? (scan.fatG / totalGrams * 100).round() : 0;
 
+    final isTr = context.l10n.localeName == 'tr';
     final String healthBadge;
     final Color healthBadgeColor;
     if (carbsPct <= 35 && proteinPct >= 25) {
-      healthBadge = '🌾 Düşük Glisemik • Diyabet Dostu ✓';
+      healthBadge = isTr
+          ? '🌾 Düşük Glisemik • Diyabet Dostu ✓'
+          : '🌾 Low Glycemic • Diabetes Friendly ✓';
       healthBadgeColor = const Color(0xFF10B981);
     } else if (carbsPct >= 65) {
-      healthBadge = '⚠️ Yüksek Karbonhidrat • Şeker Uyarısı';
+      healthBadge = isTr
+          ? '⚠️ Yüksek Karbonhidrat • Şeker Uyarısı'
+          : '⚠️ High Carbs • Sugar Alert';
       healthBadgeColor = const Color(0xFFEA580C);
     } else if (fatPct >= 50) {
-      healthBadge = '🧈 Yüksek Yağ • Kolesterol & Kalp Uyarısı';
+      healthBadge = isTr
+          ? '🧈 Yüksek Yağ • Kolesterol & Kalp Uyarısı'
+          : '🧈 High Fat • Cholesterol & Heart Alert';
       healthBadgeColor = const Color(0xFFD97706);
     } else {
-      healthBadge = '✓ Dengeli Sağlık Tabağı';
+      healthBadge = isTr ? '✓ Dengeli Sağlık Tabağı' : '✓ Balanced Healthy Plate';
       healthBadgeColor = const Color(0xFF0F766E);
     }
 

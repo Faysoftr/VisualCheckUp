@@ -750,7 +750,9 @@ class _HealthCommunityHubScreenState extends State<HealthCommunityHubScreen>
                                       '${profile.country.flag} ${profile.city.isNotEmpty ? '${profile.city} • ' : ''}${profile.country.label}',
                                       if (profile.showBirthDate &&
                                           profile.age != null)
-                                        '${profile.age} Yaş',
+                                        context.l10n.localeName == 'tr'
+                                            ? '${profile.age} Yaş'
+                                            : '${profile.age} yrs',
                                       if (profile.showGender &&
                                           profile.localizedGenderLabel != null)
                                         profile.localizedGenderLabel!,

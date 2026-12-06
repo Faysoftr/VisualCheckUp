@@ -276,7 +276,9 @@ class _ResultScreenState extends State<ResultScreen> {
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            'Tahlil & Ölçümlerle Çapraz Bağlantı',
+                            context.l10n.localeName == 'tr'
+                                ? 'Tahlil & Ölçümlerle Çapraz Bağlantı'
+                                : 'Cross-Link with Labs & Vitals',
                             style: theme.textTheme.titleSmall?.copyWith(
                               fontWeight: FontWeight.w800,
                             ),

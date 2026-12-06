@@ -159,6 +159,7 @@ class _GlobalAnnouncementBannerState extends State<GlobalAnnouncementBanner> {
 
     final accent = ann.customColor ?? ann.type.accentColor;
     final theme = Theme.of(context);
+    final isTr = context.l10n.localeName == 'tr';
     final isDark = theme.brightness == Brightness.dark;
 
     final bannerBg = Color.alphaBlend(
@@ -231,7 +232,7 @@ class _GlobalAnnouncementBannerState extends State<GlobalAnnouncementBanner> {
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: Text(
-                              '${GlobalAnnouncement.shapeEmoji(ann.effectShape)} DUYURU',
+                              '${GlobalAnnouncement.shapeEmoji(ann.effectShape)} ${isTr ? 'DUYURU' : 'NOTICE'}',
                               style: TextStyle(
                                 color: accent,
                                 fontSize: 9.5,
@@ -254,7 +255,8 @@ class _GlobalAnnouncementBannerState extends State<GlobalAnnouncementBanner> {
                   ),
                 ),
                 IconButton(
-                  tooltip: 'Işıkları & Parçacıkları Oynat',
+                  tooltip:
+                      isTr ? 'Işıkları & Parçacıkları Oynat' : 'Replay Effect',
                   visualDensity: VisualDensity.compact,
                   padding: EdgeInsets.zero,
                   constraints:
