@@ -1,19 +1,81 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:visualcheckup/core/ads/ad_ids.dart';
+
+/// Ensures [MobileAds.instance.initialize] finishes once before any ad loads.
+class MobileAdsBootstrap {
+  MobileAdsBootstrap._();
+
+  static Future<void>? _initFuture;
+
+  /// Initializes the Google Mobile Ads SDK on supported mobile platforms.
+  static Future<void> ensureInitialized() {
+    if (!AdIds.isMobileAdsSupported) return Future<void>.value();
+    return _initFuture ??= MobileAds.instance.initialize().then<void>(
+      (_) {},
+      onError: (Object e) {
+        debugPrint('MobileAds initialization skipped/failed: $e');
+      },
+    );
+  }
+}
+
+/// Controls Admin-only live ad preview mode so admins can test banners on their
+/// own device even though admin accounts are normally Pro/ad-free.
+class AdPreviewController {
+  AdPreviewController._();
+  static final AdPreviewController instance = AdPreviewController._();
+
+  static const String _prefsKey = 'visualcheckup_admin_ad_preview_v1';
+
+  final ValueNotifier<bool> enabledNotifier = ValueNotifier<bool>(false);
+  bool _loaded = false;
+
+  bool get isEnabled => enabledNotifier.value;
+
+  /// Loads persisted preview state once from [SharedPreferences].
+  Future<void> ensureLoaded() async {
+    if (_loaded) return;
+    _loaded = true;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final saved = prefs.getBool(_prefsKey) ?? false;
+      if (enabledNotifier.value != saved) {
+        enabledNotifier.value = saved;
+      }
+    } catch (_) {}
+  }
+
+  /// Updates and persists Admin ad preview mode.
+  Future<void> setEnabled(bool value) async {
+    _loaded = true;
+    enabledNotifier.value = value;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_prefsKey, value);
+    } catch (_) {}
+  }
+}
 
 /// Live Google Mobile Ads banner / MREC widget for Android & iOS.
 /// Collapses cleanly to zero height on unsupported platforms, in tests,
-/// or when an ad fails to fill.
+/// or when an ad fails to fill (unless [showDebugStatus] is enabled for admins).
 class AdMobBannerWidget extends StatefulWidget {
   const AdMobBannerWidget({
     super.key,
     required this.adUnitId,
     this.size = AdSize.banner,
+    this.showDebugStatus = false,
+    this.placementLabel,
   });
 
   final String adUnitId;
   final AdSize size;
+  final bool showDebugStatus;
+  final String? placementLabel;
 
   @override
   State<AdMobBannerWidget> createState() => _AdMobBannerWidgetState();
@@ -22,6 +84,9 @@ class AdMobBannerWidget extends StatefulWidget {
 class _AdMobBannerWidgetState extends State<AdMobBannerWidget> {
   BannerAd? _bannerAd;
   bool _loaded = false;
+  bool _retried = false;
+  String? _errorMessage;
+  Timer? _retryTimer;
 
   @override
   void initState() {
@@ -34,17 +99,22 @@ class _AdMobBannerWidgetState extends State<AdMobBannerWidget> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.adUnitId != widget.adUnitId ||
         oldWidget.size != widget.size) {
+      _retryTimer?.cancel();
       _bannerAd?.dispose();
       _bannerAd = null;
       _loaded = false;
+      _retried = false;
+      _errorMessage = null;
       _loadBanner();
     }
   }
 
-  void _loadBanner() {
+  Future<void> _loadBanner() async {
     if (!AdIds.isMobileAdsSupported || widget.adUnitId.trim().isEmpty) {
       return;
     }
+    await MobileAdsBootstrap.ensureInitialized();
+    if (!mounted) return;
     try {
       final ad = BannerAd(
         adUnitId: widget.adUnitId.trim(),
@@ -56,44 +126,102 @@ class _AdMobBannerWidgetState extends State<AdMobBannerWidget> {
               ad.dispose();
               return;
             }
-            setState(() => _loaded = true);
+            setState(() {
+              _loaded = true;
+              _errorMessage = null;
+            });
           },
           onAdFailedToLoad: (Ad ad, LoadAdError error) {
+            debugPrint(
+              'AdMobBannerWidget failed [${widget.adUnitId}]: code=${error.code} ${error.message}',
+            );
             ad.dispose();
-            if (mounted) {
-              setState(() {
-                _bannerAd = null;
-                _loaded = false;
+            if (!mounted) return;
+            setState(() {
+              _bannerAd = null;
+              _loaded = false;
+              _errorMessage = 'Kod ${error.code}: ${error.message}';
+            });
+            if (!_retried) {
+              _retried = true;
+              _retryTimer?.cancel();
+              _retryTimer = Timer(const Duration(seconds: 3), () {
+                if (mounted) _loadBanner();
               });
             }
           },
         ),
       );
       _bannerAd = ad;
-      ad.load();
-    } catch (_) {}
+      await ad.load();
+    } catch (e) {
+      debugPrint('AdMobBannerWidget load exception [${widget.adUnitId}]: $e');
+      if (mounted) {
+        setState(() => _errorMessage = e.toString());
+      }
+    }
   }
 
   @override
   void dispose() {
+    _retryTimer?.cancel();
     _bannerAd?.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final ad = _bannerAd;
     if (!_loaded || ad == null) {
-      return const SizedBox.shrink();
+      if (!widget.showDebugStatus) {
+        return const SizedBox.shrink();
+      }
+      final slotTitle = widget.placementLabel ?? 'Banner';
+      final statusText = _errorMessage ??
+          (!AdIds.isMobileAdsSupported
+              ? 'AdMob bu platformda desteklenmiyor'
+              : 'AdMob yükleniyor...');
+      return Container(
+        key: const Key('admob_admin_preview_status'),
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        decoration: BoxDecoration(
+          color: theme.colorScheme.secondaryContainer.withValues(alpha: 0.45),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: theme.colorScheme.primary.withValues(alpha: 0.35),
+          ),
+        ),
+        child: Row(
+          children: [
+            Icon(
+              Icons.visibility_outlined,
+              size: 16,
+              color: theme.colorScheme.primary,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                'Admin Önizleme • $slotTitle: $statusText',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
     }
 
-    final theme = Theme.of(context);
     return Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
-            'Reklam',
+            widget.showDebugStatus ? 'Admin Önizleme • Reklam' : 'Reklam',
             style: theme.textTheme.labelSmall?.copyWith(
               fontSize: 9.5,
               color: theme.colorScheme.onSurfaceVariant,

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:visualcheckup/core/l10n/l10n_extensions.dart';
 import 'package:visualcheckup/core/safety/content_safety_service.dart';
 import 'package:visualcheckup/core/theme/app_theme.dart';
+import 'package:visualcheckup/features/admin/domain/admin_models.dart';
+import 'package:visualcheckup/features/admin/presentation/widgets/global_announcement_and_promo_banners.dart';
 import 'package:visualcheckup/features/auth/domain/auth_user.dart';
 import 'package:visualcheckup/features/community/data/community_image_upload_service.dart';
 import 'package:visualcheckup/features/community/domain/health_community_models.dart';
@@ -127,6 +129,10 @@ class _DoctorSearchScreenState extends State<DoctorSearchScreen> {
       ),
       body: Column(
         children: [
+          const HealthPromotionBanner(
+            placement: PromotionPlacement.doctorSearchTop,
+            margin: EdgeInsets.fromLTRB(14, 8, 14, 2),
+          ),
           // Search + Full Country Dropdown
           Padding(
             padding: const EdgeInsets.fromLTRB(14, 10, 14, 6),

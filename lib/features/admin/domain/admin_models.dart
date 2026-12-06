@@ -263,17 +263,34 @@ class GlobalAnnouncement {
 
 /// Placement slots where promotional cards / ads can be displayed.
 enum PromotionPlacement {
+  // Home screen (top to bottom)
   homeTop,
   homeSlot1,
+  homeAfterDailyTip,
+  homeBeforeCategories,
+  homeAfterCategories,
   homeSlot2,
   homeSlot3,
+  // Home bottom navigation sub-tabs
+  visualScanTabTop,
+  trackingCenterTop,
+  // Feature screens
+  dietPlanTop,
   dietCaloriesTop,
   labReportsTop,
-  checkupResultBottom,
-  medicationsTop,
+  vitalsTrackerTop,
   growthBmiTop,
+  medicationsTop,
+  pedometerTop,
+  waterTrackerTop,
+  sobrietyTop,
+  breathLungTop,
+  historyTop,
+  checkupResultBottom,
+  doctorSearchTop,
   communityTop,
   profileTop,
+  // Full-screen & rewarded placements
   interstitialTransition,
   rewardedAiUnlock,
 }

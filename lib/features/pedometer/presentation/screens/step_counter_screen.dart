@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:visualcheckup/features/admin/domain/admin_models.dart';
+import 'package:visualcheckup/features/admin/presentation/widgets/global_announcement_and_promo_banners.dart';
 import 'package:visualcheckup/features/community/data/health_community_repository.dart';
 import 'package:visualcheckup/features/pedometer/data/pedometer_service.dart';
 import 'package:visualcheckup/features/pedometer/domain/pedometer_models.dart';
@@ -211,6 +213,10 @@ class _StepCounterScreenState extends State<StepCounterScreen>
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
         children: [
+          const HealthPromotionBanner(
+            placement: PromotionPlacement.pedometerTop,
+            margin: EdgeInsets.only(bottom: 10),
+          ),
           // 1. Mode Selector (Normal / Koşu / Dağ Yürüyüşü)
           _buildModeSelectorCard(context, st, theme),
           if (st.isContinuousMode || st.isInstantSessionRunning) ...[

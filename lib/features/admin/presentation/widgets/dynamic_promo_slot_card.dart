@@ -7,6 +7,7 @@ import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:visualcheckup/core/ads/ad_ids.dart';
 import 'package:visualcheckup/core/ads/mobile_ad_widgets.dart';
+import 'package:visualcheckup/core/l10n/l10n_extensions.dart';
 import 'package:visualcheckup/core/theme/app_theme.dart';
 import 'package:visualcheckup/features/admin/data/admin_repository.dart';
 import 'package:visualcheckup/features/admin/domain/admin_models.dart';
@@ -41,35 +42,47 @@ class _DynamicPromoSlotCardState extends State<DynamicPromoSlotCard> {
   final PageController _pageController = PageController();
   List<HealthPromotion> _items = const [];
   int _currentIndex = 0;
+  bool _isAdminPreview = false;
 
   @override
   void initState() {
     super.initState();
     AdminRepository.promotionsRevisionNotifier.addListener(_load);
+    AdPreviewController.instance.enabledNotifier.addListener(_load);
     _load();
   }
 
   @override
   void dispose() {
     AdminRepository.promotionsRevisionNotifier.removeListener(_load);
+    AdPreviewController.instance.enabledNotifier.removeListener(_load);
     _pageController.dispose();
     super.dispose();
   }
 
   Future<void> _load() async {
+    await AdPreviewController.instance.ensureLoaded();
     final subRepo = widget.subscriptionRepository ?? SubscriptionRepository();
     final sub = await subRepo.loadSubscription();
+    final isAdminSession = sub.storeSource == 'admin';
+    final adminPreview = isAdminSession && AdPreviewController.instance.isEnabled;
     final repo = widget.repository ?? AdminRepository();
     final all = await repo.loadPromotions(
       activeOnly: true,
       placement: widget.placement,
     );
     final filtered = all
-        .where((p) => !sub.isPro || (!p.format.isAdNetworkFormat && p.showForProUsers))
+        .where(
+          (p) =>
+              !sub.isPro ||
+              adminPreview ||
+              (!p.format.isAdNetworkFormat && p.showForProUsers),
+        )
         .toList();
     if (!mounted) return;
     setState(() {
       _items = filtered;
+      _isAdminPreview = adminPreview;
       if (_currentIndex >= _items.length) {
         _currentIndex = 0;
       }
@@ -87,10 +100,38 @@ class _DynamicPromoSlotCardState extends State<DynamicPromoSlotCard> {
     );
   }
 
+  bool _isStandaloneNetworkAd(HealthPromotion p) {
+    if (p.format == PromotionFormat.adMobBanner ||
+        p.format == PromotionFormat.adMobMrec ||
+        p.format == PromotionFormat.adMobNative) {
+      return true;
+    }
+    if (p.format == PromotionFormat.adSense) {
+      final isIos = !kIsWeb && Platform.isIOS;
+      return p.effectiveAdUnitId(isIos: isIos).isNotEmpty;
+    }
+    return false;
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_items.isEmpty) {
       return const SizedBox.shrink();
+    }
+
+    final placementLabel = widget.placement.localizedLabel(context.l10n);
+    if (_items.length == 1 && _isStandaloneNetworkAd(_items.first)) {
+      return Padding(
+        key: Key('dynamic_slot_card_${widget.placement.name}'),
+        padding: widget.margin,
+        child: _DynamicPromoSlide(
+          promo: _items.first,
+          index: 0,
+          total: 1,
+          isAdminPreview: _isAdminPreview,
+          placementLabel: placementLabel,
+        ),
+      );
     }
 
     final theme = Theme.of(context);
@@ -135,6 +176,8 @@ class _DynamicPromoSlotCardState extends State<DynamicPromoSlotCard> {
                     promo: _items[idx],
                     index: idx,
                     total: total,
+                    isAdminPreview: _isAdminPreview,
+                    placementLabel: placementLabel,
                   ),
                 ),
                 if (total > 1)
@@ -225,11 +268,15 @@ class _DynamicPromoSlide extends StatelessWidget {
     required this.promo,
     required this.index,
     required this.total,
+    this.isAdminPreview = false,
+    this.placementLabel,
   });
 
   final HealthPromotion promo;
   final int index;
   final int total;
+  final bool isAdminPreview;
+  final String? placementLabel;
 
   PromotionFormat get _effectiveFormat {
     if (promo.format == PromotionFormat.youtube ||
@@ -308,8 +355,10 @@ class _DynamicPromoSlide extends StatelessWidget {
       final unit = promo.effectiveAdUnitId(isIos: isIos);
       return Center(
         child: AdMobBannerWidget(
-          adUnitId: unit.isNotEmpty ? unit : AdIds.bannerId,
+          adUnitId: AdIds.resolveBannerUnitId(unit),
           size: AdSize.banner,
+          showDebugStatus: isAdminPreview,
+          placementLabel: placementLabel,
         ),
       );
     }
@@ -319,8 +368,10 @@ class _DynamicPromoSlide extends StatelessWidget {
       final unit = promo.effectiveAdUnitId(isIos: isIos);
       return Center(
         child: AdMobBannerWidget(
-          adUnitId: unit.isNotEmpty ? unit : AdIds.nativeId,
+          adUnitId: AdIds.resolveMrecOrNativeUnitId(unit),
           size: AdSize.mediumRectangle,
+          showDebugStatus: isAdminPreview,
+          placementLabel: placementLabel,
         ),
       );
     }
@@ -330,8 +381,10 @@ class _DynamicPromoSlide extends StatelessWidget {
       if (unit.isNotEmpty) {
         return Center(
           child: AdMobBannerWidget(
-            adUnitId: unit,
+            adUnitId: AdIds.resolveBannerUnitId(unit),
             size: AdSize.banner,
+            showDebugStatus: isAdminPreview,
+            placementLabel: placementLabel,
           ),
         );
       }

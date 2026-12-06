@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:visualcheckup/core/theme/app_theme.dart';
+import 'package:visualcheckup/features/admin/domain/admin_models.dart';
+import 'package:visualcheckup/features/admin/presentation/widgets/global_announcement_and_promo_banners.dart';
 import 'package:visualcheckup/features/water_tracker/data/water_repository.dart';
 import 'package:visualcheckup/features/water_tracker/domain/water_models.dart';
 
@@ -164,6 +166,10 @@ class _WaterTrackerScreenState extends State<WaterTrackerScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  const HealthPromotionBanner(
+                    placement: PromotionPlacement.waterTrackerTop,
+                    margin: EdgeInsets.only(bottom: 14),
+                  ),
                   // Main Visual Hydration Gauge Card
                   _buildGaugeCard(summary, isDark),
                   const SizedBox(height: 20),

@@ -799,33 +799,106 @@ extension AnnouncementTypeL10n on AnnouncementType {
 
 extension PromotionPlacementL10n on PromotionPlacement {
   String localizedLabel(AppLocalizations l10n) {
+    final isTr = l10n.localeName == 'tr';
     switch (this) {
       case PromotionPlacement.homeTop:
-        return l10n.adminPlacementHome;
+        return isTr
+            ? 'Ana Sayfa • En Üst (Karşılama Kartı Üstü)'
+            : 'Home • Top (Above Welcome Card)';
       case PromotionPlacement.homeSlot1:
-        return 'Gizli Kart 1 (Ana Sayfa Üst)';
+        return isTr
+            ? 'Ana Sayfa • Günün Bilgisi Kartı Üstü'
+            : 'Home • Above Tip of the Day Card';
+      case PromotionPlacement.homeAfterDailyTip:
+        return isTr
+            ? 'Ana Sayfa • Günün Bilgisi Kartı Altı (Hızlı Araçlar Üstü)'
+            : 'Home • Below Tip of the Day (Above Quick Tools)';
+      case PromotionPlacement.homeBeforeCategories:
+        return isTr
+            ? 'Ana Sayfa • Görsel Tarama Kategorileri Üstü'
+            : 'Home • Above Visual Scan Categories';
+      case PromotionPlacement.homeAfterCategories:
+        return isTr
+            ? 'Ana Sayfa • Görsel Tarama Kartları Altı (Modül Kartları Üstü)'
+            : 'Home • Below Visual Scan Cards (Above Module Cards)';
       case PromotionPlacement.homeSlot2:
-        return 'Gizli Kart 2 (Ana Sayfa Orta)';
+        return isTr
+            ? 'Ana Sayfa • Modül Kartları Altı (Son Taramalar Üstü)'
+            : 'Home • Below Module Cards (Above Recent Checks)';
       case PromotionPlacement.homeSlot3:
-        return 'Gizli Kart 3 (Ana Sayfa Alt)';
+        return isTr
+            ? 'Ana Sayfa • En Alt (Topluluk Akışı Altı)'
+            : 'Home • Bottom (Below Community Feed)';
+      case PromotionPlacement.visualScanTabTop:
+        return isTr
+            ? 'Alt Sekme • Görsel Tarama Üstü'
+            : 'Bottom Tab • Visual Scan Top';
+      case PromotionPlacement.trackingCenterTop:
+        return isTr
+            ? 'Alt Sekme • Takip Merkezi Üstü'
+            : 'Bottom Tab • Tracking Hub Top';
+      case PromotionPlacement.dietPlanTop:
+        return isTr
+            ? 'Diyet • Aktif Program & Günlük Menü Üstü'
+            : 'Diet • Active Program & Menu Top';
       case PromotionPlacement.dietCaloriesTop:
-        return 'Diyet & Tabak Kalori Üstü';
+        return isTr
+            ? 'Diyet • Tabak Kalori Analizi Üstü'
+            : 'Diet • Plate Calorie Analyzer Top';
       case PromotionPlacement.labReportsTop:
-        return 'Tahliller Ekranı Üstü';
-      case PromotionPlacement.checkupResultBottom:
-        return 'Tarama Sonuç Ekranı Altı';
-      case PromotionPlacement.medicationsTop:
-        return 'İlaç Hatırlatıcı Üstü';
+        return isTr
+            ? 'Kan Tahlilleri Ekranı • Üst'
+            : 'Lab Reports Screen • Top';
+      case PromotionPlacement.vitalsTrackerTop:
+        return isTr
+            ? 'Tansiyon & Şeker Takibi • Üst'
+            : 'Vitals Tracker Screen • Top';
       case PromotionPlacement.growthBmiTop:
-        return 'Boy, Kilo & Çocuk Gelişimi Üstü';
+        return isTr
+            ? 'Boy, Kilo & Çocuk Gelişimi • Üst'
+            : 'Growth, BMI & Child Curves • Top';
+      case PromotionPlacement.medicationsTop:
+        return isTr
+            ? 'İlaç & Alarm Hatırlatıcı • Üst'
+            : 'Medication Reminders • Top';
+      case PromotionPlacement.pedometerTop:
+        return isTr ? 'Adım Sayar Ekranı • Üst' : 'Step Counter Screen • Top';
+      case PromotionPlacement.waterTrackerTop:
+        return isTr
+            ? 'Su Takibi Ekranı • Üst'
+            : 'Water Tracker Screen • Top';
+      case PromotionPlacement.sobrietyTop:
+        return isTr
+            ? 'Sigara & Alkol Bırakma • Üst'
+            : 'Sobriety Tracker • Top';
+      case PromotionPlacement.breathLungTop:
+        return isTr
+            ? 'Nefes & Akciğer Egzersizi • Üst'
+            : 'Breath & Lung Screen • Top';
+      case PromotionPlacement.historyTop:
+        return isTr ? 'Tarama Geçmişi • Üst' : 'Check-Up History • Top';
+      case PromotionPlacement.checkupResultBottom:
+        return isTr
+            ? 'Tarama Sonuç Ekranı • Alt'
+            : 'Check-Up Result Screen • Bottom';
+      case PromotionPlacement.doctorSearchTop:
+        return isTr
+            ? 'Doktor Rehberi • Üst'
+            : 'Verified Doctors Screen • Top';
       case PromotionPlacement.communityTop:
-        return l10n.adminPlacementCommunity;
+        return isTr
+            ? 'Sağlık Topluluğu • Üst'
+            : 'Health Community Screen • Top';
       case PromotionPlacement.profileTop:
-        return l10n.adminPlacementProfile;
+        return isTr ? 'Ayarlar & Profil • Üst' : 'Settings & Profile • Top';
       case PromotionPlacement.interstitialTransition:
-        return 'Ekran Geçişi (Tam Sayfa Geçiş)';
+        return isTr
+            ? 'Tam Sayfa Geçiş Reklamı (Interstitial)'
+            : 'Full-Screen Interstitial Transition';
       case PromotionPlacement.rewardedAiUnlock:
-        return 'Ödüllü AI Kilidi (Kalori & Tahlil)';
+        return isTr
+            ? 'Ödüllü AI Kilidi (Tabak Kalori & Tahlil)'
+            : 'Rewarded AI Unlock (Calories & Labs)';
     }
   }
 }

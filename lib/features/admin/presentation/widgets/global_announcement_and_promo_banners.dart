@@ -302,25 +302,34 @@ class HealthPromotionBanner extends StatefulWidget {
 
 class _HealthPromotionBannerState extends State<HealthPromotionBanner> {
   HealthPromotion? _promo;
+  bool _isAdminPreview = false;
 
   @override
   void initState() {
     super.initState();
     AdminRepository.promotionsRevisionNotifier.addListener(_load);
+    AdPreviewController.instance.enabledNotifier.addListener(_load);
     _load();
   }
 
   @override
   void dispose() {
     AdminRepository.promotionsRevisionNotifier.removeListener(_load);
+    AdPreviewController.instance.enabledNotifier.removeListener(_load);
     super.dispose();
   }
 
   Future<void> _load() async {
+    await AdPreviewController.instance.ensureLoaded();
     final sub = await SubscriptionRepository().loadSubscription();
-    if (sub.isPro) {
+    final isAdminSession = sub.storeSource == 'admin';
+    final adminPreview = isAdminSession && AdPreviewController.instance.isEnabled;
+    if (sub.isPro && !adminPreview) {
       if (!mounted) return;
-      setState(() => _promo = null);
+      setState(() {
+        _promo = null;
+        _isAdminPreview = false;
+      });
       return;
     }
     final repo = widget.repository ?? AdminRepository();
@@ -329,20 +338,22 @@ class _HealthPromotionBannerState extends State<HealthPromotionBanner> {
       placement: widget.placement,
     );
     if (!mounted) return;
-    setState(() => _promo = list.isEmpty ? null : list.first);
+    setState(() {
+      _promo = list.isEmpty ? null : list.first;
+      _isAdminPreview = adminPreview;
+    });
   }
 
   String _resolveAdUnit(HealthPromotion promo) {
     final isIos = !kIsWeb && Platform.isIOS;
     final configured = promo.effectiveAdUnitId(isIos: isIos);
-    if (configured.isNotEmpty) return configured;
     switch (promo.format) {
       case PromotionFormat.adMobMrec:
       case PromotionFormat.adMobNative:
-        return AdIds.nativeId;
+        return AdIds.resolveMrecOrNativeUnitId(configured);
       case PromotionFormat.adMobBanner:
       default:
-        return AdIds.bannerId;
+        return AdIds.resolveBannerUnitId(configured);
     }
   }
 
@@ -350,6 +361,7 @@ class _HealthPromotionBannerState extends State<HealthPromotionBanner> {
   Widget build(BuildContext context) {
     final promo = _promo;
     if (promo == null) return const SizedBox.shrink();
+    final placementLabel = widget.placement.localizedLabel(context.l10n);
 
     if (promo.format == PromotionFormat.adMobBanner) {
       return Padding(
@@ -358,6 +370,8 @@ class _HealthPromotionBannerState extends State<HealthPromotionBanner> {
         child: AdMobBannerWidget(
           adUnitId: _resolveAdUnit(promo),
           size: AdSize.banner,
+          showDebugStatus: _isAdminPreview,
+          placementLabel: placementLabel,
         ),
       );
     }
@@ -370,6 +384,8 @@ class _HealthPromotionBannerState extends State<HealthPromotionBanner> {
         child: AdMobBannerWidget(
           adUnitId: _resolveAdUnit(promo),
           size: AdSize.mediumRectangle,
+          showDebugStatus: _isAdminPreview,
+          placementLabel: placementLabel,
         ),
       );
     }
@@ -382,8 +398,10 @@ class _HealthPromotionBannerState extends State<HealthPromotionBanner> {
           key: Key('health_promo_banner_${promo.id}'),
           padding: widget.margin,
           child: AdMobBannerWidget(
-            adUnitId: mobileUnit,
+            adUnitId: AdIds.resolveBannerUnitId(mobileUnit),
             size: AdSize.banner,
+            showDebugStatus: _isAdminPreview,
+            placementLabel: placementLabel,
           ),
         );
       }

@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:visualcheckup/core/l10n/l10n_extensions.dart';
 import 'package:visualcheckup/core/theme/app_theme.dart';
+import 'package:visualcheckup/features/admin/domain/admin_models.dart';
+import 'package:visualcheckup/features/admin/presentation/widgets/global_announcement_and_promo_banners.dart';
 import 'package:visualcheckup/features/labs_vitals/data/lab_report_analyzer.dart';
 import 'package:visualcheckup/features/labs_vitals/data/lab_report_pdf_generator.dart';
 import 'package:visualcheckup/features/labs_vitals/data/labs_vitals_repository.dart';
@@ -180,11 +182,21 @@ class _VitalsTrackerScreenState extends State<VitalsTrackerScreen>
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
-          : TabBarView(
-              controller: _tabController,
+          : Column(
               children: [
-                _buildBpTab(context),
-                _buildSugarTab(context),
+                const HealthPromotionBanner(
+                  placement: PromotionPlacement.vitalsTrackerTop,
+                  margin: EdgeInsets.fromLTRB(16, 8, 16, 2),
+                ),
+                Expanded(
+                  child: TabBarView(
+                    controller: _tabController,
+                    children: [
+                      _buildBpTab(context),
+                      _buildSugarTab(context),
+                    ],
+                  ),
+                ),
               ],
             ),
     );
@@ -197,8 +209,8 @@ class _VitalsTrackerScreenState extends State<VitalsTrackerScreen>
 
     if (_bpReadings.isEmpty) {
       return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(28),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(24, 16, 24, 88),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -373,8 +385,8 @@ class _VitalsTrackerScreenState extends State<VitalsTrackerScreen>
 
     if (_sugarReadings.isEmpty) {
       return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(28),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(24, 16, 24, 88),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [

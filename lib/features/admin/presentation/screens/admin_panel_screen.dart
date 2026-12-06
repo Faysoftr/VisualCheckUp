@@ -14,6 +14,7 @@ import 'package:visualcheckup/features/community/presentation/screens/health_cha
 import 'package:visualcheckup/features/community/presentation/widgets/community_avatar_and_report.dart';
 import 'package:visualcheckup/core/ads/ad_ids.dart';
 import 'package:visualcheckup/core/ads/app_open_ad_manager.dart';
+import 'package:visualcheckup/core/ads/mobile_ad_widgets.dart';
 import 'package:visualcheckup/features/contests/data/contest_repository.dart';
 import 'package:visualcheckup/features/contests/presentation/widgets/admin_contests_tab.dart';
 import 'package:visualcheckup/features/doctors/data/doctor_repository.dart';
@@ -74,6 +75,9 @@ class _AdminPanelScreenState extends State<AdminPanelScreen>
         DoctorRepository(useFirebase: widget.repository.useFirebase);
     _contestRepository = widget.contestRepository ??
         ContestRepository(useFirebase: widget.repository.useFirebase);
+    AdPreviewController.instance.ensureLoaded().then((_) {
+      if (mounted) setState(() {});
+    });
     _refreshAll();
   }
 
@@ -1020,7 +1024,7 @@ class _AdminPanelScreenState extends State<AdminPanelScreen>
                 key: const Key('admin_ad_network_summary_card'),
                 padding: const EdgeInsets.symmetric(
                   horizontal: 12,
-                  vertical: 10,
+                  vertical: 8,
                 ),
                 decoration: BoxDecoration(
                   color: theme.colorScheme.secondaryContainer
@@ -1036,11 +1040,50 @@ class _AdminPanelScreenState extends State<AdminPanelScreen>
                     ),
                     const SizedBox(width: 8),
                     Expanded(
-                      child: Text(
-                        'Aktif Mobil/AdSense Reklam Birimi: ${activeNetworkAds.length} • '
-                        'Ödüllü AI Kilidi: ${rewardedActive ? "Özel Birim Aktif" : "Varsayılan AdMob ID"}',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          fontWeight: FontWeight.w700,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Aktif Mobil/AdSense: ${activeNetworkAds.length} • '
+                            'Ödüllü: ${rewardedActive ? "Özel" : "Varsayılan"}',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          Text(
+                            AdPreviewController.instance.isEnabled
+                                ? '👁️ Admin Önizleme AÇIK (Cihazında reklamlar görünür)'
+                                : 'Admin Önizleme kapalı (Kendi cihazında reklamsız)',
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                              fontSize: 10.5,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Tooltip(
+                      message: 'Admin Reklam Önizleme Modu',
+                      child: Transform.scale(
+                        scale: 0.78,
+                        child: Switch(
+                          key: const Key('admin_ad_preview_mode_switch'),
+                          value: AdPreviewController.instance.isEnabled,
+                          onChanged: (val) async {
+                            await AdPreviewController.instance.setEnabled(val);
+                            if (!context.mounted) return;
+                            setState(() {});
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  val
+                                      ? '👁️ Admin reklam önizlemesi açıldı (Ana sayfa & modüllerde görünecek).'
+                                      : '🛡️ Admin reklam önizlemesi kapatıldı (Reklamsız görünüm).',
+                                ),
+                                duration: const Duration(seconds: 2),
+                              ),
+                            );
+                          },
                         ),
                       ),
                     ),
@@ -2068,22 +2111,22 @@ class _CreatePromotionSheetState extends State<_CreatePromotionSheet> {
     switch (_format) {
       case PromotionFormat.adMobBanner:
       case PromotionFormat.adMobMrec:
-        unit = AdIds.bannerId;
+        unit = AdIds.productionBannerId;
         break;
       case PromotionFormat.adMobNative:
-        unit = AdIds.nativeId;
+        unit = AdIds.productionNativeId;
         break;
       case PromotionFormat.adMobInterstitial:
-        unit = AdIds.interstitialId;
+        unit = AdIds.productionInterstitialId;
         break;
       case PromotionFormat.adMobRewarded:
-        unit = AdIds.rewardedId;
+        unit = AdIds.productionRewardedId;
         break;
       case PromotionFormat.adMobAppOpen:
-        unit = AdIds.appOpenId;
+        unit = AdIds.productionAppOpenId;
         break;
       default:
-        unit = AdIds.bannerId;
+        unit = AdIds.productionBannerId;
     }
     setState(() {
       _adUnitAndroidCtrl.text = unit;

@@ -1269,6 +1269,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                                 // 1b. Glowing Daily Health Quote / Tip of the Day Card
                                 const SfbDailyHealthTipCard(),
                                 const SizedBox(height: 14),
+                                HealthPromotionBanner(
+                                  placement:
+                                      PromotionPlacement.homeAfterDailyTip,
+                                  repository: widget.adminRepository,
+                                  margin: const EdgeInsets.only(bottom: 12),
+                                ),
 
                                 // 1b2. Contest Results Cards (Dart / First-Click / Password / Interaction)
                                 if (_homeResultContests.isNotEmpty) ...[
@@ -1338,6 +1344,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                                 ],
 
                                 // 3. Editorial Section Header for Categories
+                                HealthPromotionBanner(
+                                  placement:
+                                      PromotionPlacement.homeBeforeCategories,
+                                  repository: widget.adminRepository,
+                                  margin: const EdgeInsets.only(bottom: 14),
+                                ),
                                 _SectionHeader(
                                   title: l10n.homeCategoriesTitle,
                                   subtitle: l10n.homeCategoriesSubtitle,
@@ -1386,6 +1398,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
+                                HealthPromotionBanner(
+                                  placement:
+                                      PromotionPlacement.homeAfterCategories,
+                                  repository: widget.adminRepository,
+                                  margin: const EdgeInsets.only(bottom: 14),
+                                ),
                                 // 5a. Birthday Showcase Section
                                 BirthdayCelebrationCard(
                                   displayName: widget.currentUser.displayName,
@@ -2064,6 +2082,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       key: const Key('visual_scan_tab_body'),
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
       children: [
+        HealthPromotionBanner(
+          placement: PromotionPlacement.visualScanTabTop,
+          repository: widget.adminRepository,
+          margin: const EdgeInsets.only(bottom: 12),
+        ),
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
@@ -2158,6 +2181,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
       children: [
+        HealthPromotionBanner(
+          placement: PromotionPlacement.trackingCenterTop,
+          repository: widget.adminRepository,
+          margin: const EdgeInsets.only(bottom: 12),
+        ),
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(

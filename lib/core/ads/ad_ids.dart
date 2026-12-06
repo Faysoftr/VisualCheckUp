@@ -55,47 +55,70 @@ class AdIds {
       'ca-app-pub-7020995238802429/1874498958';
   static const String _iosAppOpenId = 'ca-app-pub-7020995238802429/5110785742';
 
-  static String get appId => Platform.isIOS ? _iosAppId : _androidAppId;
+  static bool get _isIos => !kIsWeb && Platform.isIOS;
+
+  static String get appId => _isIos ? _iosAppId : _androidAppId;
+
+  // Test ID getters
+  static String get testBannerId =>
+      _isIos ? _testIosBannerId : _testAndroidBannerId;
+  static String get testNativeId =>
+      _isIos ? _testIosNativeId : _testAndroidNativeId;
+  static String get testInterstitialId =>
+      _isIos ? _testIosInterstitialId : _testAndroidInterstitialId;
+  static String get testRewardedId =>
+      _isIos ? _testIosRewardedId : _testAndroidRewardedId;
+  static String get testAppOpenId =>
+      _isIos ? _testIosAppOpenId : _testAndroidAppOpenId;
+
+  // Production ID getters (safe to store in Admin Panel / Firestore)
+  static String get productionBannerId =>
+      _isIos ? _iosBannerId : _androidBannerId;
+  static String get productionNativeId =>
+      _isIos ? _iosNativeId : _androidNativeId;
+  static String get productionInterstitialId =>
+      _isIos ? _iosInterstitialId : _androidInterstitialId;
+  static String get productionRewardedId =>
+      _isIos ? _iosRewardedId : _androidRewardedId;
+  static String get productionAppOpenId =>
+      _isIos ? _iosAppOpenId : _androidAppOpenId;
+
+  static bool isGoogleTestUnitId(String unitId) =>
+      unitId.trim().startsWith('ca-app-pub-3940256099942544/');
+
+  /// Resolves the runtime Banner ad unit ID safely for debug vs release.
+  static String resolveBannerUnitId(String configuredId) {
+    if (kDebugMode) return testBannerId;
+    final trimmed = configuredId.trim();
+    if (trimmed.isNotEmpty && !isGoogleTestUnitId(trimmed)) return trimmed;
+    return productionBannerId;
+  }
+
+  /// Resolves the runtime 300×250 MREC ad unit ID.
+  /// Note: BannerAd(AdSize.mediumRectangle) uses a Banner/MREC ad unit ID,
+  /// NOT a Native Advanced unit ID (which causes INVALID_REQUEST in AdMob).
+  static String resolveMrecOrNativeUnitId(String configuredId) {
+    if (kDebugMode) return testBannerId;
+    final trimmed = configuredId.trim();
+    if (trimmed.isNotEmpty && !isGoogleTestUnitId(trimmed)) return trimmed;
+    return productionBannerId;
+  }
 
   /// Banner (320x50 and 300x250)
-  static String get bannerId {
-    if (kDebugMode) {
-      return Platform.isIOS ? _testIosBannerId : _testAndroidBannerId;
-    }
-    return Platform.isIOS ? _iosBannerId : _androidBannerId;
-  }
+  static String get bannerId => kDebugMode ? testBannerId : productionBannerId;
 
   /// Native Advanced Ad
-  static String get nativeId {
-    if (kDebugMode) {
-      return Platform.isIOS ? _testIosNativeId : _testAndroidNativeId;
-    }
-    return Platform.isIOS ? _iosNativeId : _androidNativeId;
-  }
+  static String get nativeId => kDebugMode ? testNativeId : productionNativeId;
 
   /// Interstitial Ad
-  static String get interstitialId {
-    if (kDebugMode) {
-      return Platform.isIOS
-          ? _testIosInterstitialId
-          : _testAndroidInterstitialId;
-    }
-    return Platform.isIOS ? _iosInterstitialId : _androidInterstitialId;
-  }
+  static String get interstitialId =>
+      kDebugMode ? testInterstitialId : productionInterstitialId;
 
   /// Rewarded Ad (AI unlock for Free users)
-  static String get rewardedId {
-    if (kDebugMode) {
-      return Platform.isIOS ? _testIosRewardedId : _testAndroidRewardedId;
-    }
-    return Platform.isIOS ? _iosRewardedId : _androidRewardedId;
-  }
+  static String get rewardedId =>
+      kDebugMode ? testRewardedId : productionRewardedId;
 
   /// App Open Ad
-  static String get appOpenId {
-    if (kDebugMode) {
-      return Platform.isIOS ? _testIosAppOpenId : _testAndroidAppOpenId;
-    }
-    return Platform.isIOS ? _iosAppOpenId : _androidAppOpenId;
-  }
+  static String get appOpenId =>
+      kDebugMode ? testAppOpenId : productionAppOpenId;
 }

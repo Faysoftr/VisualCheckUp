@@ -1,13 +1,12 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:visualcheckup/app.dart';
+import 'package:visualcheckup/core/ads/mobile_ad_widgets.dart';
 import 'package:visualcheckup/features/auth/data/auth_service.dart';
 import 'package:visualcheckup/features/auth/data/firebase_social_auth_adapter.dart';
 
@@ -39,14 +38,7 @@ Future<void> main() async {
     }),
   );
 
-  if (!kIsWeb && (Platform.isAndroid || Platform.isIOS)) {
-    unawaited(
-      MobileAds.instance.initialize().catchError((Object e) {
-        debugPrint('MobileAds initialization skipped/failed: $e');
-        return InitializationStatus(<String, AdapterStatus>{});
-      }),
-    );
-  }
+  unawaited(MobileAdsBootstrap.ensureInitialized());
 
   runApp(
     ProviderScope(

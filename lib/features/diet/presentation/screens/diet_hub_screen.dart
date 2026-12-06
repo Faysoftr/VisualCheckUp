@@ -800,6 +800,10 @@ class _DietHubScreenState extends State<DietHubScreen>
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
+              const HealthPromotionBanner(
+                placement: PromotionPlacement.dietPlanTop,
+                margin: EdgeInsets.only(bottom: 16),
+              ),
               Container(
                 padding: const EdgeInsets.all(24),
                 decoration: BoxDecoration(
@@ -864,6 +868,10 @@ class _DietHubScreenState extends State<DietHubScreen>
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 32),
       children: [
+        const HealthPromotionBanner(
+          placement: PromotionPlacement.dietPlanTop,
+          margin: EdgeInsets.only(bottom: 12),
+        ),
         // Active Diet Summary Banner
         Container(
           padding: const EdgeInsets.all(16),

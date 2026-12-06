@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:visualcheckup/features/admin/domain/admin_models.dart';
+import 'package:visualcheckup/features/admin/presentation/widgets/global_announcement_and_promo_banners.dart';
 import 'package:visualcheckup/features/community/data/health_community_repository.dart';
 import 'package:visualcheckup/features/sobriety/data/sobriety_repository.dart';
 import 'package:visualcheckup/features/sobriety/domain/sobriety_models.dart';
@@ -310,17 +312,27 @@ class _SobrietyTrackerScreenState extends State<SobrietyTrackerScreen>
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
-          : TabBarView(
-              controller: _tabController,
+          : Column(
               children: [
-                _buildMainTrackerAndProgressiveCardsTab(
-                  context,
-                  now,
-                  theme,
-                  colorScheme,
+                const HealthPromotionBanner(
+                  placement: PromotionPlacement.sobrietyTop,
+                  margin: EdgeInsets.fromLTRB(16, 8, 16, 2),
                 ),
-                _buildHarmsTab(context, theme),
-                _buildTipsTab(context, theme),
+                Expanded(
+                  child: TabBarView(
+                    controller: _tabController,
+                    children: [
+                      _buildMainTrackerAndProgressiveCardsTab(
+                        context,
+                        now,
+                        theme,
+                        colorScheme,
+                      ),
+                      _buildHarmsTab(context, theme),
+                      _buildTipsTab(context, theme),
+                    ],
+                  ),
+                ),
               ],
             ),
     );

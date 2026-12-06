@@ -1,12 +1,19 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:visualcheckup/core/ads/ad_ids.dart';
+import 'package:visualcheckup/core/ads/mobile_ad_widgets.dart';
+import 'package:visualcheckup/core/l10n/l10n_extensions.dart';
 import 'package:visualcheckup/features/admin/data/admin_repository.dart';
 import 'package:visualcheckup/features/admin/domain/admin_models.dart';
 import 'package:visualcheckup/features/admin/presentation/widgets/dynamic_promo_slot_card.dart';
+import 'package:visualcheckup/features/admin/presentation/widgets/global_announcement_and_promo_banners.dart';
 import 'package:visualcheckup/features/subscription/data/subscription_repository.dart';
 import 'package:visualcheckup/features/subscription/domain/subscription_models.dart';
 import 'package:visualcheckup/l10n/generated/app_localizations.dart';
+import 'package:visualcheckup/l10n/generated/app_localizations_tr.dart';
 
 Widget _wrap(Widget child) {
   return MaterialApp(
@@ -18,8 +25,13 @@ Widget _wrap(Widget child) {
 }
 
 void main() {
-  setUp(() {
+  setUp(() async {
     SharedPreferences.setMockInitialValues({});
+    await AdPreviewController.instance.setEnabled(false);
+  });
+
+  tearDown(() async {
+    await AdPreviewController.instance.setEnabled(false);
   });
 
   group('HealthPromotion multi-content & YouTube helpers', () {
@@ -275,6 +287,135 @@ void main() {
         find.byKey(const Key('dynamic_slot_card_homeSlot1')),
         findsNothing,
       );
+    });
+
+    test('all 26 PromotionPlacement values have unique non-empty Turkish labels', () {
+      final l10n = AppLocalizationsTr();
+      final labels = PromotionPlacement.values
+          .map((p) => p.localizedLabel(l10n).trim())
+          .toList();
+      expect(labels.length, 26);
+      expect(labels.every((l) => l.isNotEmpty), isTrue);
+      expect(labels.toSet().length, labels.length);
+    });
+
+    test('AdIds detects Google sample IDs and resolves banner/MREC units safely', () {
+      expect(
+        AdIds.isGoogleTestUnitId('ca-app-pub-3940256099942544/6300978111'),
+        isTrue,
+      );
+      expect(AdIds.isGoogleTestUnitId(AdIds.productionBannerId), isFalse);
+      expect(
+        AdIds.resolveBannerUnitId(AdIds.productionBannerId),
+        isNotEmpty,
+      );
+      expect(
+        AdIds.resolveMrecOrNativeUnitId(AdIds.productionNativeId),
+        isNotEmpty,
+      );
+    });
+
+    testWidgets('Admin preview mode shows banner only to admins, never to regular Pro users', (
+      tester,
+    ) async {
+      final repo = AdminRepository(useFirebase: false);
+      await repo.savePromotion(
+        HealthPromotion(
+          id: 'home_top_banner_1',
+          title: 'Ana Sayfa 320x50 Banner',
+          placement: PromotionPlacement.homeTop,
+          format: PromotionFormat.adMobBanner,
+          adUnitIdAndroid: 'ca-app-pub-7020995238802429/8084433449',
+          isActive: true,
+          createdAt: DateTime(2026, 12, 6),
+        ),
+      );
+
+      // 1) Regular Pro user must NEVER see ads even when preview flag is true
+      await AdPreviewController.instance.setEnabled(true);
+      await SubscriptionRepository(useFirebase: false)
+          .activatePlan(tier: SubscriptionTier.proMonthly);
+      await tester.pumpWidget(
+        _wrap(
+          HealthPromotionBanner(
+            placement: PromotionPlacement.homeTop,
+            repository: repo,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('health_promo_banner_home_top_banner_1')), findsNothing);
+
+      // 2) Admin session hides ads when preview is OFF, shows diagnostic/preview when ON
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(
+        'visualcheckup_subscription_v1_local_default',
+        jsonEncode(
+          UserSubscriptionState(
+            tier: SubscriptionTier.proYearly,
+            activatedAt: DateTime(2026, 12, 6),
+            storeSource: 'admin',
+          ).toJson(),
+        ),
+      );
+      await AdPreviewController.instance.setEnabled(false);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpWidget(
+        _wrap(
+          HealthPromotionBanner(
+            placement: PromotionPlacement.homeTop,
+            repository: repo,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('health_promo_banner_home_top_banner_1')), findsNothing);
+
+      await AdPreviewController.instance.setEnabled(true);
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const Key('health_promo_banner_home_top_banner_1')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const Key('admob_admin_preview_status')), findsOneWidget);
+    });
+
+    testWidgets('Home placement banners render when active and collapse when empty', (
+      tester,
+    ) async {
+      final repo = AdminRepository(useFirebase: false);
+      await repo.savePromotion(
+        HealthPromotion(
+          id: 'after_tip_1',
+          title: 'Günün Bilgisi Altı Kampanya',
+          subtitle: 'Sağlıklı Yaşam Önerisi',
+          placement: PromotionPlacement.homeAfterDailyTip,
+          format: PromotionFormat.banner,
+          isActive: true,
+          createdAt: DateTime(2026, 12, 6),
+        ),
+      );
+
+      await tester.pumpWidget(
+        _wrap(
+          Column(
+            children: [
+              HealthPromotionBanner(
+                placement: PromotionPlacement.homeAfterDailyTip,
+                repository: repo,
+              ),
+              HealthPromotionBanner(
+                placement: PromotionPlacement.homeBeforeCategories,
+                repository: repo,
+              ),
+            ],
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Günün Bilgisi Altı Kampanya'), findsOneWidget);
+      expect(find.byKey(const Key('health_promo_banner_after_tip_1')), findsOneWidget);
     });
   });
 }

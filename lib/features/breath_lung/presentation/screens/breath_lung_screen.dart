@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:visualcheckup/core/theme/app_theme.dart';
+import 'package:visualcheckup/features/admin/domain/admin_models.dart';
+import 'package:visualcheckup/features/admin/presentation/widgets/global_announcement_and_promo_banners.dart';
 import 'package:visualcheckup/features/auth/domain/auth_user.dart';
 import 'package:visualcheckup/features/breath_lung/data/breath_lung_repository.dart';
 import 'package:visualcheckup/features/breath_lung/domain/breath_lung_models.dart';
@@ -379,11 +381,21 @@ class _BreathLungScreenState extends State<BreathLungScreen>
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
-          : TabBarView(
-              controller: _tabController,
+          : Column(
               children: [
-                _buildTestTab(isDark),
-                _buildExercisesTab(isDark),
+                const HealthPromotionBanner(
+                  placement: PromotionPlacement.breathLungTop,
+                  margin: EdgeInsets.fromLTRB(16, 8, 16, 2),
+                ),
+                Expanded(
+                  child: TabBarView(
+                    controller: _tabController,
+                    children: [
+                      _buildTestTab(isDark),
+                      _buildExercisesTab(isDark),
+                    ],
+                  ),
+                ),
               ],
             ),
     );
