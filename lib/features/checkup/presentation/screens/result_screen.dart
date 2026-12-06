@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:visualcheckup/core/l10n/l10n_extensions.dart';
 import 'package:visualcheckup/core/services/voice_read_aloud_service.dart';
+import 'package:visualcheckup/features/admin/domain/admin_models.dart';
+import 'package:visualcheckup/features/admin/presentation/widgets/global_announcement_and_promo_banners.dart';
 import 'package:visualcheckup/features/checkup/data/cross_module_correlator.dart';
 import 'package:visualcheckup/features/checkup/data/doctor_report_builder.dart';
 import 'package:visualcheckup/features/checkup/data/history_repository.dart';
@@ -856,6 +858,11 @@ class _ResultScreenState extends State<ResultScreen> {
             onPressed: () => Navigator.of(context).popUntil((r) => r.isFirst),
             icon: const Icon(Icons.home_outlined),
             label: Text(l10n.returnHomeBtn),
+          ),
+          const SizedBox(height: 12),
+          const HealthPromotionBanner(
+            placement: PromotionPlacement.checkupResultBottom,
+            margin: EdgeInsets.zero,
           ),
         ],
       ),

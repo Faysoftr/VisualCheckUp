@@ -12,6 +12,7 @@ import 'package:visualcheckup/features/community/data/community_image_upload_ser
 import 'package:visualcheckup/features/community/domain/health_community_models.dart';
 import 'package:visualcheckup/features/community/presentation/screens/health_chat_screen.dart';
 import 'package:visualcheckup/features/community/presentation/widgets/community_avatar_and_report.dart';
+import 'package:visualcheckup/core/ads/ad_ids.dart';
 import 'package:visualcheckup/core/ads/app_open_ad_manager.dart';
 import 'package:visualcheckup/features/contests/data/contest_repository.dart';
 import 'package:visualcheckup/features/contests/presentation/widgets/admin_contests_tab.dart';
@@ -972,6 +973,50 @@ class _AdminPanelScreenState extends State<AdminPanelScreen>
           ),
         ),
         Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+          child: Builder(
+            builder: (context) {
+              final activeNetworkAds = _promotions
+                  .where((p) => p.isActive && p.format.isAdNetworkFormat)
+                  .toList();
+              final rewardedActive = activeNetworkAds.any(
+                (p) => p.format == PromotionFormat.adMobRewarded,
+              );
+              return Container(
+                key: const Key('admin_ad_network_summary_card'),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.secondaryContainer
+                      .withValues(alpha: 0.35),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.ads_click_rounded,
+                      size: 18,
+                      color: theme.colorScheme.primary,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Aktif Mobil/AdSense Reklam Birimi: ${activeNetworkAds.length} • '
+                        'Ödüllü AI Kilidi: ${rewardedActive ? "Özel Birim Aktif" : "Varsayılan AdMob ID"}',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+        ),
+        Padding(
           padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
           child: SizedBox(
             width: double.infinity,
@@ -1911,6 +1956,10 @@ class _CreatePromotionSheetState extends State<_CreatePromotionSheet> {
   late final TextEditingController _htmlCtrl;
   late final TextEditingController _youtubeCtrl;
   late final TextEditingController _imageUrlCtrl;
+  late final TextEditingController _adUnitAndroidCtrl;
+  late final TextEditingController _adUnitIosCtrl;
+  late final TextEditingController _adCodeCtrl;
+  late final TextEditingController _frequencyCtrl;
   late final TextEditingController _sortOrderCtrl;
   late PromotionPlacement _placement;
   late PromotionFormat _format;
@@ -1930,13 +1979,25 @@ class _CreatePromotionSheetState extends State<_CreatePromotionSheet> {
     _htmlCtrl = TextEditingController(text: initial?.htmlContent ?? '');
     _youtubeCtrl = TextEditingController(text: initial?.youtubeUrl ?? '');
     _imageUrlCtrl = TextEditingController(text: initial?.imageUrl ?? '');
+    _adUnitAndroidCtrl = TextEditingController(
+      text: initial?.adUnitIdAndroid ?? '',
+    );
+    _adUnitIosCtrl = TextEditingController(
+      text: initial?.adUnitIdIos ?? '',
+    );
+    _adCodeCtrl = TextEditingController(text: initial?.adCode ?? '');
+    _frequencyCtrl = TextEditingController(
+      text: '${initial?.frequencyMinutes ?? 15}',
+    );
     _sortOrderCtrl = TextEditingController(
       text: '${initial?.sortOrder ?? 0}',
     );
     _placement = initial?.placement ?? PromotionPlacement.homeTop;
     _format = initial?.format ?? PromotionFormat.banner;
     _isActive = initial?.isActive ?? true;
-    _showForProUsers = initial?.showForProUsers ?? true;
+    _showForProUsers = _format.isAdNetworkFormat
+        ? false
+        : (initial?.showForProUsers ?? true);
     _uploadedImageUrl = initial?.imageUrl;
     _uploadedImageKey = initial?.imageKey;
   }
@@ -1949,8 +2010,43 @@ class _CreatePromotionSheetState extends State<_CreatePromotionSheet> {
     _htmlCtrl.dispose();
     _youtubeCtrl.dispose();
     _imageUrlCtrl.dispose();
+    _adUnitAndroidCtrl.dispose();
+    _adUnitIosCtrl.dispose();
+    _adCodeCtrl.dispose();
+    _frequencyCtrl.dispose();
     _sortOrderCtrl.dispose();
     super.dispose();
+  }
+
+  void _fillDefaultAdMobIds() {
+    String unit;
+    switch (_format) {
+      case PromotionFormat.adMobBanner:
+      case PromotionFormat.adMobMrec:
+        unit = AdIds.bannerId;
+        break;
+      case PromotionFormat.adMobNative:
+        unit = AdIds.nativeId;
+        break;
+      case PromotionFormat.adMobInterstitial:
+        unit = AdIds.interstitialId;
+        break;
+      case PromotionFormat.adMobRewarded:
+        unit = AdIds.rewardedId;
+        break;
+      case PromotionFormat.adMobAppOpen:
+        unit = AdIds.appOpenId;
+        break;
+      default:
+        unit = AdIds.bannerId;
+    }
+    setState(() {
+      _adUnitAndroidCtrl.text = unit;
+      _adUnitIosCtrl.text = unit;
+      if (_titleCtrl.text.trim().isEmpty) {
+        _titleCtrl.text = _format.label;
+      }
+    });
   }
 
   Future<void> _uploadBanner() async {
@@ -2017,6 +2113,7 @@ class _CreatePromotionSheetState extends State<_CreatePromotionSheet> {
             const SizedBox(height: 12),
             DropdownButtonFormField<PromotionPlacement>(
               initialValue: _placement,
+              isExpanded: true,
               decoration: InputDecoration(
                 labelText: l10n.adminFieldPlacement,
                 border: OutlineInputBorder(
@@ -2027,7 +2124,10 @@ class _CreatePromotionSheetState extends State<_CreatePromotionSheet> {
                 for (final p in PromotionPlacement.values)
                   DropdownMenuItem(
                     value: p,
-                    child: Text(p.localizedLabel(l10n)),
+                    child: Text(
+                      p.localizedLabel(l10n),
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
               ],
               onChanged: (v) {
@@ -2042,6 +2142,7 @@ class _CreatePromotionSheetState extends State<_CreatePromotionSheet> {
                   child: DropdownButtonFormField<PromotionFormat>(
                     key: const Key('admin_promo_format_dropdown'),
                     initialValue: _format,
+                    isExpanded: true,
                     decoration: InputDecoration(
                       isDense: true,
                       labelText: 'İçerik Türü',
@@ -2050,17 +2151,30 @@ class _CreatePromotionSheetState extends State<_CreatePromotionSheet> {
                       ),
                     ),
                     items: [
-                      for (final f in const [
-                        PromotionFormat.image,
-                        PromotionFormat.html,
-                        PromotionFormat.youtube,
-                        PromotionFormat.banner,
-                        PromotionFormat.featuredCard,
-                      ])
-                        DropdownMenuItem(value: f, child: Text(f.label)),
+                      for (final f in PromotionFormat.values)
+                        DropdownMenuItem(
+                          value: f,
+                          child: Text(
+                            f.label,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
                     ],
                     onChanged: (v) {
-                      if (v != null) setState(() => _format = v);
+                      if (v != null) {
+                        setState(() {
+                          _format = v;
+                          if (v.isAdNetworkFormat) {
+                            _showForProUsers = false;
+                          }
+                          if (v == PromotionFormat.adMobRewarded) {
+                            _placement = PromotionPlacement.rewardedAiUnlock;
+                          } else if (v == PromotionFormat.adMobInterstitial) {
+                            _placement =
+                                PromotionPlacement.interstitialTransition;
+                          }
+                        });
+                      }
                     },
                   ),
                 ),
@@ -2113,12 +2227,16 @@ class _CreatePromotionSheetState extends State<_CreatePromotionSheet> {
                 'Pro Kullanıcılara da Göster',
                 style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
               ),
-              subtitle: const Text(
-                'Özel hastane / bilgilendirme kartları tüm kullanıcılarda görünür',
-                style: TextStyle(fontSize: 11),
+              subtitle: Text(
+                _format.isAdNetworkFormat
+                    ? 'AdMob / AdSense reklamları Pro ve Admin hesaplarda her zaman gizlenir'
+                    : 'Özel hastane / bilgilendirme kartları tüm kullanıcılarda görünür',
+                style: const TextStyle(fontSize: 11),
               ),
-              value: _showForProUsers,
-              onChanged: (v) => setState(() => _showForProUsers = v),
+              value: _format.isAdNetworkFormat ? false : _showForProUsers,
+              onChanged: _format.isAdNetworkFormat
+                  ? null
+                  : (v) => setState(() => _showForProUsers = v),
             ),
             const SizedBox(height: 6),
             TextField(
@@ -2145,6 +2263,80 @@ class _CreatePromotionSheetState extends State<_CreatePromotionSheet> {
                 ),
               ),
             ),
+            if (_format.isAdMobFormat || _format == PromotionFormat.adSense) ...[
+              const SizedBox(height: 8),
+              if (_format == PromotionFormat.adSense) ...[
+                TextField(
+                  key: const Key('admin_promo_adsense_field'),
+                  controller: _adCodeCtrl,
+                  maxLines: 3,
+                  decoration: InputDecoration(
+                    isDense: true,
+                    labelText: 'Google AdSense Kodu / Slot ID (ca-pub-...)',
+                    hintText:
+                        '<ins class="adsbygoogle" data-ad-client="ca-pub-..." data-ad-slot="..."></ins>',
+                    helperText:
+                        'Mobil SDK (Android/iOS) için aşağıya AdMob Birim ID\'si de girebilirsiniz.',
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+              ],
+              TextField(
+                key: const Key('admin_promo_android_unit_field'),
+                controller: _adUnitAndroidCtrl,
+                decoration: InputDecoration(
+                  isDense: true,
+                  labelText: 'Android AdMob Reklam Birim ID',
+                  hintText: 'ca-app-pub-xxxxxxxxxxxxxxxx/yyyyyyyyyy',
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                key: const Key('admin_promo_ios_unit_field'),
+                controller: _adUnitIosCtrl,
+                decoration: InputDecoration(
+                  isDense: true,
+                  labelText: 'iOS AdMob Reklam Birim ID',
+                  hintText: 'ca-app-pub-xxxxxxxxxxxxxxxx/yyyyyyyyyy',
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+              ),
+              if (_format.isAdMobFormat) ...[
+                const SizedBox(height: 6),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    onPressed: _fillDefaultAdMobIds,
+                    icon: const Icon(Icons.auto_fix_high_rounded, size: 16),
+                    label: const Text('Varsayılan AdMob ID Doldur'),
+                  ),
+                ),
+              ],
+              if (_format == PromotionFormat.adMobInterstitial ||
+                  _format == PromotionFormat.adMobAppOpen) ...[
+                const SizedBox(height: 4),
+                TextField(
+                  controller: _frequencyCtrl,
+                  keyboardType: TextInputType.number,
+                  decoration: InputDecoration(
+                    isDense: true,
+                    labelText: 'Gösterim Sıklığı (Dakika)',
+                    hintText: '15',
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                ),
+              ],
+            ],
             if (_format == PromotionFormat.html) ...[
               const SizedBox(height: 8),
               TextField(
@@ -2239,18 +2431,28 @@ class _CreatePromotionSheetState extends State<_CreatePromotionSheet> {
                 final effectiveImageUrl = _imageUrlCtrl.text.trim().isNotEmpty
                     ? _imageUrlCtrl.text.trim()
                     : _uploadedImageUrl;
-                final hasAnyContent = _titleCtrl.text.trim().isNotEmpty ||
+                final resolvedTitle = _titleCtrl.text.trim().isNotEmpty
+                    ? _titleCtrl.text.trim()
+                    : (_format.isAdNetworkFormat ? _format.label : '');
+                final hasAnyContent = resolvedTitle.isNotEmpty ||
                     _htmlCtrl.text.trim().isNotEmpty ||
                     _youtubeCtrl.text.trim().isNotEmpty ||
+                    _adUnitAndroidCtrl.text.trim().isNotEmpty ||
+                    _adUnitIosCtrl.text.trim().isNotEmpty ||
+                    _adCodeCtrl.text.trim().isNotEmpty ||
                     (effectiveImageUrl != null &&
                         effectiveImageUrl.trim().isNotEmpty);
                 if (!hasAnyContent) return;
                 final sortOrder = int.tryParse(_sortOrderCtrl.text.trim()) ?? 0;
+                final frequencyMinutes =
+                    int.tryParse(_frequencyCtrl.text.trim()) ?? 15;
+                final effectiveProVisible =
+                    _format.isAdNetworkFormat ? false : _showForProUsers;
                 final existing = widget.initialPromotion;
                 Navigator.of(context).pop(
                   existing != null
                       ? existing.copyWith(
-                          title: _titleCtrl.text.trim(),
+                          title: resolvedTitle,
                           subtitle: _subtitleCtrl.text.trim(),
                           placement: _placement,
                           format: _format,
@@ -2259,13 +2461,17 @@ class _CreatePromotionSheetState extends State<_CreatePromotionSheet> {
                           linkUrl: _linkCtrl.text.trim(),
                           htmlContent: _htmlCtrl.text.trim(),
                           youtubeUrl: _youtubeCtrl.text.trim(),
+                          adUnitIdAndroid: _adUnitAndroidCtrl.text.trim(),
+                          adUnitIdIos: _adUnitIosCtrl.text.trim(),
+                          adCode: _adCodeCtrl.text.trim(),
+                          frequencyMinutes: frequencyMinutes,
                           sortOrder: sortOrder,
-                          showForProUsers: _showForProUsers,
+                          showForProUsers: effectiveProVisible,
                           isActive: _isActive,
                         )
                       : HealthPromotion(
                           id: 'promo_${DateTime.now().microsecondsSinceEpoch}',
-                          title: _titleCtrl.text.trim(),
+                          title: resolvedTitle,
                           subtitle: _subtitleCtrl.text.trim(),
                           placement: _placement,
                           format: _format,
@@ -2274,8 +2480,12 @@ class _CreatePromotionSheetState extends State<_CreatePromotionSheet> {
                           linkUrl: _linkCtrl.text.trim(),
                           htmlContent: _htmlCtrl.text.trim(),
                           youtubeUrl: _youtubeCtrl.text.trim(),
+                          adUnitIdAndroid: _adUnitAndroidCtrl.text.trim(),
+                          adUnitIdIos: _adUnitIosCtrl.text.trim(),
+                          adCode: _adCodeCtrl.text.trim(),
+                          frequencyMinutes: frequencyMinutes,
                           sortOrder: sortOrder,
-                          showForProUsers: _showForProUsers,
+                          showForProUsers: effectiveProVisible,
                           isActive: _isActive,
                           createdAt: DateTime.now(),
                         ),

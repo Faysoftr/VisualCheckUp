@@ -10,6 +10,8 @@ import 'package:visualcheckup/core/preferences/feature_preferences_controller.da
 import 'package:visualcheckup/core/profile/family_profile_controller.dart';
 import 'package:visualcheckup/core/theme/app_theme.dart';
 import 'package:visualcheckup/core/theme/theme_controller.dart';
+import 'package:visualcheckup/features/admin/domain/admin_models.dart';
+import 'package:visualcheckup/features/admin/presentation/widgets/global_announcement_and_promo_banners.dart';
 import 'package:visualcheckup/features/checkup/data/history_repository.dart';
 import 'package:visualcheckup/features/checkup/presentation/widgets/ai_settings_sheet.dart';
 import 'package:visualcheckup/features/checkup/presentation/widgets/disclaimer_dialog.dart';
@@ -389,6 +391,10 @@ class _SettingsScreenState extends State<SettingsScreen>
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
+          const HealthPromotionBanner(
+            placement: PromotionPlacement.profileTop,
+            margin: EdgeInsets.only(bottom: 10),
+          ),
           // 0. Feature Personalization Wizard Card
           ValueListenableBuilder<Set<PersonalHealthFeature>>(
             valueListenable: widget.featurePreferencesController ??

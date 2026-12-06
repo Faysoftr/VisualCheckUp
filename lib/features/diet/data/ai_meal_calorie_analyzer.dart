@@ -1,10 +1,17 @@
 import 'dart:convert';
-import 'dart:typed_data';
 
+import 'package:cloud_functions/cloud_functions.dart';
+import 'package:firebase_auth/firebase_auth.dart' as fb;
+import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:image/image.dart' as img;
 import 'package:visualcheckup/core/ai/gemini_vision_ai_client.dart';
 import 'package:visualcheckup/features/diet/domain/diet_models.dart';
+
+typedef CloudPlateVisionCaller = Future<String> Function(
+  Map<String, dynamic> payload,
+);
 
 /// Structured result returned by [MealCalorieAnalyzer] before saving.
 class CalorieAnalysisResult {
@@ -59,6 +66,7 @@ abstract class MealCalorieAnalyzer {
     String? foodDescription,
     MealSlot mealSlot = MealSlot.lunch,
     String languageCode = 'tr',
+    bool allowCloudAi = true,
   });
 }
 
@@ -69,20 +77,43 @@ class GeminiMealCalorieAnalyzer implements MealCalorieAnalyzer {
   GeminiMealCalorieAnalyzer({
     String? apiKey,
     http.Client? httpClient,
+    CloudPlateVisionCaller? cloudCaller,
+    String region = 'europe-west1',
     LocalMealCalorieEstimator? fallback,
   })  : _apiKey = (apiKey ?? GeminiVisionAiClient.envApiKey).trim(),
         _httpClient = httpClient ?? http.Client(),
+        _cloudCaller = cloudCaller,
+        _region = region,
         _fallback = fallback ?? const LocalMealCalorieEstimator();
 
   final String _apiKey;
   final http.Client _httpClient;
+  final CloudPlateVisionCaller? _cloudCaller;
+  final String _region;
   final LocalMealCalorieEstimator _fallback;
 
   static const String _baseUrl =
       'https://generativelanguage.googleapis.com/v1beta/models';
 
+  static const String _systemInstruction =
+      'You are a registered clinical dietitian and computer vision nutrition analyst. '
+      'Identify foods carefully and estimate realistic portion sizes, calories (kcal), protein, carbs, fat, and fiber '
+      'from meal photographs and/or text descriptions (including Turkish and international cuisine). '
+      'For composite dishes, prioritize a separate calorie estimate for each visible or recipe-typical component; never answer with macro totals alone. '
+      'Return strictly valid JSON only.';
+
+  bool get _canUseCloudFunction {
+    if (_cloudCaller != null) return true;
+    try {
+      return Firebase.apps.isNotEmpty &&
+          fb.FirebaseAuth.instance.currentUser != null;
+    } catch (_) {
+      return false;
+    }
+  }
+
   @override
-  bool get usesCloudAi => _apiKey.isNotEmpty;
+  bool get usesCloudAi => _apiKey.isNotEmpty || _canUseCloudFunction;
 
   @override
   Future<CalorieAnalysisResult> analyzePlate({
@@ -90,13 +121,15 @@ class GeminiMealCalorieAnalyzer implements MealCalorieAnalyzer {
     String? foodDescription,
     MealSlot mealSlot = MealSlot.lunch,
     String languageCode = 'tr',
+    bool allowCloudAi = true,
   }) async {
-    if (!usesCloudAi) {
+    if (!allowCloudAi || !usesCloudAi) {
       return _fallback.analyzePlate(
         imageBytes: imageBytes,
         foodDescription: foodDescription,
         mealSlot: mealSlot,
         languageCode: languageCode,
+        allowCloudAi: allowCloudAi,
       );
     }
 
@@ -107,14 +140,86 @@ class GeminiMealCalorieAnalyzer implements MealCalorieAnalyzer {
         languageCode: languageCode,
       );
       return parseAiJson(rawJson);
-    } catch (_) {
+    } catch (e) {
+      debugPrint('GeminiMealCalorieAnalyzer fallback triggered: $e');
       return _fallback.analyzePlate(
         imageBytes: imageBytes,
         foodDescription: foodDescription,
         mealSlot: mealSlot,
         languageCode: languageCode,
+        allowCloudAi: allowCloudAi,
       );
     }
+  }
+
+  Uint8List? _compressPlateImage(Uint8List? imageBytes) {
+    if (imageBytes == null || imageBytes.isEmpty) return null;
+    final decoded = img.decodeImage(imageBytes);
+    if (decoded != null && (decoded.width > 768 || decoded.height > 768)) {
+      final resized = img.copyResize(
+        decoded,
+        width: decoded.width >= decoded.height ? 768 : null,
+        height: decoded.height > decoded.width ? 768 : null,
+      );
+      return Uint8List.fromList(img.encodeJpg(resized, quality: 82));
+    }
+    return imageBytes;
+  }
+
+  String _buildUserPrompt({
+    String? foodDescription,
+    required String languageCode,
+  }) {
+    final noteLine = (foodDescription ?? '').trim().isNotEmpty
+        ? 'User meal description / portion note: "${foodDescription!.trim()}".\n'
+        : '';
+    return 'Identify the dish and analyze every visible food on the plate. The main result must be a component-by-component calorie breakdown, not just macro totals.\n'
+        'For composite dishes and desserts, never combine the whole dish into one item: list each meaningful component separately in "items". For Turkish quince dessert (ayva tatlısı), distinguish the quince, absorbed syrup/sugar, and kaymak or other topping when visible or specified. Do not invent ingredients that are neither visible nor typical of the identified dish.\n'
+        'For every component (e.g. meat, vegetables, rice/bulgur, cooking oil/sauce, cheese, legumes, dessert fruit, syrup, cream/toppings), provide:\n'
+        '- "name": Ingredient name in $languageCode (e.g. Kıymalı Harç, Patlıcan, Zeytinyağı, Domates & Biber)\n'
+        '- "portion": Estimated portion/weight (e.g. 100 g, 1 tatlı kaşığı, 1 adet)\n'
+        '- "calories": Estimated calories for this ingredient\n'
+        '- "proteinG", "carbsG", "fatG": Macronutrients for this ingredient\n'
+        'A recognizable multi-component dish must have at least two separately estimated component items; only a genuinely single-ingredient food may have one. Never return an empty items array when food is visible or described. Make "totalCalories" the exact sum of item calories, and make the macro totals the sums of the item macros.\n'
+        '$noteLine'
+        'Respond in language "$languageCode" with STRICT valid JSON using this exact schema:\n'
+        '{\n'
+        '  "dishName": "Short clear dish title (e.g. Ayva Tatlısı)",\n'
+        '  "totalCalories": 420,\n'
+        '  "proteinG": 24.0,\n'
+        '  "carbsG": 18.0,\n'
+        '  "fatG": 28.0,\n'
+        '  "fiberG": 6.5,\n'
+        '  "healthScore": 8,\n'
+        '  "healthComment": "Short plain-language feedback (1-2 sentences) on balance, glycemic impact, or digestion.",\n'
+        '  "items": [\n'
+        '    {\n'
+        '      "name": "Ingredient / component name",\n'
+        '      "portion": "Estimated portion (e.g. 100 g / 1 adet)",\n'
+        '      "calories": 210,\n'
+        '      "proteinG": 20.0,\n'
+        '      "carbsG": 0.0,\n'
+        '      "fatG": 14.0\n'
+        '    }\n'
+        '  ]\n'
+        '}';
+  }
+
+  Future<String> _invokeCloudFunction(Map<String, dynamic> payload) async {
+    if (_cloudCaller != null) {
+      return _cloudCaller(payload);
+    }
+    final callable = FirebaseFunctions.instanceFor(region: _region)
+        .httpsCallable(
+          'analyzeVisualHealth',
+          options: HttpsCallableOptions(timeout: const Duration(seconds: 30)),
+        );
+    final result = await callable.call<Map<dynamic, dynamic>>(payload);
+    final text = result.data['text']?.toString();
+    if (text == null || text.trim().isEmpty) {
+      throw Exception('Cloud Function analyzeVisualHealth returned empty text');
+    }
+    return text;
   }
 
   Future<String> _callGemini({
@@ -125,24 +230,36 @@ class GeminiMealCalorieAnalyzer implements MealCalorieAnalyzer {
     const models = ['gemini-2.5-flash', 'gemini-2.5-flash-lite'];
     Object? lastError;
 
-    Uint8List? compressedBytes;
-    if (imageBytes != null && imageBytes.isNotEmpty) {
-      final decoded = img.decodeImage(imageBytes);
-      if (decoded != null && (decoded.width > 768 || decoded.height > 768)) {
-        final resized = img.copyResize(
-          decoded,
-          width: decoded.width >= decoded.height ? 768 : null,
-          height: decoded.height > decoded.width ? 768 : null,
-        );
-        compressedBytes = Uint8List.fromList(img.encodeJpg(resized, quality: 82));
-      } else {
-        compressedBytes = imageBytes;
-      }
-    }
+    final compressedBytes = _compressPlateImage(imageBytes);
+    final userPrompt = _buildUserPrompt(
+      foodDescription: foodDescription,
+      languageCode: languageCode,
+    );
 
-    final noteLine = (foodDescription ?? '').trim().isNotEmpty
-        ? 'User meal description / portion note: "${foodDescription!.trim()}".\n'
-        : '';
+    if (_apiKey.isEmpty) {
+      if (!_canUseCloudFunction) {
+        throw Exception('No Gemini API key or authenticated Cloud Function');
+      }
+      final imageBase64 =
+          compressedBytes != null ? base64Encode(compressedBytes) : '';
+      for (final model in models) {
+        try {
+          final text = await _invokeCloudFunction(<String, dynamic>{
+            'purpose': 'plate_calorie',
+            'model': model,
+            'mimeType': 'image/jpeg',
+            'imageBase64': imageBase64,
+            'systemInstruction': _systemInstruction,
+            'userPrompt': userPrompt,
+            'maxOutputTokens': 1536,
+          });
+          if (text.trim().isNotEmpty) return text;
+        } catch (e) {
+          lastError = e;
+        }
+      }
+      throw lastError ?? Exception('Cloud Function plate analysis failed');
+    }
 
     final userParts = <Map<String, dynamic>>[
       if (compressedBytes != null)
@@ -152,39 +269,7 @@ class GeminiMealCalorieAnalyzer implements MealCalorieAnalyzer {
             'data': base64Encode(compressedBytes),
           },
         },
-      {
-        'text':
-            'Identify the dish and analyze every visible food on the plate. The main result must be a component-by-component calorie breakdown, not just macro totals.\n'
-            'For composite dishes and desserts, never combine the whole dish into one item: list each meaningful component separately in "items". For Turkish quince dessert (ayva tatlısı), distinguish the quince, absorbed syrup/sugar, and kaymak or other topping when visible or specified. Do not invent ingredients that are neither visible nor typical of the identified dish.\n'
-            'For every component (e.g. meat, vegetables, rice/bulgur, cooking oil/sauce, cheese, legumes, dessert fruit, syrup, cream/toppings), provide:\n'
-            '- "name": Ingredient name in $languageCode (e.g. Kıymalı Harç, Patlıcan, Zeytinyağı, Domates & Biber)\n'
-            '- "portion": Estimated portion/weight (e.g. 100 g, 1 tatlı kaşığı, 1 adet)\n'
-            '- "calories": Estimated calories for this ingredient\n'
-            '- "proteinG", "carbsG", "fatG": Macronutrients for this ingredient\n'
-            'A recognizable multi-component dish must have at least two separately estimated component items; only a genuinely single-ingredient food may have one. Never return an empty items array when food is visible or described. Make "totalCalories" the exact sum of item calories, and make the macro totals the sums of the item macros.\n'
-            '$noteLine'
-            'Respond in language "$languageCode" with STRICT valid JSON using this exact schema:\n'
-            '{\n'
-            '  "dishName": "Short clear dish title (e.g. Ayva Tatlısı)",\n'
-            '  "totalCalories": 420,\n'
-            '  "proteinG": 24.0,\n'
-            '  "carbsG": 18.0,\n'
-            '  "fatG": 28.0,\n'
-            '  "fiberG": 6.5,\n'
-            '  "healthScore": 8,\n'
-            '  "healthComment": "Short plain-language feedback (1-2 sentences) on balance, glycemic impact, or digestion.",\n'
-            '  "items": [\n'
-            '    {\n'
-            '      "name": "Ingredient / component name",\n'
-            '      "portion": "Estimated portion (e.g. 100 g / 1 adet)",\n'
-            '      "calories": 210,\n'
-            '      "proteinG": 20.0,\n'
-            '      "carbsG": 0.0,\n'
-            '      "fatG": 14.0\n'
-            '    }\n'
-            '  ]\n'
-            '}',
-      },
+      {'text': userPrompt},
     ];
 
     for (final model in models) {
@@ -193,14 +278,7 @@ class GeminiMealCalorieAnalyzer implements MealCalorieAnalyzer {
         final payload = <String, dynamic>{
           'systemInstruction': {
             'parts': [
-              {
-                'text':
-                    'You are a registered clinical dietitian and computer vision nutrition analyst. '
-                    'Identify foods carefully and estimate realistic portion sizes, calories (kcal), protein, carbs, fat, and fiber '
-                    'from meal photographs and/or text descriptions (including Turkish and international cuisine). '
-                    'For composite dishes, prioritize a separate calorie estimate for each visible or recipe-typical component; never answer with macro totals alone. '
-                    'Return strictly valid JSON only.',
-              },
+              {'text': _systemInstruction},
             ],
           },
           'contents': [
@@ -210,6 +288,7 @@ class GeminiMealCalorieAnalyzer implements MealCalorieAnalyzer {
             'temperature': 0.1,
             'maxOutputTokens': 1536,
             'responseMimeType': 'application/json',
+            'thinkingConfig': {'thinkingBudget': 0},
           },
         };
 
@@ -246,11 +325,19 @@ class GeminiMealCalorieAnalyzer implements MealCalorieAnalyzer {
 
   /// Parses Gemini Vision JSON into a clean [CalorieAnalysisResult].
   static CalorieAnalysisResult parseAiJson(String rawText) {
-    final cleaned = rawText
+    var cleaned = rawText
         .trim()
         .replaceAll(RegExp(r'^```json\s*', caseSensitive: false), '')
         .replaceAll(RegExp(r'^```\s*'), '')
-        .replaceAll(RegExp(r'\s*```$'), '');
+        .replaceAll(RegExp(r'\s*```$'), '')
+        .trim();
+    if (!cleaned.startsWith('{')) {
+      final startIdx = cleaned.indexOf('{');
+      final endIdx = cleaned.lastIndexOf('}');
+      if (startIdx >= 0 && endIdx > startIdx) {
+        cleaned = cleaned.substring(startIdx, endIdx + 1);
+      }
+    }
     final map = jsonDecode(cleaned) as Map<String, dynamic>;
     final rawItems = (map['items'] as List<dynamic>?) ?? const [];
     final items = rawItems
@@ -865,6 +952,7 @@ class LocalMealCalorieEstimator implements MealCalorieAnalyzer {
     String? foodDescription,
     MealSlot mealSlot = MealSlot.lunch,
     String languageCode = 'tr',
+    bool allowCloudAi = true,
   }) async {
     final text = (foodDescription ?? '').trim().toLowerCase();
 

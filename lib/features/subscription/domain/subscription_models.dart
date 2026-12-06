@@ -91,8 +91,8 @@ class UserSubscriptionState {
   static const int freeMonthlyLabReportLimit = 3;
 
   /// Daily limits for AI plate calorie calculation
-  static const int freeDailyPlateCalorieLimit = 2;
-  static const int proDailyPlateCalorieLimit = 20;
+  static const int freeDailyPlateCalorieLimit = 3;
+  static const int proDailyPlateCalorieLimit = 5;
 
   /// Daily limits for community direct messages (Social Formul Bank standard)
   static const int freeDailyMessageLimit = 10;

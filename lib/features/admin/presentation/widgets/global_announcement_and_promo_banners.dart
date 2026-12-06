@@ -1,6 +1,12 @@
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:visualcheckup/core/ads/ad_ids.dart';
+import 'package:visualcheckup/core/ads/mobile_ad_widgets.dart';
 import 'package:visualcheckup/core/l10n/l10n_extensions.dart';
 import 'package:visualcheckup/core/theme/visual_announcement_effect_service.dart';
 import 'package:visualcheckup/features/admin/data/admin_repository.dart';
@@ -300,7 +306,14 @@ class _HealthPromotionBannerState extends State<HealthPromotionBanner> {
   @override
   void initState() {
     super.initState();
+    AdminRepository.promotionsRevisionNotifier.addListener(_load);
     _load();
+  }
+
+  @override
+  void dispose() {
+    AdminRepository.promotionsRevisionNotifier.removeListener(_load);
+    super.dispose();
   }
 
   Future<void> _load() async {
@@ -319,10 +332,65 @@ class _HealthPromotionBannerState extends State<HealthPromotionBanner> {
     setState(() => _promo = list.isEmpty ? null : list.first);
   }
 
+  String _resolveAdUnit(HealthPromotion promo) {
+    final isIos = !kIsWeb && Platform.isIOS;
+    final configured = promo.effectiveAdUnitId(isIos: isIos);
+    if (configured.isNotEmpty) return configured;
+    switch (promo.format) {
+      case PromotionFormat.adMobMrec:
+      case PromotionFormat.adMobNative:
+        return AdIds.nativeId;
+      case PromotionFormat.adMobBanner:
+      default:
+        return AdIds.bannerId;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final promo = _promo;
     if (promo == null) return const SizedBox.shrink();
+
+    if (promo.format == PromotionFormat.adMobBanner) {
+      return Padding(
+        key: Key('health_promo_banner_${promo.id}'),
+        padding: widget.margin,
+        child: AdMobBannerWidget(
+          adUnitId: _resolveAdUnit(promo),
+          size: AdSize.banner,
+        ),
+      );
+    }
+
+    if (promo.format == PromotionFormat.adMobMrec ||
+        promo.format == PromotionFormat.adMobNative) {
+      return Padding(
+        key: Key('health_promo_banner_${promo.id}'),
+        padding: widget.margin,
+        child: AdMobBannerWidget(
+          adUnitId: _resolveAdUnit(promo),
+          size: AdSize.mediumRectangle,
+        ),
+      );
+    }
+
+    if (promo.format == PromotionFormat.adSense) {
+      final isIos = !kIsWeb && Platform.isIOS;
+      final mobileUnit = promo.effectiveAdUnitId(isIos: isIos);
+      if (mobileUnit.isNotEmpty) {
+        return Padding(
+          key: Key('health_promo_banner_${promo.id}'),
+          padding: widget.margin,
+          child: AdMobBannerWidget(
+            adUnitId: mobileUnit,
+            size: AdSize.banner,
+          ),
+        );
+      }
+      if (promo.title.trim().isEmpty && promo.subtitle.trim().isEmpty) {
+        return const SizedBox.shrink();
+      }
+    }
 
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;

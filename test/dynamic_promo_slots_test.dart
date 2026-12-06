@@ -5,6 +5,7 @@ import 'package:visualcheckup/features/admin/data/admin_repository.dart';
 import 'package:visualcheckup/features/admin/domain/admin_models.dart';
 import 'package:visualcheckup/features/admin/presentation/widgets/dynamic_promo_slot_card.dart';
 import 'package:visualcheckup/features/subscription/data/subscription_repository.dart';
+import 'package:visualcheckup/features/subscription/domain/subscription_models.dart';
 import 'package:visualcheckup/l10n/generated/app_localizations.dart';
 
 Widget _wrap(Widget child) {
@@ -201,6 +202,79 @@ void main() {
       expect(find.text('3 / 3'), findsOneWidget);
       expect(find.byKey(const Key('dynamic_slide_image_slide_3_img')), findsOneWidget);
       expect(find.text('Özel Klinik Görseli'), findsOneWidget);
+    });
+
+    test('serializes AdMob formats, AdSense code, and expanded placements cleanly', () {
+      final adSensePromo = HealthPromotion(
+        id: 'adsense_diet_1',
+        title: 'Diyet Üstü AdSense',
+        placement: PromotionPlacement.dietCaloriesTop,
+        format: PromotionFormat.adSense,
+        adCode: '<ins class="adsbygoogle" data-ad-slot="123456"></ins>',
+        adUnitIdAndroid: 'ca-app-pub-111/222',
+        adUnitIdIos: 'ca-app-pub-111/333',
+        frequencyMinutes: 20,
+        showForProUsers: true,
+        isActive: true,
+        createdAt: DateTime.utc(2026, 12, 6),
+      );
+      final decoded = HealthPromotion.fromJson(adSensePromo.toJson());
+      expect(decoded.placement, PromotionPlacement.dietCaloriesTop);
+      expect(decoded.format, PromotionFormat.adSense);
+      expect(decoded.format.isAdNetworkFormat, isTrue);
+      expect(decoded.adCode, adSensePromo.adCode);
+      expect(decoded.adUnitIdAndroid, 'ca-app-pub-111/222');
+      expect(decoded.adUnitIdIos, 'ca-app-pub-111/333');
+      expect(decoded.frequencyMinutes, 20);
+      expect(decoded.effectiveAdUnitId(isIos: false), 'ca-app-pub-111/222');
+      expect(decoded.effectiveAdUnitId(isIos: true), 'ca-app-pub-111/333');
+
+      final rewarded = HealthPromotion(
+        id: 'rewarded_1',
+        title: 'Ödüllü AI',
+        placement: PromotionPlacement.rewardedAiUnlock,
+        format: PromotionFormat.adMobRewarded,
+        createdAt: DateTime.utc(2026, 12, 6),
+      );
+      expect(rewarded.format.isAdMobFormat, isTrue);
+      expect(rewarded.format.isAdNetworkFormat, isTrue);
+    });
+
+    testWidgets('hides AdMob/AdSense network ads from Pro users even when showForProUsers is true', (
+      tester,
+    ) async {
+      final repo = AdminRepository(useFirebase: false);
+      final subRepo = SubscriptionRepository(useFirebase: false);
+      await subRepo.activatePlan(tier: SubscriptionTier.proMonthly);
+
+      await repo.savePromotion(
+        HealthPromotion(
+          id: 'admob_pro_hidden',
+          title: 'AdMob Banner',
+          placement: PromotionPlacement.homeSlot1,
+          format: PromotionFormat.adMobBanner,
+          adUnitIdAndroid: 'ca-app-pub-3940256099942544/6300978111',
+          showForProUsers: true,
+          isActive: true,
+          createdAt: DateTime(2026, 12, 6),
+        ),
+      );
+
+      await tester.pumpWidget(
+        _wrap(
+          DynamicPromoSlotCard(
+            placement: PromotionPlacement.homeSlot1,
+            repository: repo,
+            subscriptionRepository: subRepo,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const Key('dynamic_slot_card_homeSlot1')),
+        findsNothing,
+      );
     });
   });
 }

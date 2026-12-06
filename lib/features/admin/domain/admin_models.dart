@@ -267,8 +267,15 @@ enum PromotionPlacement {
   homeSlot1,
   homeSlot2,
   homeSlot3,
+  dietCaloriesTop,
+  labReportsTop,
+  checkupResultBottom,
+  medicationsTop,
+  growthBmiTop,
   communityTop,
   profileTop,
+  interstitialTransition,
+  rewardedAiUnlock,
 }
 
 extension PromotionPlacementX on PromotionPlacement {
@@ -287,7 +294,12 @@ enum PromotionFormat {
   html,
   youtube,
   adMobBanner,
+  adMobMrec,
   adMobNative,
+  adMobInterstitial,
+  adMobRewarded,
+  adMobAppOpen,
+  adSense,
 }
 
 extension PromotionFormatX on PromotionFormat {
@@ -297,6 +309,17 @@ extension PromotionFormatX on PromotionFormat {
     }
     return PromotionFormat.banner;
   }
+
+  bool get isAdMobFormat =>
+      this == PromotionFormat.adMobBanner ||
+      this == PromotionFormat.adMobMrec ||
+      this == PromotionFormat.adMobNative ||
+      this == PromotionFormat.adMobInterstitial ||
+      this == PromotionFormat.adMobRewarded ||
+      this == PromotionFormat.adMobAppOpen;
+
+  bool get isAdNetworkFormat =>
+      isAdMobFormat || this == PromotionFormat.adSense;
 }
 
 /// Managed promotion / advertisement item controlled from Admin Panel.
@@ -312,6 +335,10 @@ class HealthPromotion {
     this.linkUrl = '',
     this.htmlContent = '',
     this.youtubeUrl = '',
+    this.adUnitIdAndroid = '',
+    this.adUnitIdIos = '',
+    this.adCode = '',
+    this.frequencyMinutes = 15,
     this.sortOrder = 0,
     this.showForProUsers = true,
     this.isActive = true,
@@ -328,10 +355,21 @@ class HealthPromotion {
   final String linkUrl;
   final String htmlContent;
   final String youtubeUrl;
+  final String adUnitIdAndroid;
+  final String adUnitIdIos;
+  final String adCode;
+  final int frequencyMinutes;
   final int sortOrder;
   final bool showForProUsers;
   final bool isActive;
   final DateTime createdAt;
+
+  String effectiveAdUnitId({required bool isIos}) {
+    final primary = (isIos ? adUnitIdIos : adUnitIdAndroid).trim();
+    if (primary.isNotEmpty) return primary;
+    final secondary = (isIos ? adUnitIdAndroid : adUnitIdIos).trim();
+    return secondary;
+  }
 
   static final RegExp _youtubeIdPattern = RegExp(r'^[A-Za-z0-9_-]{11}$');
 
@@ -390,6 +428,10 @@ class HealthPromotion {
     String? linkUrl,
     String? htmlContent,
     String? youtubeUrl,
+    String? adUnitIdAndroid,
+    String? adUnitIdIos,
+    String? adCode,
+    int? frequencyMinutes,
     int? sortOrder,
     bool? showForProUsers,
     bool? isActive,
@@ -405,6 +447,10 @@ class HealthPromotion {
       linkUrl: linkUrl ?? this.linkUrl,
       htmlContent: htmlContent ?? this.htmlContent,
       youtubeUrl: youtubeUrl ?? this.youtubeUrl,
+      adUnitIdAndroid: adUnitIdAndroid ?? this.adUnitIdAndroid,
+      adUnitIdIos: adUnitIdIos ?? this.adUnitIdIos,
+      adCode: adCode ?? this.adCode,
+      frequencyMinutes: frequencyMinutes ?? this.frequencyMinutes,
       sortOrder: sortOrder ?? this.sortOrder,
       showForProUsers: showForProUsers ?? this.showForProUsers,
       isActive: isActive ?? this.isActive,
@@ -425,6 +471,11 @@ class HealthPromotion {
         if (linkUrl.trim().isNotEmpty) 'linkUrl': linkUrl.trim(),
         if (htmlContent.trim().isNotEmpty) 'htmlContent': htmlContent.trim(),
         if (youtubeUrl.trim().isNotEmpty) 'youtubeUrl': youtubeUrl.trim(),
+        if (adUnitIdAndroid.trim().isNotEmpty)
+          'adUnitIdAndroid': adUnitIdAndroid.trim(),
+        if (adUnitIdIos.trim().isNotEmpty) 'adUnitIdIos': adUnitIdIos.trim(),
+        if (adCode.trim().isNotEmpty) 'adCode': adCode.trim(),
+        'frequencyMinutes': frequencyMinutes,
         'sortOrder': sortOrder,
         'showForProUsers': showForProUsers,
         'isActive': isActive,
@@ -446,6 +497,10 @@ class HealthPromotion {
       linkUrl: (json['linkUrl'] as String?) ?? '',
       htmlContent: (json['htmlContent'] as String?) ?? '',
       youtubeUrl: (json['youtubeUrl'] as String?) ?? '',
+      adUnitIdAndroid: (json['adUnitIdAndroid'] as String?) ?? '',
+      adUnitIdIos: (json['adUnitIdIos'] as String?) ?? '',
+      adCode: (json['adCode'] as String?) ?? '',
+      frequencyMinutes: (json['frequencyMinutes'] as num?)?.toInt() ?? 15,
       sortOrder: (json['sortOrder'] as num?)?.toInt() ?? 0,
       showForProUsers: (json['showForProUsers'] as bool?) ?? true,
       isActive: (json['isActive'] as bool?) ?? true,

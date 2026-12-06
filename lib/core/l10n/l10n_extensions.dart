@@ -808,10 +808,24 @@ extension PromotionPlacementL10n on PromotionPlacement {
         return 'Gizli Kart 2 (Ana Sayfa Orta)';
       case PromotionPlacement.homeSlot3:
         return 'Gizli Kart 3 (Ana Sayfa Alt)';
+      case PromotionPlacement.dietCaloriesTop:
+        return 'Diyet & Tabak Kalori Üstü';
+      case PromotionPlacement.labReportsTop:
+        return 'Tahliller Ekranı Üstü';
+      case PromotionPlacement.checkupResultBottom:
+        return 'Tarama Sonuç Ekranı Altı';
+      case PromotionPlacement.medicationsTop:
+        return 'İlaç Hatırlatıcı Üstü';
+      case PromotionPlacement.growthBmiTop:
+        return 'Boy, Kilo & Çocuk Gelişimi Üstü';
       case PromotionPlacement.communityTop:
         return l10n.adminPlacementCommunity;
       case PromotionPlacement.profileTop:
         return l10n.adminPlacementProfile;
+      case PromotionPlacement.interstitialTransition:
+        return 'Ekran Geçişi (Tam Sayfa Geçiş)';
+      case PromotionPlacement.rewardedAiUnlock:
+        return 'Ödüllü AI Kilidi (Kalori & Tahlil)';
     }
   }
 }
@@ -830,9 +844,19 @@ extension PromotionFormatL10n on PromotionFormat {
       case PromotionFormat.featuredCard:
         return 'Öne Çıkan Kart';
       case PromotionFormat.adMobBanner:
-        return 'AdMob Banner';
+        return 'AdMob Banner (320×50)';
+      case PromotionFormat.adMobMrec:
+        return 'AdMob MREC (300×250)';
       case PromotionFormat.adMobNative:
-        return 'AdMob Native';
+        return 'AdMob Native Kart';
+      case PromotionFormat.adMobInterstitial:
+        return 'AdMob Geçiş (Interstitial)';
+      case PromotionFormat.adMobRewarded:
+        return 'AdMob Ödüllü (Rewarded)';
+      case PromotionFormat.adMobAppOpen:
+        return 'AdMob Açılış (App Open)';
+      case PromotionFormat.adSense:
+        return 'Google AdSense / Özel Reklam Kodu';
     }
   }
 
@@ -849,9 +873,19 @@ extension PromotionFormatL10n on PromotionFormat {
       case PromotionFormat.featuredCard:
         return 'KART';
       case PromotionFormat.adMobBanner:
-        return 'ADMOB';
+        return 'ADMOB BANNER';
+      case PromotionFormat.adMobMrec:
+        return 'ADMOB 300×250';
       case PromotionFormat.adMobNative:
         return 'NATIVE';
+      case PromotionFormat.adMobInterstitial:
+        return 'GEÇİŞ';
+      case PromotionFormat.adMobRewarded:
+        return 'ÖDÜLLÜ';
+      case PromotionFormat.adMobAppOpen:
+        return 'AÇILIŞ';
+      case PromotionFormat.adSense:
+        return 'ADSENSE';
     }
   }
 }

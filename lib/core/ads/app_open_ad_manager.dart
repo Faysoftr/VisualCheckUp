@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:visualcheckup/core/ads/ad_ids.dart';
 
@@ -113,6 +114,28 @@ class AppOpenAdManager {
 
     if (onShowAdOverride != null) {
       onShowAdOverride!();
+    } else if (AdIds.isMobileAdsSupported) {
+      try {
+        AppOpenAd.load(
+          adUnitId: AdIds.appOpenId,
+          request: const AdRequest(),
+          adLoadCallback: AppOpenAdLoadCallback(
+            onAdLoaded: (AppOpenAd ad) {
+              ad.fullScreenContentCallback = FullScreenContentCallback(
+                onAdDismissedFullScreenContent: (AppOpenAd d) => d.dispose(),
+                onAdFailedToShowFullScreenContent: (AppOpenAd f, AdError _) =>
+                    f.dispose(),
+              );
+              ad.show();
+            },
+            onAdFailedToLoad: (LoadAdError error) {
+              debugPrint('[AppOpenAd] load failed: $error');
+            },
+          ),
+        );
+      } catch (e) {
+        debugPrint('[AppOpenAd] SDK skipped: $e');
+      }
     }
 
     _isShowingAd = false;

@@ -66,7 +66,13 @@ class GrowthRepository {
   Future<void> saveChild(ChildProfile child) async {
     final prefs = await SharedPreferences.getInstance();
     final current = await loadChildren();
-    final updated = [...current.where((c) => c.id != child.id), child];
+    final idx = current.indexWhere((c) => c.id == child.id);
+    final updated = idx >= 0
+        ? [
+            for (int i = 0; i < current.length; i++)
+              if (i == idx) child else current[i],
+          ]
+        : [...current, child];
     await prefs.setStringList(
       _childrenKey,
       updated.map((e) => jsonEncode(e.toJson())).toList(),

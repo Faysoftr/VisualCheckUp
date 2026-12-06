@@ -7,6 +7,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:syncfusion_flutter_pdf/pdf.dart' as sf;
 import 'package:visualcheckup/app.dart';
+import 'package:visualcheckup/core/ads/rewarded_ad_service.dart';
+import 'package:visualcheckup/features/admin/data/admin_repository.dart';
 import 'package:visualcheckup/features/auth/domain/auth_user.dart';
 import 'package:visualcheckup/features/labs_vitals/data/gemini_lab_report_extractor.dart';
 import 'package:visualcheckup/features/labs_vitals/data/lab_document_picker.dart';
@@ -707,5 +709,96 @@ WBC
       expect(extracted, contains('13.7'));
       expect(extracted, contains('127'));
     });
+
+    testWidgets(
+      'Free user unlocks AI lab extraction for photographed report via rewarded ad',
+      (tester) async {
+        final repo = LabsVitalsRepository();
+        final picker = _FakeLabDocumentPicker(
+          PickedLabDocument(
+            fileName: 'kan_tahlili_foto.jpg',
+            mimeType: 'image/jpeg',
+            bytes: Uint8List.fromList([0xFF, 0xD8, 0xFF, 0xE0]),
+          ),
+        );
+        var adWatched = false;
+        var aiCalled = false;
+        final fakeExtractor = _FakeLabAiExtractor(
+          onExtract: () {
+            aiCalled = true;
+            return AiLabExtractionResult(
+              hospitalName: 'Örnek Şehir Hastanesi',
+              detectedDate: DateTime(2026, 12, 1),
+              items: [
+                LabReportAnalyzer.evaluateExtractedItem(
+                  rawName: 'HGB',
+                  value: 14.1,
+                  unit: 'g/dL',
+                ),
+              ],
+            );
+          },
+        );
+        final rewardedService = RewardedAiUnlockService(
+          adminRepository: AdminRepository(useFirebase: false),
+          adPresenter: ({
+            required String adUnitId,
+            required RewardedAiPurpose purpose,
+            String? userId,
+          }) async {
+            adWatched = purpose == RewardedAiPurpose.labReport;
+            return true;
+          },
+          creditClaimer: (purpose, _) async =>
+              purpose == RewardedAiPurpose.labReport,
+        );
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: LabReportsScreen(
+              repository: repo,
+              documentPicker: picker,
+              aiExtractor: fakeExtractor,
+              rewardedAdService: rewardedService,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Rapor / Kan Testi Ekle'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('PDF veya JPG Yükle'));
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(const Key('lab_watch_rewarded_ad_button')),
+          findsOneWidget,
+        );
+        expect(aiCalled, isFalse);
+
+        await tester.tap(find.byKey(const Key('lab_watch_rewarded_ad_button')));
+        await tester.pumpAndSettle();
+
+        expect(adWatched, isTrue);
+        expect(aiCalled, isTrue);
+        expect(find.textContaining('toplam 1 tahlil değeri'), findsOneWidget);
+      },
+    );
   });
+}
+
+class _FakeLabAiExtractor implements LabDocumentAiExtractor {
+  _FakeLabAiExtractor({required this.onExtract});
+
+  final AiLabExtractionResult Function() onExtract;
+
+  @override
+  bool get isAvailable => true;
+
+  @override
+  Future<AiLabExtractionResult> extractFromDocument(
+    PickedLabDocument document,
+  ) async {
+    return onExtract();
+  }
 }

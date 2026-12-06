@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:visualcheckup/core/ai/ai_vision_contract.dart';
 import 'package:visualcheckup/core/services/pinned_http_client.dart';
+import 'package:visualcheckup/features/subscription/data/subscription_repository.dart';
 
 /// Server-side Cloud Function Vision AI client (`analyzeVisualHealth` in
 /// `europe-west1`) that keeps `GEMINI_API_KEY` strictly on the backend.
@@ -16,12 +17,20 @@ class CloudFunctionVisionAiClient implements VisionAiClient {
 
   @override
   Future<String> analyzeWithVisionAi(AiVisionRequest request) async {
+    final subscription = await SubscriptionRepository().loadSubscription();
+    if (!subscription.isPro) {
+      throw StateError(
+        'VisualCheckUp Pro subscription required for Cloud Vision AI.',
+      );
+    }
+
     final callable = FirebaseFunctions.instanceFor(region: region)
         .httpsCallable(
           'analyzeVisualHealth',
           options: HttpsCallableOptions(timeout: const Duration(seconds: 25)),
         );
     final result = await callable.call<Map<dynamic, dynamic>>(<String, dynamic>{
+      'purpose': 'visual_check',
       'model': request.recommendedModel,
       'mimeType': request.mimeType,
       'imageBase64': base64Encode(request.imageBytes),

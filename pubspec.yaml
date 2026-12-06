@@ -65,6 +65,7 @@ dependencies:
   cached_network_image: 3.4.1
   flutter_image_compress: 2.3.0
   local_auth: 2.3.0
+  google_mobile_ads: ^9.2.0
 
 dev_dependencies:
   flutter_test:

@@ -39,6 +39,8 @@ exports.deleteAccountData = functions
       'doctor_profiles',
       'doctor_applications',
       'doctor_followups',
+      'ai_usage_quotas',
+      'rewarded_ai_credits',
     ];
 
     try {
@@ -65,7 +67,8 @@ exports.deleteAccountData = functions
         if (collectionName === 'community_profiles' ||
             collectionName === 'community_safety' ||
             collectionName === 'subscriptions' ||
-            collectionName === 'doctor_applications') {
+            collectionName === 'doctor_applications' ||
+            collectionName === 'rewarded_ai_credits') {
           ownedRefs.push(collection.doc(uid));
         }
         const uniqueRefs = Array.from(new Map(
@@ -374,46 +377,225 @@ const ALLOWED_GEMINI_MODELS = new Set([
   'gemini-2.5-flash-lite',
 ]);
 
+const PRO_DAILY_PLATE_CALORIE_LIMIT =
+  Number(process.env.PRO_DAILY_PLATE_CALORIE_LIMIT) || 5;
+const PRO_DAILY_VISUAL_HEALTH_LIMIT =
+  Number(process.env.PRO_DAILY_VISUAL_HEALTH_LIMIT) || 30;
+const PRO_DAILY_LEAFLET_LIMIT =
+  Number(process.env.PRO_DAILY_LEAFLET_LIMIT) || 20;
+const PRO_DAILY_LAB_LIMIT =
+  Number(process.env.PRO_DAILY_LAB_LIMIT) || 30;
+const FREE_DAILY_REWARDED_PLATE_LIMIT =
+  Number(process.env.FREE_DAILY_REWARDED_PLATE_LIMIT) || 3;
+const FREE_DAILY_REWARDED_LAB_LIMIT =
+  Number(process.env.FREE_DAILY_REWARDED_LAB_LIMIT) || 2;
+const REWARDED_CLAIM_COOLDOWN_MS = 45 * 1000;
+const ALLOWED_REWARDED_PURPOSES = new Set(['plate_calorie', 'lab_report']);
+
+let cachedAdMobVerifierKeys = null;
+let cachedAdMobVerifierKeysExpiresAt = 0;
+
+async function getAdMobVerifierKeys() {
+  if (cachedAdMobVerifierKeys && Date.now() < cachedAdMobVerifierKeysExpiresAt) {
+    return cachedAdMobVerifierKeys;
+  }
+  const resp = await fetch('https://www.gstatic.com/admob/reward/verifier-keys.json');
+  if (!resp.ok) {
+    throw new Error(`Failed to fetch AdMob verifier keys (${resp.status})`);
+  }
+  const json = await resp.json();
+  cachedAdMobVerifierKeys = Array.isArray(json && json.keys) ? json.keys : [];
+  cachedAdMobVerifierKeysExpiresAt = Date.now() + 60 * 60 * 1000;
+  return cachedAdMobVerifierKeys;
+}
+
+async function grantRewardedCredit({ uid, purpose, source, transactionId }) {
+  if (!uid || !ALLOWED_REWARDED_PURPOSES.has(purpose)) {
+    throw new functions.https.HttpsError(
+      'invalid-argument',
+      'Invalid rewarded credit user or purpose.',
+    );
+  }
+  const db = admin.firestore();
+  const creditRef = db.collection('rewarded_ai_credits').doc(uid);
+  const txRef = transactionId
+    ? db.collection('admob_ssv_transactions').doc(String(transactionId))
+    : null;
+
+  return db.runTransaction(async (tx) => {
+    if (txRef) {
+      const txSnap = await tx.get(txRef);
+      if (txSnap.exists) {
+        const creditSnap = await tx.get(creditRef);
+        const existing = creditSnap.exists ? creditSnap.data() || {} : {};
+        return { granted: true, duplicate: true, credits: Number(existing[purpose] || 0) };
+      }
+    }
+
+    const creditSnap = await tx.get(creditRef);
+    const data = creditSnap.exists ? creditSnap.data() || {} : {};
+    const current = Number(data[purpose] || 0);
+    const nextCredits = Math.min(current + 1, 5);
+    const nowIso = new Date().toISOString();
+
+    tx.set(
+      creditRef,
+      {
+        uid,
+        [purpose]: nextCredits,
+        lastGrantedAt: nowIso,
+        lastSource: source,
+        updatedAt: nowIso,
+      },
+      { merge: true },
+    );
+    if (txRef) {
+      tx.set(txRef, {
+        uid,
+        purpose,
+        source,
+        createdAt: nowIso,
+      });
+    }
+    return { granted: true, duplicate: false, credits: nextCredits };
+  });
+}
+
+async function consumeRewardedCredit({ uid, purpose }) {
+  if (!uid || !ALLOWED_REWARDED_PURPOSES.has(purpose)) {
+    throw new functions.https.HttpsError(
+      'invalid-argument',
+      'Invalid rewarded credit purpose.',
+    );
+  }
+  const db = admin.firestore();
+  const creditRef = db.collection('rewarded_ai_credits').doc(uid);
+
+  return db.runTransaction(async (tx) => {
+    const snap = await tx.get(creditRef);
+    const data = snap.exists ? snap.data() || {} : {};
+    const current = Number(data[purpose] || 0);
+    if (current <= 0) {
+      throw new functions.https.HttpsError(
+        'permission-denied',
+        'REWARDED_AD_REQUIRED: Watch a rewarded ad or upgrade to Pro.',
+      );
+    }
+    const remaining = current - 1;
+    tx.set(
+      creditRef,
+      {
+        uid,
+        [purpose]: remaining,
+        updatedAt: new Date().toISOString(),
+      },
+      { merge: true },
+    );
+    return { remaining };
+  });
+}
+
+function utcDayKey(now = new Date()) {
+  return now.toISOString().slice(0, 10);
+}
+
+function utcMonthKey(now = new Date()) {
+  return now.toISOString().slice(0, 7);
+}
+
+async function resolveServerEntitlement(context) {
+  if (!context.auth) {
+    throw new functions.https.HttpsError(
+      'unauthenticated',
+      'Authentication is required.',
+    );
+  }
+
+  const uid = context.auth.uid;
+  const subscriptionSnap = await admin
+    .firestore()
+    .collection('subscriptions')
+    .doc(uid)
+    .get();
+  const subscriptionData = subscriptionSnap.data() || {};
+  const expiry = subscriptionData.expiresAt;
+  const expiryDate = expiry && typeof expiry.toDate === 'function'
+    ? expiry.toDate()
+    : new Date(expiry || 0);
+  const tokenEmail = String(
+    (context.auth.token && context.auth.token.email) || '',
+  )
+    .trim()
+    .toLowerCase();
+  const isAdmin =
+    Boolean(context.auth.token && context.auth.token.admin === true) ||
+    tokenEmail === 'f.s.yuksek@gmail.com';
+  const tier = String(subscriptionData.tier || 'free');
+  const isPro =
+    isAdmin ||
+    (['proMonthly', 'proYearly'].includes(tier) &&
+      !Number.isNaN(expiryDate.getTime()) &&
+      expiryDate >= new Date());
+
+  return { uid, isAdmin, isPro, tier };
+}
+
+async function consumeServerAiQuota({
+  uid,
+  bucket,
+  periodKey,
+  limit,
+  isAdmin,
+}) {
+  if (isAdmin) {
+    return { allowed: true, used: 0, limit: -1 };
+  }
+
+  const db = admin.firestore();
+  const quotaRef = db
+    .collection('ai_usage_quotas')
+    .doc(`${uid}_${bucket}_${periodKey}`);
+
+  return db.runTransaction(async (tx) => {
+    const snap = await tx.get(quotaRef);
+    const data = snap.exists ? snap.data() || {} : {};
+    const count = Number(data.count) || 0;
+    if (count >= limit) {
+      throw new functions.https.HttpsError(
+        'resource-exhausted',
+        'AI usage quota exceeded for this period.',
+      );
+    }
+    const nextCount = count + 1;
+    tx.set(
+      quotaRef,
+      {
+        uid,
+        bucket,
+        periodKey,
+        count: nextCount,
+        limit,
+        updatedAt: new Date().toISOString(),
+      },
+      { merge: true },
+    );
+    return { allowed: true, used: nextCount, limit };
+  });
+}
+
 exports.reviewMedicationLeaflet = functions
   .region('europe-west1')
   .runWith({ secrets: ['GEMINI_API_KEY'] })
   .https.onCall(async (data, context) => {
-    if (!context.auth) {
-      throw new functions.https.HttpsError(
-        'unauthenticated',
-        'Authentication is required to review a medication leaflet.',
-      );
-    }
-
-    const subscription = await admin
-      .firestore()
-      .collection('subscriptions')
-      .doc(context.auth.uid)
-      .get();
-    const subscriptionData = subscription.data() || {};
-    const expiry = subscriptionData.expiresAt;
-    const expiryDate = expiry && typeof expiry.toDate === 'function'
-      ? expiry.toDate()
-      : new Date(expiry || 0);
-    const tokenEmail = String(
-      (context.auth.token && context.auth.token.email) || '',
-    )
-      .trim()
-      .toLowerCase();
-    const isAdminUser =
-      Boolean(context.auth.token && context.auth.token.admin === true) ||
-      tokenEmail === 'f.s.yuksek@gmail.com';
-    const isPro =
-      isAdminUser ||
-      (['proMonthly', 'proYearly'].includes(subscriptionData.tier) &&
-        (!Number.isNaN(expiryDate.getTime()) && expiryDate >= new Date()));
-    if (!isPro) {
+    const entitlement = await resolveServerEntitlement(context);
+    if (!entitlement.isPro) {
       throw new functions.https.HttpsError(
         'permission-denied',
         'An active VisualCheckUp Pro subscription is required.',
       );
     }
-    if (!GEMINI_API_KEY) {
+    const apiKey = process.env.GEMINI_API_KEY || GEMINI_API_KEY;
+    if (!apiKey) {
       throw new functions.https.HttpsError(
         'failed-precondition',
         'Medication leaflet analysis is not configured.',
@@ -428,6 +610,14 @@ exports.reviewMedicationLeaflet = functions
           'Invalid medication leaflet identifier.',
         );
       }
+
+      await consumeServerAiQuota({
+        uid: entitlement.uid,
+        bucket: 'leaflet_review',
+        periodKey: utcDayKey(),
+        limit: PRO_DAILY_LEAFLET_LIMIT,
+        isAdmin: entitlement.isAdmin,
+      });
 
       const labelResponse = await fetch(
         `https://dailymed.nlm.nih.gov/dailymed/services/v2/spls/${setId}.xml`,
@@ -517,7 +707,7 @@ exports.reviewMedicationLeaflet = functions
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            'x-goog-api-key': GEMINI_API_KEY,
+            'x-goog-api-key': apiKey,
           },
           body: JSON.stringify({
             systemInstruction: { parts: [{ text: systemInstruction }] },
@@ -606,13 +796,9 @@ exports.extractLabReport = functions
   .region('europe-west1')
   .runWith({ secrets: ['GEMINI_API_KEY'] })
   .https.onCall(async (data, context) => {
-    if (!context.auth) {
-      throw new functions.https.HttpsError(
-        'unauthenticated',
-        'Authentication required for laboratory report analysis.',
-      );
-    }
-    if (!GEMINI_API_KEY) {
+    const entitlement = await resolveServerEntitlement(context);
+    const apiKey = process.env.GEMINI_API_KEY || GEMINI_API_KEY;
+    if (!apiKey) {
       throw new functions.https.HttpsError(
         'failed-precondition',
         'Laboratory report analysis is not configured.',
@@ -628,6 +814,21 @@ exports.extractLabReport = functions
         'invalid-argument',
         'Invalid or oversized laboratory document.',
       );
+    }
+
+    if (entitlement.isPro) {
+      await consumeServerAiQuota({
+        uid: entitlement.uid,
+        bucket: 'lab_report_pro',
+        periodKey: utcDayKey(),
+        limit: PRO_DAILY_LAB_LIMIT,
+        isAdmin: entitlement.isAdmin,
+      });
+    } else {
+      await consumeRewardedCredit({
+        uid: entitlement.uid,
+        purpose: 'lab_report',
+      });
     }
 
     const systemInstruction =
@@ -646,7 +847,7 @@ exports.extractLabReport = functions
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'x-goog-api-key': GEMINI_API_KEY,
+        'x-goog-api-key': apiKey,
       },
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: systemInstruction }] },
@@ -661,6 +862,7 @@ exports.extractLabReport = functions
           temperature: 0,
           maxOutputTokens: 4096,
           responseMimeType: 'application/json',
+          thinkingConfig: { thinkingBudget: 0 },
         },
       }),
     });
@@ -692,6 +894,137 @@ exports.extractLabReport = functions
     return { text: String(text) };
   });
 
+exports.admobSsvCallback = functions
+  .region('europe-west1')
+  .https.onRequest(async (req, res) => {
+    try {
+      const rawUrl = req.originalUrl || req.url || '';
+      const qIdx = rawUrl.indexOf('?');
+      const rawQuery = qIdx >= 0 ? rawUrl.slice(qIdx + 1) : '';
+      const sigMarker = '&signature=';
+      const sigIndex = rawQuery.indexOf(sigMarker);
+      if (sigIndex <= 0) {
+        res.status(400).send('Missing signature');
+        return;
+      }
+
+      const payloadToVerify = rawQuery.slice(0, sigIndex);
+      const signature = String((req.query && req.query.signature) || '').trim();
+      const keyId = String((req.query && req.query.key_id) || '').trim();
+      const userId = String((req.query && req.query.user_id) || '').trim();
+      const purpose = String((req.query && req.query.custom_data) || '').trim();
+      const transactionId = String((req.query && req.query.transaction_id) || '').trim();
+
+      if (!signature || !keyId || !userId || !ALLOWED_REWARDED_PURPOSES.has(purpose)) {
+        res.status(400).send('Invalid SSV parameters');
+        return;
+      }
+
+      const keys = await getAdMobVerifierKeys();
+      const keyEntry = keys.find((k) => String(k.keyId) === keyId);
+      if (!keyEntry || !keyEntry.pem) {
+        res.status(403).send('Unknown AdMob verifier key_id');
+        return;
+      }
+
+      const normalizedB64 = signature.replace(/-/g, '+').replace(/_/g, '/');
+      const sigBuffer = Buffer.from(normalizedB64, 'base64');
+      const verifier = crypto.createVerify('SHA256');
+      verifier.update(payloadToVerify);
+      const valid = verifier.verify(keyEntry.pem, sigBuffer);
+      if (!valid) {
+        res.status(403).send('Invalid AdMob SSV signature');
+        return;
+      }
+
+      await grantRewardedCredit({
+        uid: userId,
+        purpose,
+        source: 'admob_ssv',
+        transactionId: transactionId || null,
+      });
+      res.status(200).send('OK');
+    } catch (err) {
+      console.error('AdMob SSV callback error:', err);
+      res.status(500).send('Internal error');
+    }
+  });
+
+exports.claimRewardedAdCredit = functions
+  .region('europe-west1')
+  .https.onCall(async (data, context) => {
+    if (!context.auth) {
+      throw new functions.https.HttpsError(
+        'unauthenticated',
+        'Authentication is required to claim rewarded ad credit.',
+      );
+    }
+
+    const uid = context.auth.uid;
+    const purpose = String((data && data.purpose) || '').trim();
+    if (!ALLOWED_REWARDED_PURPOSES.has(purpose)) {
+      throw new functions.https.HttpsError(
+        'invalid-argument',
+        'Unsupported rewarded AI purpose.',
+      );
+    }
+
+    const db = admin.firestore();
+    const creditRef = db.collection('rewarded_ai_credits').doc(uid);
+
+    if (process.env.REQUIRE_ADMOB_SSV === 'true') {
+      const snap = await creditRef.get();
+      const docData = snap.exists ? snap.data() || {} : {};
+      const credits = Number(docData[purpose] || 0);
+      return {
+        granted: credits > 0,
+        credits,
+        mode: 'ssv_only',
+      };
+    }
+
+    const dailyLimit = purpose === 'plate_calorie'
+      ? FREE_DAILY_REWARDED_PLATE_LIMIT
+      : FREE_DAILY_REWARDED_LAB_LIMIT;
+    await consumeServerAiQuota({
+      uid,
+      bucket: `rewarded_claim_${purpose}`,
+      periodKey: utcDayKey(),
+      limit: dailyLimit,
+      isAdmin: false,
+    });
+
+    const nowMs = Date.now();
+    const nowIso = new Date(nowMs).toISOString();
+    const result = await db.runTransaction(async (tx) => {
+      const snap = await tx.get(creditRef);
+      const docData = snap.exists ? snap.data() || {} : {};
+      const lastClaimAtMs = Number(docData.lastClaimAtMs || 0);
+      if (lastClaimAtMs > 0 && nowMs - lastClaimAtMs < REWARDED_CLAIM_COOLDOWN_MS) {
+        throw new functions.https.HttpsError(
+          'resource-exhausted',
+          'Please wait before claiming another rewarded ad credit.',
+        );
+      }
+      const current = Number(docData[purpose] || 0);
+      const nextCredits = Math.min(current + 1, 5);
+      tx.set(
+        creditRef,
+        {
+          uid,
+          [purpose]: nextCredits,
+          lastClaimAtMs: nowMs,
+          lastSource: 'verified_claim',
+          updatedAt: nowIso,
+        },
+        { merge: true },
+      );
+      return { granted: true, credits: nextCredits, mode: 'verified_claim' };
+    });
+
+    return result;
+  });
+
 /**
  * Server-side Gemini Vision proxy so GEMINI_API_KEY stays strictly in
  * Cloud Functions environment variables (`process.env.GEMINI_API_KEY`) and
@@ -701,13 +1034,18 @@ exports.analyzeVisualHealth = functions
   .region('europe-west1')
   .runWith({ secrets: ['GEMINI_API_KEY'] })
   .https.onCall(async (data, context) => {
-    if (!context.auth) {
+    const entitlement = await resolveServerEntitlement(context);
+    const purpose = data && data.purpose === 'plate_calorie'
+      ? 'plate_calorie'
+      : 'visual_check';
+    if (!entitlement.isPro && purpose !== 'plate_calorie') {
       throw new functions.https.HttpsError(
-        'unauthenticated',
-        'Authentication required for cloud visual analysis.'
+        'permission-denied',
+        'An active VisualCheckUp Pro subscription is required for Cloud AI visual analysis.',
       );
     }
-    if (!GEMINI_API_KEY) {
+    const apiKey = process.env.GEMINI_API_KEY || GEMINI_API_KEY;
+    if (!apiKey) {
       throw new functions.https.HttpsError(
         'failed-precondition',
         'Server Gemini Vision API key is not configured.'
@@ -720,18 +1058,49 @@ exports.analyzeVisualHealth = functions
     const userPrompt = String((data && data.userPrompt) || '');
     const maxOutputTokens = Math.min(
       Math.max(Number(data && data.maxOutputTokens) || 400, 64),
-      1024
+      1536
     );
     const requestedModel = String((data && data.model) || 'gemini-2.5-flash-lite');
     const model = ALLOWED_GEMINI_MODELS.has(requestedModel)
       ? requestedModel
       : 'gemini-2.5-flash-lite';
 
-    if (!imageBase64 || imageBase64.length > 2 * 1024 * 1024) {
+    if (imageBase64.length > 2 * 1024 * 1024) {
       throw new functions.https.HttpsError(
         'invalid-argument',
         'Invalid or oversized image payload.'
       );
+    }
+    if (!imageBase64 && !userPrompt.trim()) {
+      throw new functions.https.HttpsError(
+        'invalid-argument',
+        'Either an image or a prompt is required.'
+      );
+    }
+
+    if (entitlement.isPro) {
+      await consumeServerAiQuota({
+        uid: entitlement.uid,
+        bucket: purpose,
+        periodKey: utcDayKey(),
+        limit: purpose === 'plate_calorie'
+          ? PRO_DAILY_PLATE_CALORIE_LIMIT
+          : PRO_DAILY_VISUAL_HEALTH_LIMIT,
+        isAdmin: entitlement.isAdmin,
+      });
+    } else {
+      await consumeRewardedCredit({
+        uid: entitlement.uid,
+        purpose: 'plate_calorie',
+      });
+    }
+
+    const parts = [];
+    if (imageBase64) {
+      parts.push({ inlineData: { mimeType, data: imageBase64 } });
+    }
+    if (userPrompt) {
+      parts.push({ text: userPrompt });
     }
 
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
@@ -742,16 +1111,14 @@ exports.analyzeVisualHealth = functions
       contents: [
         {
           role: 'user',
-          parts: [
-            { inlineData: { mimeType, data: imageBase64 } },
-            { text: userPrompt },
-          ],
+          parts,
         },
       ],
       generationConfig: {
         temperature: 0.2,
         maxOutputTokens,
         responseMimeType: 'application/json',
+        thinkingConfig: { thinkingBudget: 0 },
       },
     };
 
@@ -759,7 +1126,7 @@ exports.analyzeVisualHealth = functions
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'x-goog-api-key': GEMINI_API_KEY,
+        'x-goog-api-key': apiKey,
       },
       body: JSON.stringify(payload),
     });

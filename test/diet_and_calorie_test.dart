@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:visualcheckup/core/ads/rewarded_ad_service.dart';
+import 'package:visualcheckup/features/admin/data/admin_repository.dart';
 import 'package:visualcheckup/features/diet/data/ai_meal_calorie_analyzer.dart';
 import 'package:visualcheckup/features/diet/data/diet_repository.dart';
 import 'package:visualcheckup/features/diet/data/diet_template_catalog.dart';
@@ -13,6 +15,11 @@ import 'package:visualcheckup/features/diet/presentation/widgets/weight_trend_ch
 import 'package:visualcheckup/l10n/generated/app_localizations.dart';
 
 class _FakeAiCalorieAnalyzer implements MealCalorieAnalyzer {
+  _FakeAiCalorieAnalyzer({this.respectCloudFlag = false});
+
+  final bool respectCloudFlag;
+  bool? lastAllowCloudAi;
+
   @override
   bool get usesCloudAi => true;
 
@@ -22,7 +29,18 @@ class _FakeAiCalorieAnalyzer implements MealCalorieAnalyzer {
     String? foodDescription,
     MealSlot mealSlot = MealSlot.lunch,
     String languageCode = 'tr',
+    bool allowCloudAi = true,
   }) async {
+    lastAllowCloudAi = allowCloudAi;
+    if (respectCloudFlag && !allowCloudAi) {
+      return const LocalMealCalorieEstimator().analyzePlate(
+        imageBytes: imageBytes,
+        foodDescription: foodDescription,
+        mealSlot: mealSlot,
+        languageCode: languageCode,
+        allowCloudAi: false,
+      );
+    }
     return const CalorieAnalysisResult(
       dishName: 'Izgara Tavuk, Bulgur Pilavı & Salata',
       totalCalories: 540,
@@ -302,6 +320,100 @@ void main() {
         expect(karniRes.totalCalories, equals(sumKarni));
       },
     );
+
+    test(
+      'GeminiMealCalorieAnalyzer invokes Cloud Function caller when no API key is configured',
+      () async {
+        Map<String, dynamic>? capturedPayload;
+        final analyzer = GeminiMealCalorieAnalyzer(
+          apiKey: '',
+          cloudCaller: (payload) async {
+            capturedPayload = payload;
+            return '''
+Sure! Here is the breakdown:
+```json
+{
+  "dishName": "Izgara Köfte Tabağı",
+  "totalCalories": 430,
+  "proteinG": 26.0,
+  "carbsG": 34.0,
+  "fatG": 21.0,
+  "fiberG": 4.0,
+  "healthScore": 8,
+  "healthComment": "Dengeli porsiyon.",
+  "items": [
+    {"name": "Izgara Köfte", "portion": "4 adet", "calories": 270, "proteinG": 22.0, "carbsG": 4.0, "fatG": 18.0},
+    {"name": "Bulgur Pilavı", "portion": "3 yemek kaşığı", "calories": 160, "proteinG": 4.0, "carbsG": 30.0, "fatG": 3.0}
+  ]
+}
+```
+''';
+          },
+        );
+
+        expect(analyzer.usesCloudAi, isTrue);
+        final res = await analyzer.analyzePlate(
+          imageBytes: _samplePlateJpeg(),
+          foodDescription: 'Öğle tabağım',
+          languageCode: 'tr',
+        );
+
+        expect(capturedPayload, isNotNull);
+        expect(capturedPayload!['purpose'], 'plate_calorie');
+        expect((capturedPayload!['imageBase64'] as String), isNotEmpty);
+        expect(capturedPayload!['systemInstruction'], isNotEmpty);
+        expect(capturedPayload!['userPrompt'], contains('Öğle tabağım'));
+        expect(res.analyzedByAi, isTrue);
+        expect(res.dishName, 'Izgara Köfte Tabağı');
+        expect(res.items.length, 2);
+        expect(res.items.first.name, 'Izgara Köfte');
+        expect(res.totalCalories, 430);
+      },
+    );
+
+    test(
+      'GeminiMealCalorieAnalyzer falls back to LocalMealCalorieEstimator when cloud caller fails',
+      () async {
+        final analyzer = GeminiMealCalorieAnalyzer(
+          apiKey: '',
+          cloudCaller: (_) async => throw Exception('network offline'),
+        );
+
+        final res = await analyzer.analyzePlate(
+          imageBytes: _samplePlateJpeg(),
+          mealSlot: MealSlot.lunch,
+          languageCode: 'tr',
+        );
+
+        expect(res.analyzedByAi, isFalse);
+        expect(res.items, isNotEmpty);
+      },
+    );
+
+    test(
+      'GeminiMealCalorieAnalyzer skips cloud caller and uses local estimator when allowCloudAi is false',
+      () async {
+        var cloudCalled = false;
+        final analyzer = GeminiMealCalorieAnalyzer(
+          apiKey: '',
+          cloudCaller: (_) async {
+            cloudCalled = true;
+            return '{}';
+          },
+        );
+
+        final res = await analyzer.analyzePlate(
+          imageBytes: _samplePlateJpeg(),
+          mealSlot: MealSlot.lunch,
+          languageCode: 'tr',
+          allowCloudAi: false,
+        );
+
+        expect(cloudCalled, isFalse);
+        expect(res.analyzedByAi, isFalse);
+        expect(res.items, isNotEmpty);
+      },
+    );
   });
 
   group('DietHubScreen widget flows', () {
@@ -561,6 +673,76 @@ void main() {
         expect(customTemplates.length, 1);
         expect(customTemplates.first.title, 'Diyetisyen Listem');
         expect(customTemplates.first.isCustom, isTrue);
+      },
+    );
+
+    testWidgets(
+      'Free user unlocks Cloud AI plate analysis by watching a rewarded ad or falls back to local estimate',
+      (tester) async {
+        tester.view.physicalSize = const Size(430, 932);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+
+        var adShownCount = 0;
+        var claimCount = 0;
+        final fakeAnalyzer = _FakeAiCalorieAnalyzer(respectCloudFlag: true);
+        final rewardedService = RewardedAiUnlockService(
+          adminRepository: AdminRepository(useFirebase: false),
+          adPresenter: ({
+            required String adUnitId,
+            required RewardedAiPurpose purpose,
+            String? userId,
+          }) async {
+            adShownCount++;
+            return true;
+          },
+          creditClaimer: (purpose, adUnitId) async {
+            claimCount++;
+            return purpose == RewardedAiPurpose.plateCalorie;
+          },
+        );
+
+        await tester.pumpWidget(
+          _wrapWithApp(
+            DietHubScreen(
+              repository: DietRepository(profileId: 'rewarded_free_user'),
+              calorieAnalyzer: fakeAnalyzer,
+              platePhotoPicker: (_) async => _samplePlateJpeg(),
+              rewardedAdService: rewardedService,
+              userEmail: 'free_user@example.com',
+              initialTabIndex: 3,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // 1. Snap photo -> Rewarded unlock sheet appears
+        await tester.tap(find.byKey(const Key('diet_snap_plate_camera_button')));
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(const Key('diet_watch_rewarded_ad_button')),
+          findsOneWidget,
+        );
+        await tester.tap(find.byKey(const Key('diet_watch_rewarded_ad_button')));
+        await tester.pumpAndSettle();
+
+        expect(adShownCount, 1);
+        expect(claimCount, 1);
+        expect(fakeAnalyzer.lastAllowCloudAi, isTrue);
+        expect(find.text('Izgara Tavuk, Bulgur Pilavı & Salata'), findsOneWidget);
+
+        // 2. Snap again and choose local estimate -> 0 ads, allowCloudAi == false
+        await tester.tap(find.byKey(const Key('diet_snap_plate_camera_button')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('diet_use_local_estimate_button')));
+        await tester.pumpAndSettle();
+
+        expect(adShownCount, 1);
+        expect(fakeAnalyzer.lastAllowCloudAi, isFalse);
       },
     );
   });

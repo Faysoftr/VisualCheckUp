@@ -8,6 +8,8 @@ import 'package:image_picker/image_picker.dart';
 import 'package:visualcheckup/core/l10n/l10n_extensions.dart';
 import 'package:visualcheckup/core/network/internet_connection_service.dart';
 import 'package:visualcheckup/core/theme/app_theme.dart';
+import 'package:visualcheckup/features/admin/domain/admin_models.dart';
+import 'package:visualcheckup/features/admin/presentation/widgets/global_announcement_and_promo_banners.dart';
 import 'package:visualcheckup/features/medications/data/medication_leaflet_service.dart';
 import 'package:visualcheckup/features/checkup/presentation/widgets/photo_zoom_viewer.dart';
 import 'package:visualcheckup/features/medications/data/medication_alarm_audio_player.dart';
@@ -704,6 +706,10 @@ class _MedicationRemindersScreenState extends State<MedicationRemindersScreen>
             )
           : Column(
               children: [
+                const HealthPromotionBanner(
+                  placement: PromotionPlacement.medicationsTop,
+                  margin: EdgeInsets.fromLTRB(16, 8, 16, 0),
+                ),
                 if (_tabController.index != 2)
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),

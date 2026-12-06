@@ -25,6 +25,7 @@ class _FakeAnalyzer implements MealCalorieAnalyzer {
     String? foodDescription,
     MealSlot mealSlot = MealSlot.lunch,
     String languageCode = 'tr',
+    bool allowCloudAi = true,
   }) async {
     return const CalorieAnalysisResult(
       dishName: 'Izgara Köfte & Salata',
@@ -56,7 +57,7 @@ void main() {
   });
 
   group('Domain & Repository Quota Calculation', () {
-    test('Daily Plate Calorie limits: Free=2, Pro=20, Admin=unlimited', () {
+    test('Daily Plate Calorie limits: Free=3, Pro=5, Admin=unlimited', () {
       final repo = SubscriptionRepository();
       const freeSub = UserSubscriptionState(tier: SubscriptionTier.free);
       final proSub = UserSubscriptionState(
@@ -65,15 +66,15 @@ void main() {
         expiresAt: DateTime.now().add(const Duration(days: 29)),
       );
 
-      expect(repo.dailyPlateCalorieLimit(subscription: freeSub), 2);
-      expect(repo.dailyPlateCalorieLimit(subscription: proSub), 20);
+      expect(repo.dailyPlateCalorieLimit(subscription: freeSub), 3);
+      expect(repo.dailyPlateCalorieLimit(subscription: proSub), 5);
       expect(
         repo.dailyPlateCalorieLimit(subscription: freeSub, isAdmin: true),
         999999,
       );
     });
 
-    test('canScanPlateCalorie enforces 2/day for free and 20/day for pro', () {
+    test('canScanPlateCalorie enforces 3/day for free and 5/day for pro', () {
       final repo = SubscriptionRepository();
       const freeSub = UserSubscriptionState(tier: SubscriptionTier.free);
       final now = DateTime.now();
@@ -88,7 +89,7 @@ void main() {
           scans: zeroScans,
           subscription: freeSub,
         ),
-        2,
+        3,
       );
 
       final oneScan = [
@@ -118,10 +119,10 @@ void main() {
           scans: oneScan,
           subscription: freeSub,
         ),
-        1,
+        2,
       );
 
-      final twoScans = [
+      final threeScans = [
         ...oneScan,
         CalorieScanEntry(
           id: 's2',
@@ -139,42 +140,58 @@ void main() {
           healthComment: 'Sıcak',
           analyzedByAi: true,
         ),
+        CalorieScanEntry(
+          id: 's3',
+          createdAt: now,
+          dateKey: ActiveDietPlan.dateKeyFor(now),
+          mealSlot: MealSlot.morningSnack,
+          dishName: 'Yoğurt',
+          totalCalories: 120,
+          proteinG: 7,
+          carbsG: 9,
+          fatG: 6,
+          fiberG: 0,
+          items: const [],
+          healthScore: 9,
+          healthComment: 'Hafif',
+          analyzedByAi: true,
+        ),
       ];
-      // Free user has reached 2 scans today!
+      // Free user has reached 3 scans today!
       expect(
-        repo.canScanPlateCalorie(scans: twoScans, subscription: freeSub),
+        repo.canScanPlateCalorie(scans: threeScans, subscription: freeSub),
         isFalse,
       );
       expect(
         repo.remainingPlateCalorieScansToday(
-          scans: twoScans,
+          scans: threeScans,
           subscription: freeSub,
         ),
         0,
       );
 
-      // Pro user is allowed up to 20 scans
+      // Pro user is allowed up to 5 scans
       final proSub = UserSubscriptionState(
         tier: SubscriptionTier.proMonthly,
         activatedAt: now.subtract(const Duration(days: 1)),
         expiresAt: now.add(const Duration(days: 29)),
       );
       expect(
-        repo.canScanPlateCalorie(scans: twoScans, subscription: proSub),
+        repo.canScanPlateCalorie(scans: threeScans, subscription: proSub),
         isTrue,
       );
       expect(
         repo.remainingPlateCalorieScansToday(
-          scans: twoScans,
+          scans: threeScans,
           subscription: proSub,
         ),
-        18,
+        2,
       );
 
       // Admin is unlimited
       expect(
         repo.canScanPlateCalorie(
-          scans: twoScans,
+          scans: threeScans,
           subscription: freeSub,
           isAdmin: true,
         ),
@@ -182,7 +199,7 @@ void main() {
       );
       expect(
         repo.remainingPlateCalorieScansToday(
-          scans: twoScans,
+          scans: threeScans,
           subscription: freeSub,
           isAdmin: true,
         ),
@@ -210,12 +227,12 @@ void main() {
 
   group('DietHubScreen Plate Calorie Quota Enforcement & Upsell Sheet', () {
     testWidgets(
-      'Free user with 2 scans today sees quota badge and gets blocked with Pro upsell sheet',
+      'Free user with 3 scans today sees quota badge and gets blocked with Pro upsell sheet',
       (tester) async {
         final dietRepo = DietRepository(profileId: 'free_quota_test');
         final now = DateTime.now();
 
-        // Seed 2 scans for today
+        // Seed 3 scans for today
         await dietRepo.saveCalorieScan(
           CalorieScanEntry(
             id: 'scan_1',
@@ -252,6 +269,24 @@ void main() {
             analyzedByAi: true,
           ),
         );
+        await dietRepo.saveCalorieScan(
+          CalorieScanEntry(
+            id: 'scan_3',
+            createdAt: now,
+            dateKey: ActiveDietPlan.dateKeyFor(now),
+            mealSlot: MealSlot.dinner,
+            dishName: 'Mercimek',
+            totalCalories: 220,
+            proteinG: 12,
+            carbsG: 30,
+            fatG: 4,
+            fiberG: 6,
+            items: const [],
+            healthScore: 9,
+            healthComment: 'Lifli',
+            analyzedByAi: true,
+          ),
+        );
 
         tester.view.physicalSize = const Size(430, 932);
         tester.view.devicePixelRatio = 1.0;
@@ -277,8 +312,8 @@ void main() {
           find.byKey(const Key('diet_plate_calorie_quota_badge')),
           findsOneWidget,
         );
-        expect(find.textContaining('Kalan Hak: 0 / 2'), findsOneWidget);
-        expect(find.textContaining('Bugün 2 yapıldı'), findsOneWidget);
+        expect(find.textContaining('Kalan Hak: 0 / 3'), findsOneWidget);
+        expect(find.textContaining('Bugün 3 yapıldı'), findsOneWidget);
         expect(
           find.byKey(const Key('diet_quota_upgrade_chip')),
           findsOneWidget,
@@ -299,7 +334,7 @@ void main() {
         // Quota sheet appears!
         expect(find.text('Günlük Tabak Kalori Limiti Doldu'), findsOneWidget);
         expect(
-          find.textContaining('günde en fazla 2 tabak kalori analizi'),
+          find.textContaining('günde en fazla 3 tabak kalori analizi'),
           findsOneWidget,
         );
         expect(

@@ -5,9 +5,11 @@ import 'package:firebase_auth/firebase_auth.dart' as fb;
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
+import 'package:visualcheckup/core/ads/rewarded_ad_service.dart';
 import 'package:visualcheckup/core/l10n/l10n_extensions.dart';
 import 'package:visualcheckup/core/theme/app_theme.dart';
 import 'package:visualcheckup/features/admin/domain/admin_models.dart';
+import 'package:visualcheckup/features/admin/presentation/widgets/global_announcement_and_promo_banners.dart';
 import 'package:visualcheckup/features/checkup/presentation/widgets/photo_zoom_viewer.dart';
 import 'package:visualcheckup/features/diet/data/ai_meal_calorie_analyzer.dart';
 import 'package:visualcheckup/features/diet/data/diet_repository.dart';
@@ -32,6 +34,7 @@ class DietHubScreen extends StatefulWidget {
     this.calorieAnalyzer,
     this.platePhotoPicker,
     this.subscriptionRepository,
+    this.rewardedAdService,
     this.userId,
     this.userEmail,
     this.initialTabIndex = 0,
@@ -41,6 +44,7 @@ class DietHubScreen extends StatefulWidget {
   final MealCalorieAnalyzer? calorieAnalyzer;
   final PlatePhotoPicker? platePhotoPicker;
   final SubscriptionRepository? subscriptionRepository;
+  final RewardedAiUnlockService? rewardedAdService;
   final String? userId;
   final String? userEmail;
   final int initialTabIndex;
@@ -187,8 +191,8 @@ class _DietHubScreenState extends State<DietHubScreen>
               const SizedBox(height: 10),
               Text(
                 isPro
-                    ? 'Pro üyelikte günlük 20 tabak kalori analizi hakkınızı doldurdunuz. Haklarınız her gece yarısı sıfırlanır.'
-                    : 'Ücretsiz planda günde en fazla 2 tabak kalori analizi yapabilirsiniz. Bugünkü 2 hakkınızı kullandınız.\n\nVisualCheckUp Pro ile günde 20 tabağa kadar AI kalori analizi yapabilir, sınırsız tahlil analizi ve reklamsız deneyimin tadını çıkarabilirsiniz.',
+                    ? 'Pro üyelikte günlük ${UserSubscriptionState.proDailyPlateCalorieLimit} tabak kalori analizi hakkınızı doldurdunuz. Haklarınız her gece yarısı sıfırlanır.'
+                    : 'Ücretsiz planda günde en fazla ${UserSubscriptionState.freeDailyPlateCalorieLimit} tabak kalori analizi yapabilirsiniz. Bugünkü ${UserSubscriptionState.freeDailyPlateCalorieLimit} hakkınızı kullandınız.\n\nVisualCheckUp Pro ile reklamsız günde ${UserSubscriptionState.proDailyPlateCalorieLimit} tabak AI kalori analizi yapabilir, sınırsız tahlil analizi ve reklamsız deneyimin tadını çıkarabilirsiniz.',
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: colorScheme.onSurfaceVariant,
@@ -208,7 +212,7 @@ class _DietHubScreenState extends State<DietHubScreen>
                     },
                     icon: const Icon(Icons.workspace_premium_rounded),
                     label: const Text(
-                      'Pro\'ya Yükselt (Günde 20 Hak)',
+                      'Pro\'ya Yükselt (Günde ${UserSubscriptionState.proDailyPlateCalorieLimit} Hak)',
                       style: TextStyle(fontWeight: FontWeight.w700),
                     ),
                   ),
@@ -418,6 +422,142 @@ class _DietHubScreenState extends State<DietHubScreen>
 
   // ── AI Plate Calorie Scanner Actions ──────────────────────────────────────
 
+  Future<bool?> _resolveCloudAiPermissionForPlate() async {
+    if (_subscription.isPro || _isAdmin) return true;
+    if (widget.rewardedAdService == null && widget.calorieAnalyzer != null) {
+      return false;
+    }
+    return _showRewardedPlateUnlockSheet();
+  }
+
+  Future<bool?> _showRewardedPlateUnlockSheet() async {
+    final service = widget.rewardedAdService ?? RewardedAiUnlockService();
+    return showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (sheetCtx) {
+        var loadingAd = false;
+        return StatefulBuilder(
+          builder: (ctx, setSheetState) {
+            final theme = Theme.of(ctx);
+            final colorScheme = theme.colorScheme;
+            return Padding(
+              padding: const EdgeInsets.fromLTRB(22, 8, 22, 28),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 60,
+                    height: 60,
+                    decoration: BoxDecoration(
+                      color: AppTheme.primaryTeal.withValues(alpha: 0.14),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.ondemand_video_rounded,
+                      size: 30,
+                      color: AppTheme.primaryTeal,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Text(
+                    'Ödüllü Reklam ile AI Kalori Analizi',
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Ücretsiz planda tabaktaki ürünleri Gemini AI ile tek tek tespit etmek için kısa bir ödüllü reklam izleyin veya Pro\'ya geçin.',
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
+                      height: 1.4,
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 48,
+                    child: FilledButton.icon(
+                      key: const Key('diet_watch_rewarded_ad_button'),
+                      onPressed: loadingAd
+                          ? null
+                          : () async {
+                              setSheetState(() => loadingAd = true);
+                              final res = await service.watchAdAndUnlock(
+                                purpose: RewardedAiPurpose.plateCalorie,
+                                userId: widget.userId,
+                              );
+                              if (!ctx.mounted) return;
+                              if (res.unlocked) {
+                                Navigator.of(sheetCtx).pop(true);
+                                return;
+                              }
+                              setSheetState(() => loadingAd = false);
+                              if (mounted && res.message != null) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(content: Text(res.message!)),
+                                );
+                              }
+                            },
+                      icon: loadingAd
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : const Icon(Icons.play_circle_fill_rounded),
+                      label: Text(
+                        loadingAd
+                            ? 'Reklam Yükleniyor...'
+                            : 'Ödüllü Reklam İzle & AI Analizi Yap',
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 46,
+                    child: OutlinedButton.icon(
+                      onPressed: loadingAd
+                          ? null
+                          : () {
+                              Navigator.of(sheetCtx).pop(null);
+                              _openProPaywall(triggeredByLimit: true);
+                            },
+                      icon: const Icon(Icons.workspace_premium_rounded),
+                      label: const Text(
+                        'Pro\'ya Yükselt (Reklamsız, Günde ${UserSubscriptionState.proDailyPlateCalorieLimit} Hak)',
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  TextButton(
+                    key: const Key('diet_use_local_estimate_button'),
+                    onPressed: loadingAd
+                        ? null
+                        : () => Navigator.of(sheetCtx).pop(false),
+                    child: const Text('Yerel Tahminle Devam Et (Reklamsız)'),
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
   Future<void> _pickAndAnalyzePlate(ImageSource source) async {
     if (!_canScanPlateCalorie) {
       await _showPlateCalorieQuotaExceededSheet(context);
@@ -439,8 +579,10 @@ class _DietHubScreenState extends State<DietHubScreen>
         }
       }
       if (bytes == null || !mounted) return;
+      setState(() => _pendingPlateBytes = bytes);
+      final allowCloudAi = await _resolveCloudAiPermissionForPlate();
+      if (allowCloudAi == null || !mounted) return;
       setState(() {
-        _pendingPlateBytes = bytes;
         _analyzingPlate = true;
         _portionScale = 1.0;
       });
@@ -450,6 +592,7 @@ class _DietHubScreenState extends State<DietHubScreen>
         foodDescription: _foodDescController.text.trim(),
         mealSlot: _scanMealSlot,
         languageCode: lang,
+        allowCloudAi: allowCloudAi,
       );
       if (!mounted) return;
       setState(() {
@@ -469,6 +612,8 @@ class _DietHubScreenState extends State<DietHubScreen>
       await _showPlateCalorieQuotaExceededSheet(context);
       return;
     }
+    final allowCloudAi = await _resolveCloudAiPermissionForPlate();
+    if (allowCloudAi == null || !mounted) return;
     setState(() {
       _analyzingPlate = true;
       _portionScale = 1.0;
@@ -479,6 +624,7 @@ class _DietHubScreenState extends State<DietHubScreen>
       foodDescription: desc,
       mealSlot: _scanMealSlot,
       languageCode: lang,
+      allowCloudAi: allowCloudAi,
     );
     if (!mounted) return;
     setState(() {
@@ -1513,7 +1659,7 @@ class _DietHubScreenState extends State<DietHubScreen>
               ),
               onPressed: () => _openProPaywall(triggeredByLimit: false),
               child: Text(
-                'Pro (20/gün) ↗',
+                'Pro (${UserSubscriptionState.proDailyPlateCalorieLimit}/gün) ↗',
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w800,
@@ -1548,6 +1694,10 @@ class _DietHubScreenState extends State<DietHubScreen>
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 36),
       children: [
+        const HealthPromotionBanner(
+          placement: PromotionPlacement.dietCaloriesTop,
+          margin: EdgeInsets.only(bottom: 12),
+        ),
         _buildCalorieQuotaBadge(context),
         // Today's Calorie & Macro Summary Banner
         Container(
@@ -1837,6 +1987,43 @@ class _DietHubScreenState extends State<DietHubScreen>
                     ],
                   ),
                   const SizedBox(height: 12),
+
+                  if (!scaledPreview.analyzedByAi && _pendingPlateBytes != null) ...[
+                    Container(
+                      width: double.infinity,
+                      margin: const EdgeInsets.only(bottom: 12),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: colorScheme.secondaryContainer
+                            .withValues(alpha: 0.45),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.info_outline_rounded,
+                            size: 16,
+                            color: colorScheme.onSecondaryContainer,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              (!_subscription.isPro && !_isAdmin)
+                                  ? 'Şu an ücretsiz yerel tahmin gösteriliyor. Tabaktaki ürünleri tek tek tespit etmek için tekrar hesaplayıp ödüllü reklam izleyebilir, yemek adını yazabilir veya Pro\'ya geçebilirsiniz.'
+                                  : 'Çevrimdışı yerel tahmin gösteriliyor. Tabaktaki ürünleri tek tek tespit etmek için internet + giriş yapılmış hesap gerekir veya yukarıya yemek adını yazabilirsiniz.',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: colorScheme.onSecondaryContainer,
+                                fontSize: 11.5,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
 
                   if (_pendingPlateBytes != null) ...[
                     ClipRRect(

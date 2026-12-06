@@ -117,5 +117,102 @@ void main() {
       expect(find.text('Kilo (Yaşa Göre Kilo)'), findsOneWidget);
       expect(find.text('Çocuk VKİ (Yaşa Göre BMI)'), findsOneWidget);
     });
+
+    testWidgets(
+      'GrowthBmiScreen edits adult measurement, child profile, and child measurement',
+      (tester) async {
+        SharedPreferences.setMockInitialValues({});
+        final repo = GrowthRepository();
+        await repo.saveAdultMeasurement(
+          AdultBodyMeasurement(
+            id: 'adult_1',
+            recordedAt: DateTime(2026, 5, 1),
+            heightCm: 170,
+            weightKg: 80,
+          ),
+        );
+        await repo.saveChild(
+          ChildProfile(
+            id: 'child_1',
+            name: 'Ahmet',
+            birthDate: DateTime(2021, 5, 10),
+            gender: ChildGender.boy,
+          ),
+        );
+        await repo.saveChildMeasurement(
+          ChildGrowthMeasurement(
+            id: 'cg_1',
+            childId: 'child_1',
+            recordedAt: DateTime(2026, 5, 10),
+            heightCm: 110,
+            weightKg: 18.3,
+          ),
+        );
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: GrowthBmiScreen(repository: repo),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // 1. Edit Adult measurement
+        await tester.drag(find.byType(ListView).first, const Offset(0, -300));
+        await tester.pumpAndSettle();
+        final editAdultBtn = find.byKey(const Key('edit_adult_measurement_adult_1'));
+        await tester.tap(editAdultBtn);
+        await tester.pumpAndSettle();
+
+        await tester.enterText(find.byType(TextField).at(0), '175');
+        await tester.enterText(find.byType(TextField).at(1), '70');
+        await tester.tap(find.text('Değişiklikleri Kaydet'));
+        await tester.pumpAndSettle();
+
+        final updatedAdults = await repo.loadAdultMeasurements();
+        expect(updatedAdults.length, 1);
+        expect(updatedAdults.first.heightCm, 175);
+        expect(updatedAdults.first.weightKg, 70);
+        expect(find.text('22.9'), findsWidgets);
+
+        // 2. Switch to Çocuklarım tab and edit Child profile
+        await tester.tap(find.text('Çocuklarım'));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byKey(const Key('edit_child_button')));
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byType(TextField).first, 'Mehmet');
+        await tester.tap(find.text('Kız'));
+        await tester.tap(find.text('Değişiklikleri Kaydet'));
+        await tester.pumpAndSettle();
+
+        final updatedChildren = await repo.loadChildren();
+        expect(updatedChildren.length, 1);
+        expect(updatedChildren.first.name, 'Mehmet');
+        expect(updatedChildren.first.gender, ChildGender.girl);
+        expect(
+          find.textContaining('Mehmet • Büyüme Skalası (WHO)'),
+          findsOneWidget,
+        );
+
+        // 3. Edit Child measurement
+        await tester.drag(find.byType(ListView).first, const Offset(0, -400));
+        await tester.pumpAndSettle();
+        final editChildMeasBtn =
+            find.byKey(const Key('edit_child_measurement_cg_1'));
+        await tester.tap(editChildMeasBtn);
+        await tester.pumpAndSettle();
+
+        await tester.enterText(find.byType(TextField).at(0), '112.5');
+        await tester.enterText(find.byType(TextField).at(1), '19.5');
+        await tester.tap(find.text('Değişiklikleri Kaydet'));
+        await tester.pumpAndSettle();
+
+        final updatedChildLogs = await repo.loadMeasurementsForChild('child_1');
+        expect(updatedChildLogs.length, 1);
+        expect(updatedChildLogs.first.heightCm, 112.5);
+        expect(updatedChildLogs.first.weightKg, 19.5);
+        expect(find.text('112.5 cm • 19.5 kg'), findsOneWidget);
+      },
+    );
   });
 }

@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
+import 'package:visualcheckup/core/ads/rewarded_ad_service.dart';
 import 'package:visualcheckup/core/l10n/l10n_extensions.dart';
 import 'package:visualcheckup/core/services/voice_read_aloud_service.dart';
 import 'package:visualcheckup/core/theme/app_theme.dart';
+import 'package:visualcheckup/features/admin/domain/admin_models.dart';
+import 'package:visualcheckup/features/admin/presentation/widgets/global_announcement_and_promo_banners.dart';
 import 'package:visualcheckup/features/labs_vitals/data/gemini_lab_report_extractor.dart';
 import 'package:visualcheckup/features/labs_vitals/data/lab_document_picker.dart';
 import 'package:visualcheckup/features/labs_vitals/data/lab_report_analyzer.dart';
@@ -24,6 +27,7 @@ class LabReportsScreen extends StatefulWidget {
     this.documentPicker = const DeviceLabDocumentPicker(),
     this.aiExtractor,
     this.subscriptionRepository,
+    this.rewardedAdService,
     this.userId,
     this.voiceService,
   });
@@ -32,6 +36,7 @@ class LabReportsScreen extends StatefulWidget {
   final LabDocumentPicker documentPicker;
   final LabDocumentAiExtractor? aiExtractor;
   final SubscriptionRepository? subscriptionRepository;
+  final RewardedAiUnlockService? rewardedAdService;
   final String? userId;
   final VoiceReadAloudService? voiceService;
 
@@ -104,6 +109,10 @@ class _LabReportsScreenState extends State<LabReportsScreen> {
       builder: (_) => _AddLabReportSheet(
         documentPicker: widget.documentPicker,
         aiExtractor: _effectiveAiExtractor,
+        isPro: _subscription.isPro,
+        rewardedAdService: widget.rewardedAdService,
+        userId: widget.userId,
+        onOpenProPaywall: () => _openProPaywall(triggeredByLimit: true),
       ),
     );
     if (created != null) {
@@ -244,6 +253,10 @@ class _LabReportsScreenState extends State<LabReportsScreen> {
             : Column(
                 children: [
                   _buildQuotaBanner(context),
+                  const HealthPromotionBanner(
+                    placement: PromotionPlacement.labReportsTop,
+                    margin: EdgeInsets.fromLTRB(16, 6, 16, 2),
+                  ),
                   Expanded(
                     child: TabBarView(
                       children: [
@@ -541,10 +554,18 @@ class _AddLabReportSheet extends StatefulWidget {
   const _AddLabReportSheet({
     required this.documentPicker,
     required this.aiExtractor,
+    this.isPro = false,
+    this.rewardedAdService,
+    this.userId,
+    this.onOpenProPaywall,
   });
 
   final LabDocumentPicker documentPicker;
   final LabDocumentAiExtractor aiExtractor;
+  final bool isPro;
+  final RewardedAiUnlockService? rewardedAdService;
+  final String? userId;
+  final VoidCallback? onOpenProPaywall;
 
   @override
   State<_AddLabReportSheet> createState() => _AddLabReportSheetState();
@@ -657,6 +678,84 @@ class _AddLabReportSheetState extends State<_AddLabReportSheet> {
     }
   }
 
+  Future<bool> _promptRewardedLabAiUnlock() async {
+    final service = widget.rewardedAdService ?? RewardedAiUnlockService();
+    final unlocked = await showDialog<bool>(
+      context: context,
+      builder: (dialogCtx) {
+        var loadingAd = false;
+        return StatefulBuilder(
+          builder: (ctx, setDialogState) => AlertDialog(
+            icon: const Icon(
+              Icons.ondemand_video_rounded,
+              color: AppTheme.primaryTeal,
+              size: 32,
+            ),
+            title: const Text('Ödüllü Reklam ile Tahlil AI Okuma'),
+            content: const Text(
+              'PDF/fotoğraftan tahlil değerlerini yapay zeka ile otomatik çıkarmak için kısa bir ödüllü reklam izleyin veya Pro\'ya geçin.',
+            ),
+            actions: [
+              TextButton(
+                key: const Key('lab_manual_entry_button'),
+                onPressed: loadingAd
+                    ? null
+                    : () => Navigator.of(dialogCtx).pop(false),
+                child: const Text('Manuel Değer Gir'),
+              ),
+              OutlinedButton(
+                onPressed: loadingAd
+                    ? null
+                    : () {
+                        Navigator.of(dialogCtx).pop(false);
+                        widget.onOpenProPaywall?.call();
+                      },
+                child: const Text('Pro\'ya Geç'),
+              ),
+              FilledButton.icon(
+                key: const Key('lab_watch_rewarded_ad_button'),
+                onPressed: loadingAd
+                    ? null
+                    : () async {
+                        setDialogState(() => loadingAd = true);
+                        final res = await service.watchAdAndUnlock(
+                          purpose: RewardedAiPurpose.labReport,
+                          userId: widget.userId,
+                        );
+                        if (!ctx.mounted) return;
+                        if (res.unlocked) {
+                          Navigator.of(dialogCtx).pop(true);
+                          return;
+                        }
+                        setDialogState(() => loadingAd = false);
+                        if (mounted && res.message != null) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text(res.message!)),
+                          );
+                        }
+                      },
+                icon: loadingAd
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Icon(Icons.play_circle_fill_rounded, size: 18),
+                label: Text(
+                  loadingAd ? 'Yükleniyor...' : 'Ödüllü Reklam İzle',
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+    return unlocked == true;
+  }
+
   Future<void> _applyPickedDocument(PickedLabDocument doc) async {
     final l10n = context.l10n;
     final defaultTitle = l10n.labDefaultReportTitle;
@@ -702,30 +801,44 @@ class _AddLabReportSheetState extends State<_AddLabReportSheet> {
     //    scanned PDFs (0 items), or sparse PDFs (< 3 items).
     if ((extractedCount == 0 || (doc.isPdf && extractedCount < 3)) &&
         widget.aiExtractor.isAvailable) {
-      try {
-        final aiResult = await widget.aiExtractor.extractFromDocument(doc);
+      var allowAi = widget.isPro;
+      if (!allowAi) {
+        if (mounted) setState(() => _readingDocument = false);
+        allowAi = await _promptRewardedLabAiUnlock();
         if (!mounted) return;
-        if (aiResult.detectedDate != null) {
-          _reportDate = aiResult.detectedDate!;
+        if (allowAi) {
+          setState(() => _readingDocument = true);
         }
-        if (aiResult.hospitalName != null &&
-            _titleController.text.trim() == defaultTitle) {
-          _titleController.text = aiResult.hospitalName!;
-        }
-        if (aiResult.items.isNotEmpty) {
-          for (final item in aiResult.items) {
-            _itemsByCode[item.code] = item;
+      }
+      if (allowAi) {
+        try {
+          final aiResult = await widget.aiExtractor.extractFromDocument(doc);
+          if (!mounted) return;
+          if (aiResult.detectedDate != null) {
+            _reportDate = aiResult.detectedDate!;
           }
-          extractedCount = aiResult.items.length;
-          final dateInfo = aiResult.detectedDate != null
-              ? ' • ${DateFormat('dd.MM.yyyy').format(aiResult.detectedDate!)}'
-              : '';
-          feedback = l10n.localeName == 'tr'
-              ? 'Yapay Zeka ile okundu (${doc.fileName}$dateInfo): toplam ${_itemsByCode.length} tahlil değeri tabloya aktarıldı.'
-              : 'AI (${doc.fileName}$dateInfo): ${l10n.labParamsCount(_itemsByCode.length)}';
+          if (aiResult.hospitalName != null &&
+              _titleController.text.trim() == defaultTitle) {
+            _titleController.text = aiResult.hospitalName!;
+          }
+          if (aiResult.items.isNotEmpty) {
+            for (final item in aiResult.items) {
+              _itemsByCode[item.code] = item;
+            }
+            extractedCount = aiResult.items.length;
+            final dateInfo = aiResult.detectedDate != null
+                ? ' • ${DateFormat('dd.MM.yyyy').format(aiResult.detectedDate!)}'
+                : '';
+            feedback = l10n.localeName == 'tr'
+                ? 'Yapay Zeka ile okundu (${doc.fileName}$dateInfo): toplam ${_itemsByCode.length} tahlil değeri tabloya aktarıldı.'
+                : 'AI (${doc.fileName}$dateInfo): ${l10n.labParamsCount(_itemsByCode.length)}';
+          }
+        } catch (_) {
+          // Keep base file-loaded feedback so user can enter values or notes.
         }
-      } catch (_) {
-        // Keep base file-loaded feedback so user can enter values or notes.
+      } else if (doc.isImage && extractedCount == 0) {
+        feedback =
+            'AI okuma için ödüllü reklam izleyin, Pro\'ya geçin veya değerleri manuel girin.';
       }
     } else if (doc.isImage && extractedCount == 0 && !widget.aiExtractor.isAvailable) {
       feedback = l10n.labPhotoOfflineHint;
@@ -742,6 +855,10 @@ class _AddLabReportSheetState extends State<_AddLabReportSheet> {
     final doc = _attachedDocument;
     if (doc == null || _readingDocument || !widget.aiExtractor.isAvailable) {
       return;
+    }
+    if (!widget.isPro) {
+      final allowAi = await _promptRewardedLabAiUnlock();
+      if (!mounted || !allowAi) return;
     }
     final l10n = context.l10n;
     final defaultTitle = l10n.labDefaultReportTitle;

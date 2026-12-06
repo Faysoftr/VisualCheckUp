@@ -8,6 +8,8 @@
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
 	<string>VisualCheckUp</string>
+	<key>GADApplicationIdentifier</key>
+	<string>ca-app-pub-7020995238802429~2988869493</string>
 	<key>NSCameraUsageDescription</key>
 	<string>VisualCheckUp, göz, tırnak, dil, yüz, cilt lezyonları, idrar ve dışkı renk ön değerlendirmesi yapabilmek için kameranıza erişim ister. Görüntüler varsayılan olarak cihazınızda işlenir; yalnızca isteğe bağlı bulut yapay zeka analizini açarsanız şifreli olarak analiz edilir.</string>
 	<key>NSPhotoLibraryUsageDescription</key>

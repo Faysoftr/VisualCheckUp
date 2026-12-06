@@ -1,6 +1,12 @@
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:visualcheckup/core/ads/ad_ids.dart';
+import 'package:visualcheckup/core/ads/mobile_ad_widgets.dart';
 import 'package:visualcheckup/core/theme/app_theme.dart';
 import 'package:visualcheckup/features/admin/data/admin_repository.dart';
 import 'package:visualcheckup/features/admin/domain/admin_models.dart';
@@ -58,8 +64,9 @@ class _DynamicPromoSlotCardState extends State<DynamicPromoSlotCard> {
       activeOnly: true,
       placement: widget.placement,
     );
-    final filtered =
-        all.where((p) => !sub.isPro || p.showForProUsers).toList();
+    final filtered = all
+        .where((p) => !sub.isPro || (!p.format.isAdNetworkFormat && p.showForProUsers))
+        .toList();
     if (!mounted) return;
     setState(() {
       _items = filtered;
@@ -296,6 +303,40 @@ class _DynamicPromoSlide extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final format = _effectiveFormat;
+    if (format == PromotionFormat.adMobBanner) {
+      final isIos = !kIsWeb && Platform.isIOS;
+      final unit = promo.effectiveAdUnitId(isIos: isIos);
+      return Center(
+        child: AdMobBannerWidget(
+          adUnitId: unit.isNotEmpty ? unit : AdIds.bannerId,
+          size: AdSize.banner,
+        ),
+      );
+    }
+    if (format == PromotionFormat.adMobMrec ||
+        format == PromotionFormat.adMobNative) {
+      final isIos = !kIsWeb && Platform.isIOS;
+      final unit = promo.effectiveAdUnitId(isIos: isIos);
+      return Center(
+        child: AdMobBannerWidget(
+          adUnitId: unit.isNotEmpty ? unit : AdIds.nativeId,
+          size: AdSize.mediumRectangle,
+        ),
+      );
+    }
+    if (format == PromotionFormat.adSense) {
+      final isIos = !kIsWeb && Platform.isIOS;
+      final unit = promo.effectiveAdUnitId(isIos: isIos);
+      if (unit.isNotEmpty) {
+        return Center(
+          child: AdMobBannerWidget(
+            adUnitId: unit,
+            size: AdSize.banner,
+          ),
+        );
+      }
+      return _buildImageOrBannerSlide(context);
+    }
     if (format == PromotionFormat.youtube) {
       return _buildYoutubeSlide(context);
     }
