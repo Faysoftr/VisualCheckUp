@@ -25,7 +25,8 @@ class CategoryCard extends StatelessWidget {
         .withLightness((hsl.lightness + 0.12).clamp(0.0, 0.85))
         .toColor();
 
-    return Container(
+    return RepaintBoundary(
+      child: Container(
       decoration: BoxDecoration(
         color: isDark
             ? const Color(0xFF162323).withValues(alpha: 0.94)
@@ -66,6 +67,7 @@ class CategoryCard extends StatelessWidget {
                   child: IgnorePointer(
                     child: Image.asset(
                       category.cardBackgroundAsset,
+                      cacheWidth: 360,
                       fit: BoxFit.cover,
                       alignment: Alignment.centerRight,
                       errorBuilder: (_, _, _) => const SizedBox.shrink(),
@@ -222,6 +224,7 @@ class CategoryCard extends StatelessWidget {
             ),
           ),
         ),
+      ),
       ),
     );
   }

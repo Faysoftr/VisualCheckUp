@@ -136,6 +136,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   SobrietyState _sobrietyState = const SobrietyState();
   Timer? _sobrietyTicker;
   int _sobrietyLoadRevision = 0;
+  int _lastSobrietyStreakDays = -1;
+  bool _didPrecacheDrawerAssets = false;
   late final LabsVitalsRepository _labsVitalsRepository;
   late final MedicationReminderRepository _medicationRepository;
   late final DietRepository _dietRepository;
@@ -237,14 +239,29 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _loadContests() async {
-    final active = await _contestRepository.loadActiveContestForUser(
-      widget.currentUser.id,
-    );
-    final resultContests = await _contestRepository.loadHomeResultContests();
-    final winnersMap = <String, List<ContestParticipant>>{};
-    for (final c in resultContests) {
-      winnersMap[c.id] = await _contestRepository.loadParticipants(c.id);
-    }
+    final topPair = await Future.wait<dynamic>([
+      _contestRepository
+          .loadActiveContestForUser(widget.currentUser.id)
+          .catchError((_) => null),
+      _contestRepository
+          .loadHomeResultContests()
+          .catchError((_) => const <ContestModel>[]),
+    ]);
+    final active = topPair[0] as ContestModel?;
+    final resultContests = topPair[1] as List<ContestModel>;
+    final participantsLists = resultContests.isEmpty
+        ? const <List<ContestParticipant>>[]
+        : await Future.wait(
+            resultContests.map(
+              (c) => _contestRepository
+                  .loadParticipants(c.id)
+                  .catchError((_) => const <ContestParticipant>[]),
+            ),
+          );
+    final winnersMap = <String, List<ContestParticipant>>{
+      for (var i = 0; i < resultContests.length; i++)
+        resultContests[i].id: participantsLists[i],
+    };
     if (!mounted) return;
     setState(() {
       _activeContest = active;
@@ -279,10 +296,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final revision = ++_sobrietyLoadRevision;
     final state = await _sobrietyRepository.loadState();
     if (!mounted || revision != _sobrietyLoadRevision) return;
+    final daysNow = state.smokeCurrentDayNumber(DateTime.now());
+    _lastSobrietyStreakDays = daysNow;
     _sobrietyTicker?.cancel();
     if (state.isSmokingActive) {
       _sobrietyTicker = Timer.periodic(const Duration(seconds: 30), (_) {
-        if (mounted) setState(() {});
+        if (!mounted) return;
+        final updatedDays = _sobrietyState.smokeCurrentDayNumber(DateTime.now());
+        if (updatedDays != _lastSobrietyStreakDays) {
+          setState(() => _lastSobrietyStreakDays = updatedDays);
+        }
       });
     }
     setState(() => _sobrietyState = state);
@@ -291,14 +314,19 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    precacheImage(
-      const AssetImage(HealthDrawerBackground.lightAssetPath),
-      context,
-    );
-    precacheImage(
-      const AssetImage(HealthDrawerBackground.darkAssetPath),
-      context,
-    );
+    if (_didPrecacheDrawerAssets) return;
+    _didPrecacheDrawerAssets = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      precacheImage(
+        const AssetImage(HealthDrawerBackground.lightAssetPath),
+        context,
+      );
+      precacheImage(
+        const AssetImage(HealthDrawerBackground.darkAssetPath),
+        context,
+      );
+    });
   }
 
   Future<void> _bootstrap() async {
@@ -373,24 +401,29 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _loadDashboardData() async {
-    final history = await widget.historyRepository.loadHistory();
-    final tracks = await widget.historyRepository.loadFollowUpTracks();
-    final labs = await _labsVitalsRepository.loadLabReports();
-    final bp = await _labsVitalsRepository.loadBloodPressureReadings();
-    final sugar = await _labsVitalsRepository.loadBloodSugarReadings();
-    final meds = await _medicationRepository.loadReminders();
-    final medStatuses = await _medicationRepository.getTodayStatusMap();
-    final activeDiet = await _dietRepository.loadActivePlan();
+    // Stage 1: Load all local health summaries concurrently for instant paint.
+    final localResults = await Future.wait<dynamic>([
+      widget.historyRepository.loadHistory(),
+      widget.historyRepository.loadFollowUpTracks(),
+      _labsVitalsRepository.loadLabReports(),
+      _labsVitalsRepository.loadBloodPressureReadings(),
+      _labsVitalsRepository.loadBloodSugarReadings(),
+      _medicationRepository.loadReminders(),
+      _medicationRepository.getTodayStatusMap(),
+      _dietRepository.loadActivePlan(),
+    ]);
+    final history = localResults[0] as List<AnalysisResult>;
+    final tracks = localResults[1] as Set<FollowUpTrack>;
+    final labs = localResults[2] as List<LabReportRecord>;
+    final bp = localResults[3] as List<BloodPressureReading>;
+    final sugar = localResults[4] as List<BloodSugarReading>;
+    final meds = localResults[5] as List<MedicationReminder>;
+    final medStatuses = localResults[6] as Map<String, MedicationDoseLog>;
+    final activeDiet = localResults[7] as ActiveDietPlan?;
     final dietSummary = activeDiet != null
         ? await _dietRepository.getComplianceSummary(activeDiet.id)
         : const DietComplianceSummary(followedCount: 0, notFollowedCount: 0);
-    final doctorRepo = widget.doctorRepository ?? DoctorRepository();
-    final doctors = await doctorRepo.searchDoctors();
-    final commRepo = HealthCommunityRepository();
-    final members = await commRepo.discoverProfiles(
-      myUid: widget.currentUser.id,
-    );
-    final wallPosts = await WellnessWallRepository().loadPosts();
+
     if (!mounted) return;
     setState(() {
       _allHistory = history;
@@ -402,10 +435,37 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       _todayMedStatuses = medStatuses;
       _activeDietPlan = activeDiet;
       _dietCompliance = dietSummary;
-      if (doctors.isNotEmpty) _featuredDoctors = doctors;
-      if (members.isNotEmpty) _communityMembers = members;
-      if (wallPosts.isNotEmpty) _latestWallPosts = wallPosts;
     });
+
+    // Stage 2: Load community & verified doctors in parallel only if enabled.
+    if (!_featurePrefs.isEnabled(PersonalHealthFeature.communitySocial)) return;
+    final doctorRepo = widget.doctorRepository ?? DoctorRepository();
+    final commRepo = HealthCommunityRepository();
+    final remoteResults = await Future.wait<dynamic>([
+      doctorRepo
+          .searchDoctors()
+          .timeout(const Duration(seconds: 6))
+          .catchError((_) => const <DoctorProfile>[]),
+      commRepo
+          .discoverProfiles(myUid: widget.currentUser.id)
+          .timeout(const Duration(seconds: 6))
+          .catchError((_) => const <HealthCommunityProfile>[]),
+      WellnessWallRepository()
+          .loadPosts()
+          .timeout(const Duration(seconds: 6))
+          .catchError((_) => const <WellnessWallPost>[]),
+    ]);
+    final doctors = remoteResults[0] as List<DoctorProfile>;
+    final members = remoteResults[1] as List<HealthCommunityProfile>;
+    final wallPosts = remoteResults[2] as List<WellnessWallPost>;
+    if (!mounted) return;
+    if (doctors.isNotEmpty || members.isNotEmpty || wallPosts.isNotEmpty) {
+      setState(() {
+        if (doctors.isNotEmpty) _featuredDoctors = doctors;
+        if (members.isNotEmpty) _communityMembers = members;
+        if (wallPosts.isNotEmpty) _latestWallPosts = wallPosts;
+      });
+    }
   }
 
   Future<void> _openDietHub({int initialTabIndex = 0}) async {
@@ -1054,6 +1114,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                         'assets/images/app_logo.png',
                         width: 28,
                         height: 28,
+                        cacheWidth: 96,
+                        cacheHeight: 96,
                         fit: BoxFit.contain,
                       ),
                     ),
@@ -1165,7 +1227,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               body: Stack(
                 fit: StackFit.expand,
                 children: [
-                  Image.asset('assets/images/app_bg.jpg', fit: BoxFit.cover),
+                  RepaintBoundary(
+                    child: Image.asset(
+                      'assets/images/app_bg.jpg',
+                      fit: BoxFit.cover,
+                      cacheWidth: 720,
+                    ),
+                  ),
                   DecoratedBox(
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
@@ -1828,45 +1896,53 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                           const SliverToBoxAdapter(child: SizedBox(height: 16)),
 
                         // 7. Social Formula Bank Community & Doctors Live Showcase Feed
-                        if (isFeatureOn(PersonalHealthFeature.communitySocial))
+                        if (isFeatureOn(PersonalHealthFeature.communitySocial)) ...[
                           SliverToBoxAdapter(
                             child: Padding(
-                              padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  SfbVerifiedDoctorsSection(
-                                    doctors: _featuredDoctors,
-                                    onSeeAll: () => _openDoctorSearch(),
-                                    onApplyDoctor: _openDoctorApplication,
-                                    onTapCountry: (code) => _openDoctorSearch(
-                                      initialCountryCode: code,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 14),
-                                  SfbNewMembersSection(
-                                    members: _communityMembers,
-                                    onTapMember: _openMemberProfile,
-                                    onSeeAll: () => _openHealthCommunity(
-                                      initialTabIndex: 0,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 14),
-                                  SfbActiveMembersSection(
-                                    members: _communityMembers,
-                                    onTapMember: _openMemberProfile,
-                                  ),
-                                  const SizedBox(height: 14),
-                                  SfbLatestPostsSection(
-                                    posts: _latestWallPosts,
-                                    onOpenWall: () => _openHealthCommunity(
-                                      initialTabIndex: 1,
-                                    ),
-                                  ),
-                                ],
+                              padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
+                              child: SfbVerifiedDoctorsSection(
+                                doctors: _featuredDoctors,
+                                onSeeAll: () => _openDoctorSearch(),
+                                onApplyDoctor: _openDoctorApplication,
+                                onTapCountry: (code) => _openDoctorSearch(
+                                  initialCountryCode: code,
+                                ),
                               ),
                             ),
                           ),
+                          SliverToBoxAdapter(
+                            child: Padding(
+                              padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+                              child: SfbNewMembersSection(
+                                members: _communityMembers,
+                                onTapMember: _openMemberProfile,
+                                onSeeAll: () => _openHealthCommunity(
+                                  initialTabIndex: 0,
+                                ),
+                              ),
+                            ),
+                          ),
+                          SliverToBoxAdapter(
+                            child: Padding(
+                              padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+                              child: SfbActiveMembersSection(
+                                members: _communityMembers,
+                                onTapMember: _openMemberProfile,
+                              ),
+                            ),
+                          ),
+                          SliverToBoxAdapter(
+                            child: Padding(
+                              padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
+                              child: SfbLatestPostsSection(
+                                posts: _latestWallPosts,
+                                onOpenWall: () => _openHealthCommunity(
+                                  initialTabIndex: 1,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
 
                         // 8. Hidden Dynamic Promo / Partner Card Slot 3 (Bottom)
                         SliverToBoxAdapter(
@@ -2521,7 +2597,7 @@ class _HeroWellnessCard extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Container(
-      decoration: BoxDecoration(
+        decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
@@ -2827,7 +2903,7 @@ class _FollowUpModernCard extends StatelessWidget {
     final isDark = theme.brightness == Brightness.dark;
 
     return Container(
-      decoration: BoxDecoration(
+        decoration: BoxDecoration(
         color: isDark
             ? const Color(0xFF162323).withValues(alpha: 0.94)
             : Colors.white.withValues(alpha: 0.94),
@@ -3185,8 +3261,9 @@ class _DashboardModuleCard extends StatelessWidget {
         .withLightness((hsl.lightness + 0.12).clamp(0.0, 0.85))
         .toColor();
 
-    return Container(
-      decoration: BoxDecoration(
+    return RepaintBoundary(
+      child: Container(
+        decoration: BoxDecoration(
         color: isDark
             ? const Color(0xFF162323).withValues(alpha: 0.94)
             : Colors.white.withValues(alpha: 0.94),
@@ -3219,16 +3296,17 @@ class _DashboardModuleCard extends StatelessWidget {
               children: [
                 Positioned.fill(
                   child: IgnorePointer(
-                    child: Opacity(
-                      opacity: isDark ? 0.16 : 0.20,
-                      child: Image.asset(
-                        isDark
-                            ? 'assets/images/drawer_bg_dark.jpg'
-                            : 'assets/images/drawer_bg_light.jpg',
-                        fit: BoxFit.cover,
-                        alignment: Alignment.centerRight,
-                        errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                    child: Image.asset(
+                      isDark
+                          ? 'assets/images/drawer_bg_dark.jpg'
+                          : 'assets/images/drawer_bg_light.jpg',
+                      opacity: AlwaysStoppedAnimation<double>(
+                        isDark ? 0.16 : 0.20,
                       ),
+                      cacheWidth: 480,
+                      fit: BoxFit.cover,
+                      alignment: Alignment.centerRight,
+                      errorBuilder: (_, _, _) => const SizedBox.shrink(),
                     ),
                   ),
                 ),
@@ -3346,6 +3424,7 @@ class _DashboardModuleCard extends StatelessWidget {
           ),
         ),
       ),
+      ),
     );
   }
 }
@@ -3370,7 +3449,7 @@ class _MedicationQuickBanner extends StatelessWidget {
     const accent = Color(0xFFC8553D);
 
     return Container(
-      decoration: BoxDecoration(
+        decoration: BoxDecoration(
         color: isDark
             ? const Color(0xFF1A2424).withValues(alpha: 0.94)
             : Colors.white.withValues(alpha: 0.94),
@@ -3560,7 +3639,7 @@ class _VeinVisualCategoryCard extends StatelessWidget {
     const lighterAccent = Color(0xFF38BDF8);
 
     return Container(
-      decoration: BoxDecoration(
+        decoration: BoxDecoration(
         color: isDark
             ? const Color(0xFF162323).withValues(alpha: 0.94)
             : Colors.white.withValues(alpha: 0.94),

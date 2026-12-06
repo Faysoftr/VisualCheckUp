@@ -424,6 +424,7 @@ class _CategoryHubScreenState extends State<CategoryHubScreen> {
                 children: [
                   Image.asset(
                     widget.category.cardBackgroundAsset,
+                    cacheWidth: 640,
                     fit: BoxFit.cover,
                     alignment: Alignment.centerRight,
                     errorBuilder: (_, _, _) => const SizedBox.shrink(),

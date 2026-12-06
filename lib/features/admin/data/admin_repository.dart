@@ -36,6 +36,33 @@ class AdminRepository {
       ValueNotifier<int>(0);
   static const String _reportsKey = 'visualcheckup_comm_reports_v1';
 
+  // In-flight deduplication and short TTL cache for live Firestore queries so
+  // screens with multiple banners don't fire redundant network reads.
+  static const Duration _remoteCacheTtl = Duration(seconds: 25);
+  static String? _cachedAnnUid;
+  static int _cachedAnnRev = -1;
+  static DateTime? _cachedAnnAt;
+  static List<GlobalAnnouncement>? _cachedAnnRemote;
+  static Future<List<GlobalAnnouncement>>? _inFlightAnn;
+
+  static String? _cachedPromoUid;
+  static int _cachedPromoRev = -1;
+  static DateTime? _cachedPromoAt;
+  static List<HealthPromotion>? _cachedPromoRemote;
+  static Future<List<HealthPromotion>>? _inFlightPromo;
+
+  static void _invalidateAnnouncementsCache() {
+    _cachedAnnAt = null;
+    _cachedAnnRemote = null;
+    _inFlightAnn = null;
+  }
+
+  static void _invalidatePromotionsCache() {
+    _cachedPromoAt = null;
+    _cachedPromoRemote = null;
+    _inFlightPromo = null;
+  }
+
   bool get _canUseFirestore {
     if (!useFirebase) return false;
     try {
@@ -71,16 +98,10 @@ class AdminRepository {
     }
 
     if (_canUseFirestore) {
-      try {
-        final snap = await _db.collection('app_announcements').limit(50).get();
-        for (final doc in snap.docs) {
-          final a = GlobalAnnouncement.fromJson(
-            doc.data(),
-            fallbackId: doc.id,
-          );
-          byId[a.id] = a;
-        }
-      } catch (_) {}
+      final remote = await _loadRemoteAnnouncementsCached();
+      for (final a in remote) {
+        byId[a.id] = a;
+      }
     }
 
     final list = byId.values
@@ -88,6 +109,47 @@ class AdminRepository {
         .toList()
       ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
     return list;
+  }
+
+  Future<List<GlobalAnnouncement>> _loadRemoteAnnouncementsCached() async {
+    final uid = fb.FirebaseAuth.instance.currentUser?.uid;
+    final rev = announcementsRevisionNotifier.value;
+    final now = DateTime.now();
+    if (_cachedAnnRemote != null &&
+        _cachedAnnUid == uid &&
+        _cachedAnnRev == rev &&
+        _cachedAnnAt != null &&
+        now.difference(_cachedAnnAt!) < _remoteCacheTtl) {
+      return _cachedAnnRemote!;
+    }
+    final existing = _inFlightAnn;
+    if (existing != null && _cachedAnnUid == uid && _cachedAnnRev == rev) {
+      return existing;
+    }
+    _cachedAnnUid = uid;
+    _cachedAnnRev = rev;
+    final future = () async {
+      try {
+        final snap = await _db
+            .collection('app_announcements')
+            .limit(50)
+            .get()
+            .timeout(const Duration(seconds: 6));
+        final list = <GlobalAnnouncement>[];
+        for (final doc in snap.docs) {
+          list.add(GlobalAnnouncement.fromJson(doc.data(), fallbackId: doc.id));
+        }
+        _cachedAnnAt = DateTime.now();
+        _cachedAnnRemote = list;
+        return list;
+      } catch (_) {
+        return _cachedAnnRemote ?? const <GlobalAnnouncement>[];
+      } finally {
+        _inFlightAnn = null;
+      }
+    }();
+    _inFlightAnn = future;
+    return future;
   }
 
   Future<void> _saveLocalAnnouncements(List<GlobalAnnouncement> list) async {
@@ -114,6 +176,7 @@ class AdminRepository {
             .set(announcement.toJson());
       } catch (_) {}
     }
+    _invalidateAnnouncementsCache();
     announcementsRevisionNotifier.value =
         announcementsRevisionNotifier.value + 1;
     return announcement;
@@ -129,6 +192,7 @@ class AdminRepository {
         await _db.collection('app_announcements').doc(id).delete();
       } catch (_) {}
     }
+    _invalidateAnnouncementsCache();
     announcementsRevisionNotifier.value =
         announcementsRevisionNotifier.value + 1;
   }
@@ -157,16 +221,10 @@ class AdminRepository {
     }
 
     if (_canUseFirestore) {
-      try {
-        final snap = await _db.collection('app_promotions').limit(50).get();
-        for (final doc in snap.docs) {
-          final p = HealthPromotion.fromJson(
-            doc.data(),
-            fallbackId: doc.id,
-          );
-          byId[p.id] = p;
-        }
-      } catch (_) {}
+      final remote = await _loadRemotePromotionsCached();
+      for (final p in remote) {
+        byId[p.id] = p;
+      }
     }
 
     final list = byId.values.where((p) {
@@ -179,6 +237,47 @@ class AdminRepository {
         return orderCmp != 0 ? orderCmp : b.createdAt.compareTo(a.createdAt);
       });
     return list;
+  }
+
+  Future<List<HealthPromotion>> _loadRemotePromotionsCached() async {
+    final uid = fb.FirebaseAuth.instance.currentUser?.uid;
+    final rev = promotionsRevisionNotifier.value;
+    final now = DateTime.now();
+    if (_cachedPromoRemote != null &&
+        _cachedPromoUid == uid &&
+        _cachedPromoRev == rev &&
+        _cachedPromoAt != null &&
+        now.difference(_cachedPromoAt!) < _remoteCacheTtl) {
+      return _cachedPromoRemote!;
+    }
+    final existing = _inFlightPromo;
+    if (existing != null && _cachedPromoUid == uid && _cachedPromoRev == rev) {
+      return existing;
+    }
+    _cachedPromoUid = uid;
+    _cachedPromoRev = rev;
+    final future = () async {
+      try {
+        final snap = await _db
+            .collection('app_promotions')
+            .limit(50)
+            .get()
+            .timeout(const Duration(seconds: 6));
+        final list = <HealthPromotion>[];
+        for (final doc in snap.docs) {
+          list.add(HealthPromotion.fromJson(doc.data(), fallbackId: doc.id));
+        }
+        _cachedPromoAt = DateTime.now();
+        _cachedPromoRemote = list;
+        return list;
+      } catch (_) {
+        return _cachedPromoRemote ?? const <HealthPromotion>[];
+      } finally {
+        _inFlightPromo = null;
+      }
+    }();
+    _inFlightPromo = future;
+    return future;
   }
 
   Future<void> _saveLocalPromotions(List<HealthPromotion> list) async {
@@ -203,6 +302,7 @@ class AdminRepository {
             .set(promo.toJson());
       } catch (_) {}
     }
+    _invalidatePromotionsCache();
     promotionsRevisionNotifier.value++;
     return promo;
   }
@@ -217,6 +317,7 @@ class AdminRepository {
         await _db.collection('app_promotions').doc(id).delete();
       } catch (_) {}
     }
+    _invalidatePromotionsCache();
     promotionsRevisionNotifier.value++;
   }
 

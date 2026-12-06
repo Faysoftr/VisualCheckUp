@@ -112,16 +112,42 @@ class _SplashScreenState extends State<SplashScreen>
         child: Stack(
           fit: StackFit.expand,
           children: [
-            Image.asset(
-              'assets/images/splash_bg.jpg',
-              fit: BoxFit.cover,
-              alignment: Alignment.center,
+            RepaintBoundary(
+              child: Image.asset(
+                'assets/images/splash_bg.jpg',
+                cacheWidth: 1080,
+                fit: BoxFit.cover,
+                alignment: Alignment.center,
+              ),
             ),
             SafeArea(
               bottom: false,
               child: AnimatedBuilder(
                 animation: _controller,
-                builder: (context, child) {
+                child: Text(
+                  tagline,
+                  key: const Key('splash_tagline_text'),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 22,
+                    fontWeight: FontWeight.w800,
+                    height: 1.24,
+                    letterSpacing: -0.3,
+                    shadows: [
+                      Shadow(
+                        color: const Color(0xFF67E8F9).withValues(alpha: 0.35),
+                        blurRadius: 12,
+                      ),
+                      Shadow(
+                        color: Colors.black.withValues(alpha: 0.45),
+                        blurRadius: 6,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
+                  ),
+                ),
+                builder: (context, taglineChild) {
                   final t = _controller.value;
                   final entryProgress = Curves.easeOutCubic.transform(
                     (t / 0.22).clamp(0.0, 1.0),
@@ -178,31 +204,7 @@ class _SplashScreenState extends State<SplashScreen>
                               child: Column(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Text(
-                                    tagline,
-                                    key: const Key('splash_tagline_text'),
-                                    textAlign: TextAlign.center,
-                                    style: TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 22,
-                                      fontWeight: FontWeight.w800,
-                                      height: 1.24,
-                                      letterSpacing: -0.3,
-                                      shadows: [
-                                        Shadow(
-                                          color: const Color(0xFF67E8F9)
-                                              .withValues(alpha: 0.35),
-                                          blurRadius: 12,
-                                        ),
-                                        Shadow(
-                                          color: Colors.black
-                                              .withValues(alpha: 0.45),
-                                          blurRadius: 6,
-                                          offset: const Offset(0, 2),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
+                                  taglineChild!,
                                   const SizedBox(height: 14),
                                   ClipRRect(
                                     borderRadius: BorderRadius.circular(4),

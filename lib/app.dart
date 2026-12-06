@@ -150,20 +150,29 @@ class _VisualCheckUpAppState extends State<VisualCheckUpApp>
   }
 
   Future<void> _bootstrap() async {
+    AuthUser? restoredUser;
     try {
-      await Future.wait([
-        _themeController.load(),
-        _localeController.load(),
-        _profileController.load(),
-        _featurePreferencesController.load(),
+      await Future.wait<void>([
+        _themeController.load().catchError((_) {}),
+        _localeController.load().catchError((_) {}),
+        _profileController.load().catchError((_) {}),
+        _featurePreferencesController.load().catchError((_) {}),
+        if (widget.initialUser == null)
+          _authService
+              .loadCurrentUser()
+              .then((u) => restoredUser = u)
+              .catchError((_) => null),
       ]).timeout(const Duration(seconds: 3));
     } catch (_) {}
 
-    try {
-      await _alarmScheduler
-          .initialize(onAlarmNotificationTap: _handleAlarmNotificationTap)
-          .timeout(const Duration(seconds: 3));
-    } catch (_) {}
+    if (!mounted) return;
+    setState(() {
+      if (widget.initialUser == null) {
+        _currentUser = restoredUser;
+      }
+      _bootstrapping = false;
+    });
+
     if (!kIsWeb) {
       unawaited(
         HealthInAppPurchaseService.instance
@@ -171,28 +180,18 @@ class _VisualCheckUpAppState extends State<VisualCheckUpApp>
             .catchError((_) {}),
       );
     }
-    await _syncActiveMedicationAlarms();
+    unawaited(_initAlarmsAsync());
+  }
 
-    if (widget.initialUser == null) {
-      AuthUser? restoredUser;
-      try {
-        restoredUser = await _authService.loadCurrentUser().timeout(
-          const Duration(seconds: 3),
-        );
-      } catch (_) {}
-      if (!mounted) return;
-      setState(() {
-        _currentUser = restoredUser;
-        _bootstrapping = false;
-      });
-    } else {
-      if (mounted) {
-        setState(() {
-          _bootstrapping = false;
-        });
-      }
-    }
+  Future<void> _initAlarmsAsync() async {
+    try {
+      await _alarmScheduler
+          .initialize(onAlarmNotificationTap: _handleAlarmNotificationTap)
+          .timeout(const Duration(seconds: 3));
+    } catch (_) {}
+    if (!mounted) return;
     _alarmWatcher.start();
+    await _syncActiveMedicationAlarms();
 
     try {
       final launchReminderId = await _alarmScheduler

@@ -178,7 +178,11 @@ class _LoginScreenState extends State<LoginScreen> {
       body: Stack(
         fit: StackFit.expand,
         children: [
-          Image.asset('assets/images/app_bg.jpg', fit: BoxFit.cover),
+          Image.asset(
+            'assets/images/app_bg.jpg',
+            cacheWidth: 720,
+            fit: BoxFit.cover,
+          ),
           DecoratedBox(
             decoration: BoxDecoration(
               gradient: LinearGradient(
@@ -231,6 +235,8 @@ class _LoginScreenState extends State<LoginScreen> {
                               ),
                               child: Image.asset(
                                 'assets/images/app_logo.png',
+                                cacheWidth: 256,
+                                cacheHeight: 256,
                                 fit: BoxFit.contain,
                               ),
                             ),

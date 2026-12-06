@@ -21,6 +21,10 @@ class SubscriptionRepository {
   final DateTime Function() _clock;
 
   static const String _subKeyPrefix = 'visualcheckup_subscription_v1_';
+  static const Duration _remoteCacheTtl = Duration(seconds: 20);
+  static final Map<String, ({UserSubscriptionState state, DateTime at})>
+      _remoteCache = {};
+  static final Map<String, Future<UserSubscriptionState>> _inFlightLoads = {};
 
   bool get _canUseFirestore {
     if (!useFirebase) return false;
@@ -80,6 +84,44 @@ class SubscriptionRepository {
     String? uid,
     String? email,
   }) async {
+    if (AdminUtils.isAdmin(email: email, uid: uid)) {
+      return _adminProState();
+    }
+
+    if (!_canUseFirestore) {
+      return _loadSubscriptionUncached(uid: uid, email: email);
+    }
+
+    final current = fb.FirebaseAuth.instance.currentUser;
+    final cacheKey =
+        '${uid ?? current?.uid ?? "local"}|${email ?? current?.email ?? ""}';
+    final cached = _remoteCache[cacheKey];
+    if (cached != null &&
+        DateTime.now().difference(cached.at) < _remoteCacheTtl) {
+      return cached.state;
+    }
+    final inFlight = _inFlightLoads[cacheKey];
+    if (inFlight != null) {
+      return inFlight;
+    }
+
+    final future = () async {
+      try {
+        final result = await _loadSubscriptionUncached(uid: uid, email: email);
+        _remoteCache[cacheKey] = (state: result, at: DateTime.now());
+        return result;
+      } finally {
+        _inFlightLoads.remove(cacheKey);
+      }
+    }();
+    _inFlightLoads[cacheKey] = future;
+    return future;
+  }
+
+  Future<UserSubscriptionState> _loadSubscriptionUncached({
+    String? uid,
+    String? email,
+  }) async {
     if (await _isAdminAccount(uid: uid, email: email)) {
       return _adminProState();
     }
@@ -101,7 +143,11 @@ class SubscriptionRepository {
       final docUid = uid ?? fb.FirebaseAuth.instance.currentUser?.uid;
       if (docUid != null && docUid.isNotEmpty) {
         try {
-          final snap = await _db.collection('subscriptions').doc(docUid).get();
+          final snap = await _db
+              .collection('subscriptions')
+              .doc(docUid)
+              .get()
+              .timeout(const Duration(seconds: 5));
           if (snap.exists && snap.data() != null) {
             state = UserSubscriptionState.fromJson(snap.data()!);
             await prefs.setString(key, jsonEncode(state.toJson()));
@@ -134,6 +180,8 @@ class SubscriptionRepository {
 
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_resolveKey(uid), jsonEncode(state.toJson()));
+    _remoteCache.clear();
+    _inFlightLoads.clear();
 
     if (_canUseFirestore) {
       final docUid = uid ?? fb.FirebaseAuth.instance.currentUser?.uid;
@@ -167,6 +215,8 @@ class SubscriptionRepository {
     );
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_resolveKey(uid), jsonEncode(state.toJson()));
+    _remoteCache.clear();
+    _inFlightLoads.clear();
     return state;
   }
 

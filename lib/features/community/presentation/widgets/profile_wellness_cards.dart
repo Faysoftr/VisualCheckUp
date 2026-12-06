@@ -23,20 +23,24 @@ class ProfileAmbientBackground extends StatelessWidget {
       fit: StackFit.expand,
       children: [
         // 1. Primary VisualCheckUp wellness artwork backdrop
-        Image.asset(
-          'assets/images/app_bg.jpg',
-          fit: BoxFit.cover,
-          errorBuilder: (_, _, _) => ColoredBox(
-            color: isDark ? AppTheme.darkCanvas : AppTheme.lightCanvas,
+        RepaintBoundary(
+          child: Image.asset(
+            'assets/images/app_bg.jpg',
+            cacheWidth: 720,
+            fit: BoxFit.cover,
+            errorBuilder: (_, _, _) => ColoredBox(
+              color: isDark ? AppTheme.darkCanvas : AppTheme.lightCanvas,
+            ),
           ),
         ),
         // 2. Subtle botanical & ECG motif overlay for extra profile richness
-        Opacity(
-          opacity: isDark ? 0.28 : 0.24,
+        RepaintBoundary(
           child: Image.asset(
             isDark
                 ? 'assets/images/drawer_bg_dark.jpg'
                 : 'assets/images/drawer_bg_light.jpg',
+            opacity: AlwaysStoppedAnimation<double>(isDark ? 0.28 : 0.24),
+            cacheWidth: 720,
             fit: BoxFit.cover,
             alignment: Alignment.topRight,
             errorBuilder: (_, _, _) => const SizedBox.shrink(),
@@ -89,7 +93,8 @@ class ProfileThemedCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    return Container(
+    return RepaintBoundary(
+      child: Container(
       decoration: BoxDecoration(
         color: isDark
             ? const Color(0xFF132324).withValues(alpha: 0.92)
@@ -119,16 +124,15 @@ class ProfileThemedCard extends StatelessWidget {
             // Subtle organic botanical/ECG illustration texture on right side
             Positioned.fill(
               child: IgnorePointer(
-                child: Opacity(
-                  opacity: isDark ? 0.18 : 0.22,
-                  child: Image.asset(
-                    isDark
-                        ? 'assets/images/drawer_bg_dark.jpg'
-                        : 'assets/images/drawer_bg_light.jpg',
-                    fit: BoxFit.cover,
-                    alignment: Alignment.centerRight,
-                    errorBuilder: (_, _, _) => const SizedBox.shrink(),
-                  ),
+                child: Image.asset(
+                  isDark
+                      ? 'assets/images/drawer_bg_dark.jpg'
+                      : 'assets/images/drawer_bg_light.jpg',
+                  opacity: AlwaysStoppedAnimation<double>(isDark ? 0.18 : 0.22),
+                  cacheWidth: 480,
+                  fit: BoxFit.cover,
+                  alignment: Alignment.centerRight,
+                  errorBuilder: (_, _, _) => const SizedBox.shrink(),
                 ),
               ),
             ),
@@ -195,6 +199,7 @@ class ProfileThemedCard extends StatelessWidget {
             ),
           ],
         ),
+      ),
       ),
     );
   }

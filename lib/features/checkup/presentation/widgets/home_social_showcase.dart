@@ -37,7 +37,8 @@ class SfbGradientBorderCard extends StatelessWidget {
     final surfaceColor = isDark ? const Color(0xFF132223) : Colors.white;
     final effectiveGlow = glowColor ?? gradientColors.first;
 
-    return Container(
+    return RepaintBoundary(
+      child: Container(
       decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
@@ -63,16 +64,17 @@ class SfbGradientBorderCard extends StatelessWidget {
             ),
             Positioned.fill(
               child: IgnorePointer(
-                child: Opacity(
-                  opacity: isDark ? 0.20 : 0.24,
-                  child: Image.asset(
-                    isDark
-                        ? 'assets/images/drawer_bg_dark.jpg'
-                        : 'assets/images/drawer_bg_light.jpg',
-                    fit: BoxFit.cover,
-                    alignment: Alignment.topRight,
-                    errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                child: Image.asset(
+                  isDark
+                      ? 'assets/images/drawer_bg_dark.jpg'
+                      : 'assets/images/drawer_bg_light.jpg',
+                  opacity: AlwaysStoppedAnimation<double>(
+                    isDark ? 0.20 : 0.24,
                   ),
+                  cacheWidth: 480,
+                  fit: BoxFit.cover,
+                  alignment: Alignment.topRight,
+                  errorBuilder: (_, _, _) => const SizedBox.shrink(),
                 ),
               ),
             ),
@@ -98,6 +100,7 @@ class SfbGradientBorderCard extends StatelessWidget {
             ),
           ],
         ),
+      ),
       ),
     );
   }
