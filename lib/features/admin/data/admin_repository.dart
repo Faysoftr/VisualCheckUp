@@ -171,7 +171,7 @@ class AdminRepository {
 
     final list = byId.values.where((p) {
       if (activeOnly && !p.isActive) return false;
-      if (placement != null && p.placement != placement) return false;
+      if (placement != null && !p.matchesPlacement(placement)) return false;
       return true;
     }).toList()
       ..sort((a, b) {

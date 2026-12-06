@@ -1223,10 +1223,18 @@ class _AdminPanelScreenState extends State<AdminPanelScreen>
                             ),
                           ],
                         ),
-                        subtitle: Text(
-                          '${promo.placement.localizedLabel(l10n)}${promo.subtitle.isNotEmpty ? ' • ${promo.subtitle}' : ''}',
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
+                        subtitle: Builder(
+                          builder: (_) {
+                            final selectedList = promo.effectivePlacements;
+                            final placementSummary = selectedList.length <= 1
+                                ? promo.placement.localizedLabel(l10n)
+                                : '${selectedList.length} alan: ${selectedList.first.localizedLabel(l10n)} +${selectedList.length - 1}';
+                            return Text(
+                              '$placementSummary${promo.subtitle.isNotEmpty ? ' • ${promo.subtitle}' : ''}',
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            );
+                          },
                         ),
                         trailing: Row(
                           mainAxisSize: MainAxisSize.min,
@@ -2049,7 +2057,7 @@ class _CreatePromotionSheetState extends State<_CreatePromotionSheet> {
   late final TextEditingController _adCodeCtrl;
   late final TextEditingController _frequencyCtrl;
   late final TextEditingController _sortOrderCtrl;
-  late PromotionPlacement _placement;
+  late Set<PromotionPlacement> _selectedPlacements;
   late PromotionFormat _format;
   late bool _isActive;
   late bool _showForProUsers;
@@ -2080,7 +2088,9 @@ class _CreatePromotionSheetState extends State<_CreatePromotionSheet> {
     _sortOrderCtrl = TextEditingController(
       text: '${initial?.sortOrder ?? 0}',
     );
-    _placement = initial?.placement ?? PromotionPlacement.homeTop;
+    _selectedPlacements =
+        (initial?.effectivePlacements ?? const [PromotionPlacement.homeTop])
+            .toSet();
     _format = initial?.format ?? PromotionFormat.banner;
     _isActive = initial?.isActive ?? true;
     _showForProUsers = _format.isAdNetworkFormat
@@ -2135,6 +2145,31 @@ class _CreatePromotionSheetState extends State<_CreatePromotionSheet> {
         _titleCtrl.text = _format.label;
       }
     });
+  }
+
+  static const List<PromotionPlacement> _homePlacements = [
+    PromotionPlacement.homeTop,
+    PromotionPlacement.homeSlot1,
+    PromotionPlacement.homeAfterDailyTip,
+    PromotionPlacement.homeBeforeCategories,
+    PromotionPlacement.homeAfterCategories,
+    PromotionPlacement.homeSlot2,
+    PromotionPlacement.homeSlot3,
+  ];
+
+  static final List<PromotionPlacement> _allBannerPlacements =
+      PromotionPlacement.values
+          .where(
+            (p) =>
+                p != PromotionPlacement.interstitialTransition &&
+                p != PromotionPlacement.rewardedAiUnlock,
+          )
+          .toList();
+
+  List<PromotionPlacement> get _orderedSelectedPlacements {
+    final ordered =
+        PromotionPlacement.values.where(_selectedPlacements.contains).toList();
+    return ordered.isEmpty ? const [PromotionPlacement.homeTop] : ordered;
   }
 
   Future<void> _uploadBanner() async {
@@ -2199,27 +2234,127 @@ class _CreatePromotionSheetState extends State<_CreatePromotionSheet> {
                   ),
             ),
             const SizedBox(height: 12),
-            DropdownButtonFormField<PromotionPlacement>(
-              initialValue: _placement,
-              isExpanded: true,
-              decoration: InputDecoration(
-                labelText: l10n.adminFieldPlacement,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
-              ),
-              items: [
-                for (final p in PromotionPlacement.values)
-                  DropdownMenuItem(
-                    value: p,
-                    child: Text(
-                      p.localizedLabel(l10n),
-                      overflow: TextOverflow.ellipsis,
+            Builder(
+              builder: (context) {
+                final ordered = _orderedSelectedPlacements;
+                final summaryText = ordered.length == 1
+                    ? ordered.first.localizedLabel(l10n)
+                    : '${ordered.first.localizedLabel(l10n)} (+${ordered.length - 1} alan)';
+                final theme = Theme.of(context);
+                return Container(
+                  key: const Key('admin_promo_placements_section'),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: theme.colorScheme.outline.withValues(alpha: 0.7),
                     ),
                   ),
-              ],
-              onChanged: (v) {
-                if (v != null) setState(() => _placement = v);
+                  child: ExpansionTile(
+                    key: const Key('admin_promo_placements_expansion'),
+                    shape: const Border(),
+                    collapsedShape: const Border(),
+                    tilePadding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 2,
+                    ),
+                    childrenPadding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
+                    leading: Icon(
+                      Icons.checklist_rounded,
+                      size: 20,
+                      color: theme.colorScheme.primary,
+                    ),
+                    title: Text(
+                      '${l10n.adminFieldPlacement} (${ordered.length} seçili)',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13.5,
+                      ),
+                    ),
+                    subtitle: Text(
+                      '$summaryText • Çoklu seçim için dokunun',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        fontSize: 11,
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    children: [
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [
+                          ActionChip(
+                            key: const Key('admin_select_home_placements_chip'),
+                            visualDensity: VisualDensity.compact,
+                            label: const Text(
+                              'Ana Sayfa (7)',
+                              style: TextStyle(fontSize: 11.5),
+                            ),
+                            onPressed: () => setState(() {
+                              _selectedPlacements = _homePlacements.toSet();
+                            }),
+                          ),
+                          ActionChip(
+                            key: const Key('admin_select_all_banners_chip'),
+                            visualDensity: VisualDensity.compact,
+                            label: Text(
+                              'Tüm Bannerlar (${_allBannerPlacements.length})',
+                              style: const TextStyle(fontSize: 11.5),
+                            ),
+                            onPressed: () => setState(() {
+                              _selectedPlacements =
+                                  _allBannerPlacements.toSet();
+                            }),
+                          ),
+                          ActionChip(
+                            key: const Key('admin_select_single_placement_chip'),
+                            visualDensity: VisualDensity.compact,
+                            label: const Text(
+                              'Tek Alan',
+                              style: TextStyle(fontSize: 11.5),
+                            ),
+                            onPressed: () => setState(() {
+                              _selectedPlacements = {
+                                PromotionPlacement.homeTop,
+                              };
+                            }),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          for (final p in PromotionPlacement.values)
+                            CheckboxListTile(
+                              key: Key('admin_placement_checkbox_${p.name}'),
+                              value: _selectedPlacements.contains(p),
+                              dense: true,
+                              visualDensity: VisualDensity.compact,
+                              controlAffinity:
+                                  ListTileControlAffinity.leading,
+                              contentPadding:
+                                  const EdgeInsets.symmetric(horizontal: 4),
+                              title: Text(
+                                p.localizedLabel(l10n),
+                                style: const TextStyle(fontSize: 12.5),
+                              ),
+                              onChanged: (next) {
+                                setState(() {
+                                  if (next == true) {
+                                    _selectedPlacements.add(p);
+                                  } else if (_selectedPlacements.length > 1) {
+                                    _selectedPlacements.remove(p);
+                                  }
+                                });
+                              },
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
+                );
               },
             ),
             const SizedBox(height: 8),
@@ -2256,10 +2391,21 @@ class _CreatePromotionSheetState extends State<_CreatePromotionSheet> {
                             _showForProUsers = false;
                           }
                           if (v == PromotionFormat.adMobRewarded) {
-                            _placement = PromotionPlacement.rewardedAiUnlock;
+                            _selectedPlacements = {
+                              PromotionPlacement.rewardedAiUnlock,
+                            };
                           } else if (v == PromotionFormat.adMobInterstitial) {
-                            _placement =
-                                PromotionPlacement.interstitialTransition;
+                            _selectedPlacements = {
+                              PromotionPlacement.interstitialTransition,
+                            };
+                          } else if (_selectedPlacements.every(
+                            (p) =>
+                                p == PromotionPlacement.rewardedAiUnlock ||
+                                p == PromotionPlacement.interstitialTransition,
+                          )) {
+                            _selectedPlacements = {
+                              PromotionPlacement.homeTop,
+                            };
                           }
                         });
                       }
@@ -2536,13 +2682,15 @@ class _CreatePromotionSheetState extends State<_CreatePromotionSheet> {
                     int.tryParse(_frequencyCtrl.text.trim()) ?? 15;
                 final effectiveProVisible =
                     _format.isAdNetworkFormat ? false : _showForProUsers;
+                final orderedPlacements = _orderedSelectedPlacements;
                 final existing = widget.initialPromotion;
                 Navigator.of(context).pop(
                   existing != null
                       ? existing.copyWith(
                           title: resolvedTitle,
                           subtitle: _subtitleCtrl.text.trim(),
-                          placement: _placement,
+                          placement: orderedPlacements.first,
+                          placements: orderedPlacements,
                           format: _format,
                           imageUrl: effectiveImageUrl,
                           imageKey: _uploadedImageKey,
@@ -2561,7 +2709,8 @@ class _CreatePromotionSheetState extends State<_CreatePromotionSheet> {
                           id: 'promo_${DateTime.now().microsecondsSinceEpoch}',
                           title: resolvedTitle,
                           subtitle: _subtitleCtrl.text.trim(),
-                          placement: _placement,
+                          placement: orderedPlacements.first,
+                          placements: orderedPlacements,
                           format: _format,
                           imageUrl: effectiveImageUrl,
                           imageKey: _uploadedImageKey,

@@ -8,8 +8,12 @@ import 'package:visualcheckup/core/ads/mobile_ad_widgets.dart';
 import 'package:visualcheckup/core/l10n/l10n_extensions.dart';
 import 'package:visualcheckup/features/admin/data/admin_repository.dart';
 import 'package:visualcheckup/features/admin/domain/admin_models.dart';
+import 'package:visualcheckup/features/admin/presentation/screens/admin_panel_screen.dart';
 import 'package:visualcheckup/features/admin/presentation/widgets/dynamic_promo_slot_card.dart';
 import 'package:visualcheckup/features/admin/presentation/widgets/global_announcement_and_promo_banners.dart';
+import 'package:visualcheckup/features/community/data/community_image_upload_service.dart';
+import 'package:visualcheckup/features/contests/data/contest_repository.dart';
+import 'package:visualcheckup/features/doctors/data/doctor_repository.dart';
 import 'package:visualcheckup/features/subscription/data/subscription_repository.dart';
 import 'package:visualcheckup/features/subscription/domain/subscription_models.dart';
 import 'package:visualcheckup/l10n/generated/app_localizations.dart';
@@ -416,6 +420,162 @@ void main() {
 
       expect(find.text('Günün Bilgisi Altı Kampanya'), findsOneWidget);
       expect(find.byKey(const Key('health_promo_banner_after_tip_1')), findsOneWidget);
+    });
+
+    test('multi-placement HealthPromotion serializes, keeps legacy compat, and matches all selected slots', () async {
+      // Legacy JSON with single `placement` only
+      final legacy = HealthPromotion.fromJson({
+        'id': 'legacy_1',
+        'title': 'Eski Tekli Reklam',
+        'placement': 'labReportsTop',
+        'createdAt': '2026-12-06T00:00:00.000Z',
+      });
+      expect(legacy.effectivePlacements, [PromotionPlacement.labReportsTop]);
+      expect(legacy.matchesPlacement(PromotionPlacement.labReportsTop), isTrue);
+      expect(legacy.matchesPlacement(PromotionPlacement.homeTop), isFalse);
+
+      // Multi-placement JSON roundtrip
+      final multi = HealthPromotion(
+        id: 'multi_1',
+        title: 'Çoklu Alan Reklamı',
+        placement: PromotionPlacement.homeTop,
+        placements: const [
+          PromotionPlacement.homeTop,
+          PromotionPlacement.homeAfterDailyTip,
+          PromotionPlacement.pedometerTop,
+        ],
+        isActive: true,
+        createdAt: DateTime.utc(2026, 12, 6),
+      );
+      final decoded = HealthPromotion.fromJson(multi.toJson());
+      expect(decoded.placement, PromotionPlacement.homeTop);
+      expect(decoded.effectivePlacements, [
+        PromotionPlacement.homeTop,
+        PromotionPlacement.homeAfterDailyTip,
+        PromotionPlacement.pedometerTop,
+      ]);
+
+      final repo = AdminRepository(useFirebase: false);
+      await repo.savePromotion(multi);
+      expect(
+        (await repo.loadPromotions(activeOnly: true, placement: PromotionPlacement.homeTop)).length,
+        1,
+      );
+      expect(
+        (await repo.loadPromotions(activeOnly: true, placement: PromotionPlacement.homeAfterDailyTip)).length,
+        1,
+      );
+      expect(
+        (await repo.loadPromotions(activeOnly: true, placement: PromotionPlacement.pedometerTop)).length,
+        1,
+      );
+      expect(
+        await repo.loadPromotions(activeOnly: true, placement: PromotionPlacement.waterTrackerTop),
+        isEmpty,
+      );
+    });
+
+    testWidgets('single multi-placement promo renders simultaneously on multiple HealthPromotionBanners', (
+      tester,
+    ) async {
+      final repo = AdminRepository(useFirebase: false);
+      await repo.savePromotion(
+        HealthPromotion(
+          id: 'multi_banner_ui',
+          title: 'Her Yerden Görün',
+          placement: PromotionPlacement.homeTop,
+          placements: const [
+            PromotionPlacement.homeTop,
+            PromotionPlacement.pedometerTop,
+          ],
+          format: PromotionFormat.banner,
+          isActive: true,
+          createdAt: DateTime(2026, 12, 6),
+        ),
+      );
+
+      await tester.pumpWidget(
+        _wrap(
+          Column(
+            children: [
+              HealthPromotionBanner(
+                placement: PromotionPlacement.homeTop,
+                repository: repo,
+              ),
+              HealthPromotionBanner(
+                placement: PromotionPlacement.pedometerTop,
+                repository: repo,
+              ),
+              HealthPromotionBanner(
+                placement: PromotionPlacement.waterTrackerTop,
+                repository: repo,
+              ),
+            ],
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Her Yerden Görün'), findsNWidgets(2));
+    });
+
+    testWidgets('AdminPanelScreen checkbox picker saves multiple selected placements', (
+      tester,
+    ) async {
+      final repo = AdminRepository(useFirebase: false);
+      await tester.pumpWidget(
+        _wrap(
+          AdminPanelScreen(
+            repository: repo,
+            doctorRepository: DoctorRepository(useFirebase: false),
+            contestRepository: ContestRepository(useFirebase: false),
+            uploadService: MockCommunityImageUploadService(),
+            initialTabIndex: 2,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('admin_add_promo_button')));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('admin_promo_placements_expansion')));
+      await tester.pumpAndSettle();
+
+      final tipCheckbox = find.byKey(
+        const Key('admin_placement_checkbox_homeAfterDailyTip'),
+      );
+      await tester.ensureVisible(tipCheckbox);
+      await tester.pumpAndSettle();
+      await tester.tap(tipCheckbox);
+      await tester.pumpAndSettle();
+
+      final pedCheckbox = find.byKey(
+        const Key('admin_placement_checkbox_pedometerTop'),
+      );
+      await tester.ensureVisible(pedCheckbox);
+      await tester.pumpAndSettle();
+      await tester.tap(pedCheckbox);
+      await tester.pumpAndSettle();
+
+      final titleField = find.byKey(const Key('admin_promo_title_field'));
+      await tester.ensureVisible(titleField);
+      await tester.pumpAndSettle();
+      await tester.enterText(titleField, 'Çoklu Reklam Testi');
+      await tester.tap(find.byKey(const Key('admin_promo_save_button')));
+      await tester.pumpAndSettle();
+
+      final saved = await repo.loadPromotions();
+      expect(saved.length, 1);
+      expect(
+        saved.first.effectivePlacements,
+        containsAll([
+          PromotionPlacement.homeTop,
+          PromotionPlacement.homeAfterDailyTip,
+          PromotionPlacement.pedometerTop,
+        ]),
+      );
+      expect(find.textContaining('3 alan:'), findsOneWidget);
     });
   });
 }

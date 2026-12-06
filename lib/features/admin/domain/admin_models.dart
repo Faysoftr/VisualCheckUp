@@ -346,6 +346,7 @@ class HealthPromotion {
     required this.title,
     this.subtitle = '',
     this.placement = PromotionPlacement.homeTop,
+    this.placements = const [],
     this.format = PromotionFormat.banner,
     this.imageUrl,
     this.imageKey,
@@ -366,6 +367,23 @@ class HealthPromotion {
   final String title;
   final String subtitle;
   final PromotionPlacement placement;
+  final List<PromotionPlacement> placements;
+
+  /// All selected placements in display order, defaulting to `[placement]`
+  /// for legacy single-placement promotions.
+  List<PromotionPlacement> get effectivePlacements {
+    if (placements.isEmpty) return <PromotionPlacement>[placement];
+    final seen = <PromotionPlacement>{};
+    final ordered = <PromotionPlacement>[];
+    for (final p in placements) {
+      if (seen.add(p)) ordered.add(p);
+    }
+    return ordered.isEmpty ? <PromotionPlacement>[placement] : ordered;
+  }
+
+  /// Whether this promotion targets [target].
+  bool matchesPlacement(PromotionPlacement target) =>
+      effectivePlacements.contains(target);
   final PromotionFormat format;
   final String? imageUrl;
   final String? imageKey;
@@ -439,6 +457,7 @@ class HealthPromotion {
     String? title,
     String? subtitle,
     PromotionPlacement? placement,
+    List<PromotionPlacement>? placements,
     PromotionFormat? format,
     String? imageUrl,
     String? imageKey,
@@ -453,11 +472,22 @@ class HealthPromotion {
     bool? showForProUsers,
     bool? isActive,
   }) {
+    final List<PromotionPlacement> nextPlacements;
+    if (placements != null) {
+      nextPlacements = placements;
+    } else if (placement != null && this.placements.length <= 1) {
+      nextPlacements = <PromotionPlacement>[placement];
+    } else {
+      nextPlacements = this.placements;
+    }
+    final nextPrimary = placement ??
+        (nextPlacements.isNotEmpty ? nextPlacements.first : this.placement);
     return HealthPromotion(
       id: id,
       title: title ?? this.title,
       subtitle: subtitle ?? this.subtitle,
-      placement: placement ?? this.placement,
+      placement: nextPrimary,
+      placements: nextPlacements,
       format: format ?? this.format,
       imageUrl: imageUrl ?? this.imageUrl,
       imageKey: imageKey ?? this.imageKey,
@@ -475,39 +505,60 @@ class HealthPromotion {
     );
   }
 
-  Map<String, dynamic> toJson() => {
-        'id': id,
-        'title': title.trim(),
-        'subtitle': subtitle.trim(),
-        'placement': placement.name,
-        'format': format.name,
-        if (imageUrl != null && imageUrl!.trim().isNotEmpty)
-          'imageUrl': imageUrl!.trim(),
-        if (imageKey != null && imageKey!.trim().isNotEmpty)
-          'imageKey': imageKey!.trim(),
-        if (linkUrl.trim().isNotEmpty) 'linkUrl': linkUrl.trim(),
-        if (htmlContent.trim().isNotEmpty) 'htmlContent': htmlContent.trim(),
-        if (youtubeUrl.trim().isNotEmpty) 'youtubeUrl': youtubeUrl.trim(),
-        if (adUnitIdAndroid.trim().isNotEmpty)
-          'adUnitIdAndroid': adUnitIdAndroid.trim(),
-        if (adUnitIdIos.trim().isNotEmpty) 'adUnitIdIos': adUnitIdIos.trim(),
-        if (adCode.trim().isNotEmpty) 'adCode': adCode.trim(),
-        'frequencyMinutes': frequencyMinutes,
-        'sortOrder': sortOrder,
-        'showForProUsers': showForProUsers,
-        'isActive': isActive,
-        'createdAt': createdAt.toIso8601String(),
-      };
+  Map<String, dynamic> toJson() {
+    final list = effectivePlacements;
+    return {
+      'id': id,
+      'title': title.trim(),
+      'subtitle': subtitle.trim(),
+      'placement': list.first.name,
+      'placements': list.map((p) => p.name).toList(),
+      'format': format.name,
+      if (imageUrl != null && imageUrl!.trim().isNotEmpty)
+        'imageUrl': imageUrl!.trim(),
+      if (imageKey != null && imageKey!.trim().isNotEmpty)
+        'imageKey': imageKey!.trim(),
+      if (linkUrl.trim().isNotEmpty) 'linkUrl': linkUrl.trim(),
+      if (htmlContent.trim().isNotEmpty) 'htmlContent': htmlContent.trim(),
+      if (youtubeUrl.trim().isNotEmpty) 'youtubeUrl': youtubeUrl.trim(),
+      if (adUnitIdAndroid.trim().isNotEmpty)
+        'adUnitIdAndroid': adUnitIdAndroid.trim(),
+      if (adUnitIdIos.trim().isNotEmpty) 'adUnitIdIos': adUnitIdIos.trim(),
+      if (adCode.trim().isNotEmpty) 'adCode': adCode.trim(),
+      'frequencyMinutes': frequencyMinutes,
+      'sortOrder': sortOrder,
+      'showForProUsers': showForProUsers,
+      'isActive': isActive,
+      'createdAt': createdAt.toIso8601String(),
+    };
+  }
 
   factory HealthPromotion.fromJson(
     Map<String, dynamic> json, {
     String? fallbackId,
   }) {
+    final parsedPlacements = <PromotionPlacement>[];
+    final seen = <PromotionPlacement>{};
+    final rawList = json['placements'];
+    if (rawList is List) {
+      for (final item in rawList) {
+        if (item != null) {
+          final parsed = PromotionPlacementX.fromId(item.toString());
+          if (seen.add(parsed)) parsedPlacements.add(parsed);
+        }
+      }
+    }
+    if (parsedPlacements.isEmpty) {
+      parsedPlacements.add(
+        PromotionPlacementX.fromId(json['placement'] as String?),
+      );
+    }
     return HealthPromotion(
       id: (json['id'] as String?) ?? fallbackId ?? '',
       title: (json['title'] as String?) ?? '',
       subtitle: (json['subtitle'] as String?) ?? '',
-      placement: PromotionPlacementX.fromId(json['placement'] as String?),
+      placement: parsedPlacements.first,
+      placements: parsedPlacements,
       format: PromotionFormatX.fromId(json['format'] as String?),
       imageUrl: json['imageUrl'] as String?,
       imageKey: json['imageKey'] as String?,
