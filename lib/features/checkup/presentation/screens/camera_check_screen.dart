@@ -462,19 +462,21 @@ class _CameraCheckScreenState extends State<CameraCheckScreen>
     CameraLensDirection? cameraLensDirection,
   }) async {
     try {
+      final languageCode = mounted
+          ? Localizations.localeOf(context).languageCode
+          : 'tr';
+      final isTr = languageCode.toLowerCase() == 'tr';
       final decoded = img.decodeImage(bytes);
       if (decoded == null) {
-        throw const FormatException('Görüntü çözümlenemedi.');
+        throw FormatException(
+          isTr ? 'Görüntü çözümlenemedi.' : 'Could not decode image.',
+        );
       }
 
       final imageQuality = ImagePreprocessor.assessQuality(
         decoded: decoded,
         category: widget.category,
       );
-      final languageCode = mounted
-          ? Localizations.localeOf(context).languageCode
-          : 'tr';
-      final isTr = languageCode.toLowerCase() == 'tr';
 
       if (imageQuality.issue != ImageQualityIssue.none) {
         await _openResult(
@@ -848,6 +850,7 @@ class _CameraCheckScreenState extends State<CameraCheckScreen>
   }
 
   void _showLightingAndColorGuide(BuildContext context) {
+    final isTr = context.l10n.localeName == 'tr';
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: const Color(0xFF141A1E),
@@ -890,22 +893,26 @@ class _CameraCheckScreenState extends State<CameraCheckScreen>
                   ),
                 ),
                 const SizedBox(width: 14),
-                const Expanded(
+                Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Işık & Renk Kalibrasyon Rehberi',
-                        style: TextStyle(
+                        isTr
+                            ? 'Işık & Renk Kalibrasyon Rehberi'
+                            : 'Lighting & Color Calibration Guide',
+                        style: const TextStyle(
                           color: Colors.white,
                           fontSize: 17,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
-                      SizedBox(height: 2),
+                      const SizedBox(height: 2),
                       Text(
-                        'En doğru klinik renk ve analiz sonucu için ipuçları',
-                        style: TextStyle(color: Colors.white70, fontSize: 12),
+                        isTr
+                            ? 'En doğru klinik renk ve analiz sonucu için ipuçları'
+                            : 'Tips for the clearest lighting and most accurate capture',
+                        style: const TextStyle(color: Colors.white70, fontSize: 12),
                       ),
                     ],
                   ),
@@ -916,41 +923,52 @@ class _CameraCheckScreenState extends State<CameraCheckScreen>
             _buildGuideCard(
               icon: Icons.light_mode_outlined,
               iconColor: const Color(0xFF10B981),
-              title: '1. Doğal Gün Işığı (Altın Standart)',
-              desc:
-                  'Mümkünse pencere kenarında, doğrudan güneş almayan aydınlık gün ışığında çekin. Işık rengi ve gölgeler sonucu etkileyebileceği için farklı ışıklarda çekilen sonuçları birebir karşılaştırmayın.',
+              title: isTr
+                  ? '1. Doğal Gün Işığı (Altın Standart)'
+                  : '1. Natural Daylight (Gold Standard)',
+              desc: isTr
+                  ? 'Mümkünse pencere kenarında, doğrudan güneş almayan aydınlık gün ışığında çekin. Işık rengi ve gölgeler sonucu etkileyebileceği için farklı ışıklarda çekilen sonuçları birebir karşılaştırmayın.'
+                  : 'Capture near a window in bright indirect daylight whenever possible. Because lighting tint and shadows affect appearance, compare readings taken under consistent lighting.',
             ),
             const SizedBox(height: 12),
             _buildGuideCard(
               icon: Icons.wb_auto_rounded,
               iconColor: const Color(0xFF38BDF8),
-              title: '2. Beyaz Referans Kağıdı',
-              desc:
-                  'Beyaz referans özelliğini yalnızca ekrandaki kılavuza temiz beyaz bir yüzey yerleştirebildiğinizde kullanın. Bu kalibrasyon ışık kaynaklı renk kaymasını azaltmaya yardımcı olur; tüm kamera ve ekran farklarını ortadan kaldırmaz.',
+              title: isTr
+                  ? '2. Beyaz Referans Kağıdı'
+                  : '2. White Reference Card',
+              desc: isTr
+                  ? 'Beyaz referans özelliğini yalnızca ekrandaki kılavuza temiz beyaz bir yüzey yerleştirebildiğinizde kullanın. Bu kalibrasyon ışık kaynaklı renk kaymasını azaltmaya yardımcı olur; tüm kamera ve ekran farklarını ortadan kaldırmaz.'
+                  : 'Only use white-balance calibration when you can place a clean white surface inside the on-screen guide. It helps reduce ambient color shift across shots.',
             ),
             const SizedBox(height: 12),
             _buildGuideCard(
               icon: Icons.filter_tilt_shift_rounded,
               iconColor: const Color(0xFFF59E0B),
-              title: '3. Parlama & Gölge Önleme',
-              desc:
-                  'Flaş ve doğrudan ışık parlama oluşturup renk ayrıntılarını örtebilir. Kamerayı sabit tutun; parlama veya sert gölge varsa ışığı değiştirip yeniden çekin.',
+              title: isTr
+                  ? '3. Parlama & Gölge Önleme'
+                  : '3. Avoid Glare & Harsh Shadows',
+              desc: isTr
+                  ? 'Flaş ve doğrudan ışık parlama oluşturup renk ayrıntılarını örtebilir. Kamerayı sabit tutun; parlama veya sert gölge varsa ışığı değiştirip yeniden çekin.'
+                  : 'Flash and harsh direct light can wash out subtle tones. Keep the camera steady and adjust angle or lighting if you notice glare or strong shadows.',
             ),
             const SizedBox(height: 12),
             _buildGuideCard(
               icon: Icons.center_focus_strong_outlined,
               iconColor: const Color(0xFF22D3EE),
-              title: '4. Kamera Netliği',
-              desc:
-                  'Lensin temiz olduğundan emin olun, hedef bölgeye ekranda dokunarak netleyin ve telefonu sabit tutun. Mümkünse dijital yakınlaştırma yerine hedefi kadraja yaklaştırın; cihazınızın arka kamerası genellikle daha fazla ayrıntı sunabilir.',
+              title: isTr ? '4. Kamera Netliği' : '4. Sharp Focus',
+              desc: isTr
+                  ? 'Lensin temiz olduğundan emin olun, hedef bölgeye ekranda dokunarak netleyin ve telefonu sabit tutun. Mümkünse dijital yakınlaştırma yerine hedefi kadraja yaklaştırın; cihazınızın arka kamerası genellikle daha fazla ayrıntı sunabilir.'
+                  : 'Wipe the lens clean, tap the target area to focus, and hold steady. Move closer instead of using digital zoom; the rear camera typically captures sharper detail.',
             ),
             const SizedBox(height: 12),
             _buildGuideCard(
               icon: Icons.verified_user_outlined,
               iconColor: const Color(0xFFA78BFA),
-              title: '5. Netlik ve Sonuç',
-              desc:
-                  'Rapor netlik göstergesini 0–100 arasında verir. Düşük puan ayrıntıların bulanık veya yetersiz olduğunu ve değerlendirmenin güvenilirliğinin azalabileceğini belirtir; bu puan tıbbi doğruluk yüzdesi değildir.',
+              title: isTr ? '5. Netlik ve Sonuç' : '5. Clarity & Interpretation',
+              desc: isTr
+                  ? 'Rapor netlik göstergesini 0–100 arasında verir. Düşük puan ayrıntıların bulanık veya yetersiz olduğunu ve değerlendirmenin güvenilirliğinin azalabileceğini belirtir; bu puan tıbbi doğruluk yüzdesi değildir.'
+                  : 'The report shows an image clarity index (0–100). Lower scores mean blur or poor lighting may reduce visual reliability—it is an image quality metric, not a medical certainty score.',
             ),
             const SizedBox(height: 20),
             SizedBox(
@@ -965,9 +983,12 @@ class _CameraCheckScreenState extends State<CameraCheckScreen>
                   padding: const EdgeInsets.symmetric(vertical: 14),
                 ),
                 onPressed: () => Navigator.of(ctx).pop(),
-                child: const Text(
-                  'Anladım, Hazırım',
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                child: Text(
+                  isTr ? 'Anladım, Hazırım' : 'Got It, Ready',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 15,
+                  ),
                 ),
               ),
             ),
@@ -1131,18 +1152,20 @@ class _CameraCheckScreenState extends State<CameraCheckScreen>
                                   ).withValues(alpha: 0.5),
                                 ),
                               ),
-                              child: const Row(
+                              child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Icon(
+                                  const Icon(
                                     Icons.lightbulb_circle_outlined,
                                     size: 14,
                                     color: Color(0xFF34D399),
                                   ),
-                                  SizedBox(width: 5),
+                                  const SizedBox(width: 5),
                                   Text(
-                                    'Işık & Renk',
-                                    style: TextStyle(
+                                    Localizations.localeOf(context).languageCode == 'tr'
+                                        ? 'Işık & Renk'
+                                        : 'Light & Color',
+                                    style: const TextStyle(
                                       color: Colors.white,
                                       fontSize: 12,
                                       fontWeight: FontWeight.w600,
@@ -2089,7 +2112,11 @@ class _AnatomicalReticlePainter extends CustomPainter {
             ..quadraticBezierTo(cx, h * 0.54, w * 0.86, h * 0.44)
             ..quadraticBezierTo(cx, h * 0.86, w * 0.14, h * 0.44);
           canvas.drawPath(arc, guidePaint..strokeWidth = 2.4);
-          _drawLabel(canvas, 'Alt Göz Kapağı İçi', Offset(cx, h * 0.88));
+          _drawLabel(
+            canvas,
+            isTurkish ? 'Alt Göz Kapağı İçi' : 'Inner Lower Eyelid',
+            Offset(cx, h * 0.88),
+          );
         } else {
           final eye = Path()
             ..moveTo(w * 0.10, cy)
@@ -2098,7 +2125,11 @@ class _AnatomicalReticlePainter extends CustomPainter {
             ..close();
           canvas.drawPath(eye, framePaint);
           canvas.drawCircle(Offset(cx, cy), w * 0.14, guidePaint);
-          _drawLabel(canvas, 'Göz Akını Ortala', Offset(cx, h * 0.86));
+          _drawLabel(
+            canvas,
+            isTurkish ? 'Göz Akını Ortala' : 'Center Eye Sclera',
+            Offset(cx, h * 0.86),
+          );
         }
       case CheckCategory.nail:
         // A broad approximate guide is easier to use than matching the nail edge.
@@ -2177,7 +2208,9 @@ class _AnatomicalReticlePainter extends CustomPainter {
         canvas.drawLine(Offset(cx, cy - 10), Offset(cx, cy + 10), guidePaint);
         _drawLabel(
           canvas,
-          'Lezyon + Çevre Deri (10-15 cm)',
+          isTurkish
+              ? 'Lezyon + Çevre Deri (10-15 cm)'
+              : 'Lesion + Surrounding Skin (10-15 cm)',
           Offset(cx, h * 0.90),
         );
       case CheckCategory.face:

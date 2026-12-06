@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:visualcheckup/core/l10n/l10n_extensions.dart';
 import 'package:visualcheckup/core/theme/app_theme.dart';
 import 'package:visualcheckup/features/admin/domain/admin_models.dart';
 import 'package:visualcheckup/features/admin/presentation/widgets/global_announcement_and_promo_banners.dart';
@@ -78,11 +79,13 @@ class _BreathLungScreenState extends State<BreathLungScreen>
         _isLoading = false;
         if (records.isNotEmpty) {
           final latest = records.first;
+          final isTr = context.l10n.localeName == 'tr';
           _lastEvaluation = evaluateBreathHoldByAge(
             age: latest.age,
             holdSeconds: latest.holdSeconds,
             mode: latest.mode,
             gender: widget.currentUser?.gender,
+            isTr: isTr,
           );
         }
       });
@@ -124,12 +127,14 @@ class _BreathLungScreenState extends State<BreathLungScreen>
     _stopwatch.stop();
     _tickerTimer?.cancel();
     final holdSec = _stopwatch.elapsedMilliseconds / 1000.0;
+    final isTr = context.l10n.localeName == 'tr';
 
     final eval = evaluateBreathHoldByAge(
       age: _currentAge,
       holdSeconds: holdSec,
       mode: _testMode,
       gender: widget.currentUser?.gender,
+      isTr: isTr,
     );
 
     final record = BreathHoldRecord(
@@ -165,16 +170,22 @@ class _BreathLungScreenState extends State<BreathLungScreen>
   }
 
   Future<void> _showManualInputDialog() async {
+    final isTr = context.l10n.localeName == 'tr';
     final controller = TextEditingController();
     final result = await showDialog<double>(
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Row(
+        title: Row(
           children: [
-            Icon(Icons.edit_calendar_rounded, color: Color(0xFF0D9488)),
-            SizedBox(width: 8),
-            Text('Süreyi Elle Gir', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            const Icon(Icons.edit_calendar_rounded, color: Color(0xFF0D9488)),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                isTr ? 'Süreyi Elle Gir' : 'Enter Duration Manually',
+                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              ),
+            ),
           ],
         ),
         content: Column(
@@ -182,7 +193,9 @@ class _BreathLungScreenState extends State<BreathLungScreen>
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              '$_currentAge Yaşında kronometreyle ölçtüğünüz süreyi saniye cinsinden giriniz:',
+              isTr
+                  ? '$_currentAge Yaşında kronometreyle ölçtüğünüz süreyi saniye cinsinden giriniz:'
+                  : 'Enter your measured breath-hold time in seconds (age $_currentAge):',
               style: const TextStyle(fontSize: 13),
             ),
             const SizedBox(height: 12),
@@ -192,8 +205,8 @@ class _BreathLungScreenState extends State<BreathLungScreen>
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
               autofocus: true,
               decoration: InputDecoration(
-                hintText: 'Örn: 48.5',
-                suffixText: 'saniye',
+                hintText: isTr ? 'Örn: 48.5' : 'e.g. 48.5',
+                suffixText: isTr ? 'saniye' : 'sec',
                 filled: true,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(14),
@@ -206,7 +219,7 @@ class _BreathLungScreenState extends State<BreathLungScreen>
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('İptal'),
+            child: Text(isTr ? 'İptal' : 'Cancel'),
           ),
           FilledButton(
             key: const Key('manual_seconds_save_btn'),
@@ -220,7 +233,7 @@ class _BreathLungScreenState extends State<BreathLungScreen>
                 Navigator.of(ctx).pop(parsed);
               }
             },
-            child: const Text('Değerlendir'),
+            child: Text(isTr ? 'Değerlendir' : 'Evaluate'),
           ),
         ],
       ),
@@ -232,6 +245,7 @@ class _BreathLungScreenState extends State<BreathLungScreen>
         holdSeconds: result,
         mode: _testMode,
         gender: widget.currentUser?.gender,
+        isTr: isTr,
       );
 
       final record = BreathHoldRecord(
@@ -314,6 +328,7 @@ class _BreathLungScreenState extends State<BreathLungScreen>
     if (completed) {
       _repository.incrementExerciseCompletedCount().then((cnt) {
         if (mounted) {
+          final isTr = context.l10n.localeName == 'tr';
           setState(() => _totalCompletedExercises = cnt);
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
@@ -326,7 +341,9 @@ class _BreathLungScreenState extends State<BreathLungScreen>
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      'Tebrikler! ${_selectedExercise.title} başarıyla tamamlandı. Akciğerlerin rahatladı!',
+                      isTr
+                          ? 'Tebrikler! ${_selectedExercise.localizedTitle(true)} başarıyla tamamlandı. Akciğerlerin rahatladı!'
+                          : 'Great job! ${_selectedExercise.localizedTitle(false)} completed.',
                       style: const TextStyle(fontWeight: FontWeight.w600),
                     ),
                   ),
@@ -347,17 +364,22 @@ class _BreathLungScreenState extends State<BreathLungScreen>
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
+    final isTr = context.l10n.localeName == 'tr';
 
     return Scaffold(
       appBar: AppBar(
-        title: const Row(
+        title: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.air_rounded, color: Color(0xFF0D9488), size: 24),
-            SizedBox(width: 8),
-            Text(
-              'Nefes & Akciğer Sağlığı',
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+            const Icon(Icons.air_rounded, color: Color(0xFF0D9488), size: 24),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                isTr ? 'Nefes & Akciğer Sağlığı' : 'Breath & Lung Health',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+              ),
             ),
           ],
         ),
@@ -367,14 +389,14 @@ class _BreathLungScreenState extends State<BreathLungScreen>
           labelColor: const Color(0xFF0D9488),
           unselectedLabelColor: isDark ? Colors.white60 : Colors.black54,
           labelStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5),
-          tabs: const [
+          tabs: [
             Tab(
-              icon: Icon(Icons.timer_outlined, size: 20),
-              text: 'Akciğer Testi',
+              icon: const Icon(Icons.timer_outlined, size: 20),
+              text: isTr ? 'Akciğer Testi' : 'Lung Test',
             ),
             Tab(
-              icon: Icon(Icons.self_improvement_rounded, size: 20),
-              text: 'Nefes Egzersizleri',
+              icon: const Icon(Icons.self_improvement_rounded, size: 20),
+              text: isTr ? 'Nefes Egzersizleri' : 'Breathing Exercises',
             ),
           ],
         ),
@@ -391,8 +413,8 @@ class _BreathLungScreenState extends State<BreathLungScreen>
                   child: TabBarView(
                     controller: _tabController,
                     children: [
-                      _buildTestTab(isDark),
-                      _buildExercisesTab(isDark),
+                      _buildTestTab(isDark, isTr),
+                      _buildExercisesTab(isDark, isTr),
                     ],
                   ),
                 ),
@@ -405,7 +427,7 @@ class _BreathLungScreenState extends State<BreathLungScreen>
   // TAB 1: AKCİĞER NEFES TESTİ
   // ---------------------------------------------------------------------------
 
-  Widget _buildTestTab(bool isDark) {
+  Widget _buildTestTab(bool isDark, bool isTr) {
     final currentNorm = _testMode == BreathTestMode.controlPause
         ? kButeykoControlPauseNorm
         : kAgeBreathNorms.firstWhere(
@@ -419,35 +441,47 @@ class _BreathLungScreenState extends State<BreathLungScreen>
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // Safety warning banner
-          _buildSafetyBanner(isDark),
+          _buildSafetyBanner(isDark, isTr),
           const SizedBox(height: 12),
 
           // Age & Norm Info Card
-          _buildAgeAndNormCard(isDark, currentNorm),
+          _buildAgeAndNormCard(isDark, currentNorm, isTr),
           const SizedBox(height: 12),
 
           // Test Mode Selector
-          _buildModeSelector(isDark),
+          _buildModeSelector(isDark, isTr),
           const SizedBox(height: 16),
 
           // Stopwatch & Lung Interactive Ring
-          _buildStopwatchCircle(isDark, currentNorm),
+          _buildStopwatchCircle(isDark, currentNorm, isTr),
           const SizedBox(height: 16),
 
           // Evaluation Report Card (if present)
           if (_lastEvaluation != null) ...[
-            _buildEvaluationReportCard(isDark, _lastEvaluation!),
+            _buildEvaluationReportCard(
+              isDark,
+              isTr
+                  ? _lastEvaluation!
+                  : evaluateBreathHoldByAge(
+                      age: _lastEvaluation!.age,
+                      holdSeconds: _lastEvaluation!.holdSeconds,
+                      mode: _lastEvaluation!.mode,
+                      gender: widget.currentUser?.gender,
+                      isTr: false,
+                    ),
+              isTr,
+            ),
             const SizedBox(height: 16),
           ],
 
           // History Section
-          _buildHistorySection(isDark),
+          _buildHistorySection(isDark, isTr),
         ],
       ),
     );
   }
 
-  Widget _buildSafetyBanner(bool isDark) {
+  Widget _buildSafetyBanner(bool isDark, bool isTr) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
@@ -468,7 +502,9 @@ class _BreathLungScreenState extends State<BreathLungScreen>
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              'Güvenlik Notu: Kendinizi asla bayılacak veya başınız dönecek kadar zorlamayınız. Su içinde asla nefes tutma testi yapmayınız. Rahatsızlık hissederseniz testi anında durdurun.',
+              isTr
+                  ? 'Güvenlik Notu: Kendinizi asla bayılacak veya başınız dönecek kadar zorlamayınız. Su içinde asla nefes tutma testi yapmayınız. Rahatsızlık hissederseniz testi anında durdurun.'
+                  : 'Safety Note: Never strain to dizziness or fainting, and never perform breath-holding tests underwater. Stop immediately if you feel uncomfortable.',
               style: TextStyle(
                 fontSize: 11.5,
                 color: isDark ? Colors.red.shade200 : Colors.red.shade900,
@@ -481,7 +517,7 @@ class _BreathLungScreenState extends State<BreathLungScreen>
     );
   }
 
-  Widget _buildAgeAndNormCard(bool isDark, AgeBreathNorm currentNorm) {
+  Widget _buildAgeAndNormCard(bool isDark, AgeBreathNorm currentNorm, bool isTr) {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -520,15 +556,19 @@ class _BreathLungScreenState extends State<BreathLungScreen>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'Yaşa Göre Akciğer Kapasitesi',
-                      style: TextStyle(
+                    Text(
+                      isTr
+                          ? 'Yaşa Göre Akciğer Kapasitesi'
+                          : 'Age-Adjusted Lung Capacity',
+                      style: const TextStyle(
                         fontWeight: FontWeight.w700,
                         fontSize: 14.5,
                       ),
                     ),
                     Text(
-                      'Hesaplanan Yaşınız: $_currentAge',
+                      isTr
+                          ? 'Hesaplanan Yaşınız: $_currentAge'
+                          : 'Selected Age: $_currentAge',
                       style: TextStyle(
                         fontSize: 12,
                         color: isDark ? Colors.white70 : Colors.black54,
@@ -596,12 +636,15 @@ class _BreathLungScreenState extends State<BreathLungScreen>
                       ),
                       children: [
                         TextSpan(
-                          text: '${currentNorm.ageLabel} Normu: ',
+                          text: isTr
+                              ? '${currentNorm.localizedAgeLabel(true)} Normu: '
+                              : '${currentNorm.localizedAgeLabel(false)} Norm: ',
                           style: const TextStyle(fontWeight: FontWeight.bold),
                         ),
                         TextSpan(
-                          text:
-                              'Sağlıklı hedef ${currentNorm.normalMinSec.toStringAsFixed(0)}–${currentNorm.goodMinSec.toStringAsFixed(0)} sn (Ortalama: ~${currentNorm.averageExpectedSec.toStringAsFixed(0)} sn)',
+                          text: isTr
+                              ? 'Sağlıklı hedef ${currentNorm.normalMinSec.toStringAsFixed(0)}–${currentNorm.goodMinSec.toStringAsFixed(0)} sn (Ortalama: ~${currentNorm.averageExpectedSec.toStringAsFixed(0)} sn)'
+                              : 'Healthy range ${currentNorm.normalMinSec.toStringAsFixed(0)}–${currentNorm.goodMinSec.toStringAsFixed(0)} sec (Avg: ~${currentNorm.averageExpectedSec.toStringAsFixed(0)} sec)',
                         ),
                       ],
                     ),
@@ -615,16 +658,16 @@ class _BreathLungScreenState extends State<BreathLungScreen>
     );
   }
 
-  Widget _buildModeSelector(bool isDark) {
+  Widget _buildModeSelector(bool isDark, bool isTr) {
     return Row(
       children: [
         Expanded(
           child: ChoiceChip(
             key: const Key('mode_inspiratory_chip'),
-            label: const Center(
+            label: Center(
               child: Text(
-                'Derin Nefes (Kapasite)',
-                style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+                isTr ? 'Derin Nefes (Kapasite)' : 'Deep Breath (Capacity)',
+                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
               ),
             ),
             selected: _testMode == BreathTestMode.inspiratoryCapacity,
@@ -638,10 +681,10 @@ class _BreathLungScreenState extends State<BreathLungScreen>
         Expanded(
           child: ChoiceChip(
             key: const Key('mode_control_pause_chip'),
-            label: const Center(
+            label: Center(
               child: Text(
-                'Buteyko CP (Verme)',
-                style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+                isTr ? 'Buteyko CP (Verme)' : 'Buteyko CP (Exhale)',
+                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
               ),
             ),
             selected: _testMode == BreathTestMode.controlPause,
@@ -655,7 +698,7 @@ class _BreathLungScreenState extends State<BreathLungScreen>
     );
   }
 
-  Widget _buildStopwatchCircle(bool isDark, AgeBreathNorm norm) {
+  Widget _buildStopwatchCircle(bool isDark, AgeBreathNorm norm, bool isTr) {
     final double progress = (_elapsedSeconds / (norm.goodMinSec * 1.2)).clamp(0.0, 1.0);
 
     return Container(
@@ -710,9 +753,9 @@ class _BreathLungScreenState extends State<BreathLungScreen>
                       letterSpacing: -1,
                     ),
                   ),
-                  const Text(
-                    'saniye',
-                    style: TextStyle(
+                  Text(
+                    isTr ? 'saniye' : 'seconds',
+                    style: const TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
                       color: Colors.grey,
@@ -726,11 +769,17 @@ class _BreathLungScreenState extends State<BreathLungScreen>
 
           // Status caption
           Text(
-            _isHolding
-                ? '🫁 Nefesinizi Tutuyorsunuz... (Sakin kalın)'
-                : (_elapsedSeconds > 0
-                    ? 'Test Tamamlandı! Raporu aşağıdan inceleyin.'
-                    : _testMode.guidance),
+            isTr
+                ? (_isHolding
+                    ? '🫁 Nefesinizi Tutuyorsunuz... (Sakin kalın)'
+                    : (_elapsedSeconds > 0
+                        ? 'Test Tamamlandı! Raporu aşağıdan inceleyin.'
+                        : _testMode.localizedGuidance(true)))
+                : (_isHolding
+                    ? '🫁 Holding Breath... (Stay relaxed)'
+                    : (_elapsedSeconds > 0
+                        ? 'Test Complete! Review your report below.'
+                        : _testMode.localizedGuidance(false))),
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 13,
@@ -757,9 +806,9 @@ class _BreathLungScreenState extends State<BreathLungScreen>
                       ),
                     ),
                     icon: const Icon(Icons.play_arrow_rounded, size: 24),
-                    label: const Text(
-                      'Testi Başlat',
-                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+                    label: Text(
+                      isTr ? 'Testi Başlat' : 'Start Test',
+                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
                     ),
                     onPressed: _startBreathTest,
                   ),
@@ -773,14 +822,14 @@ class _BreathLungScreenState extends State<BreathLungScreen>
                 TextButton.icon(
                   key: const Key('breath_test_manual_btn'),
                   icon: const Icon(Icons.edit_note_rounded, size: 18),
-                  label: const Text('Süreyi Elle Gir'),
+                  label: Text(isTr ? 'Süreyi Elle Gir' : 'Enter Manually'),
                   onPressed: _showManualInputDialog,
                 ),
                 if (_elapsedSeconds > 0) ...[
                   const SizedBox(width: 8),
                   TextButton.icon(
                     icon: const Icon(Icons.refresh_rounded, size: 18),
-                    label: const Text('Sıfırla'),
+                    label: Text(isTr ? 'Sıfırla' : 'Reset'),
                     onPressed: _resetBreathTest,
                   ),
                 ],
@@ -800,9 +849,9 @@ class _BreathLungScreenState extends State<BreathLungScreen>
                       ),
                     ),
                     icon: const Icon(Icons.stop_rounded, size: 24),
-                    label: const Text(
-                      'Nefesimi Bıraktım (Bitir)',
-                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+                    label: Text(
+                      isTr ? 'Nefesimi Bıraktım (Bitir)' : 'Released Breath (Stop)',
+                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
                     ),
                     onPressed: _stopBreathTest,
                   ),
@@ -815,7 +864,11 @@ class _BreathLungScreenState extends State<BreathLungScreen>
     );
   }
 
-  Widget _buildEvaluationReportCard(bool isDark, LungHealthEvaluation eval) {
+  Widget _buildEvaluationReportCard(
+    bool isDark,
+    LungHealthEvaluation eval,
+    bool isTr,
+  ) {
     final level = eval.level;
     final levelColor = level.color;
 
@@ -853,7 +906,7 @@ class _BreathLungScreenState extends State<BreathLungScreen>
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      level.label,
+                      level.localizedLabel(isTr),
                       style: TextStyle(
                         color: levelColor,
                         fontWeight: FontWeight.w800,
@@ -888,7 +941,7 @@ class _BreathLungScreenState extends State<BreathLungScreen>
                       ),
                     ),
                     Text(
-                      'Puan',
+                      isTr ? 'Puan' : 'Score',
                       style: TextStyle(
                         color: levelColor,
                         fontSize: 9.5,
@@ -947,9 +1000,11 @@ class _BreathLungScreenState extends State<BreathLungScreen>
           const SizedBox(height: 8),
 
           // Actionable recommendations
-          const Text(
-            'Akciğer Kapasitesini Güçlendirme Önerileri:',
-            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+          Text(
+            isTr
+                ? 'Akciğer Kapasitesini Güçlendirme Önerileri:'
+                : 'Recommendations to Strengthen Lung Reserve:',
+            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
           ),
           const SizedBox(height: 8),
           for (final rec in eval.recommendations) ...[
@@ -985,7 +1040,7 @@ class _BreathLungScreenState extends State<BreathLungScreen>
     );
   }
 
-  Widget _buildHistorySection(bool isDark) {
+  Widget _buildHistorySection(bool isDark, bool isTr) {
     if (_history.isEmpty) {
       return const SizedBox.shrink();
     }
@@ -996,12 +1051,12 @@ class _BreathLungScreenState extends State<BreathLungScreen>
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Text(
-              'Ölçüm Geçmişi',
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+            Text(
+              isTr ? 'Ölçüm Geçmişi' : 'Measurement History',
+              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
             ),
             Text(
-              '${_history.length} Test',
+              isTr ? '${_history.length} Test' : '${_history.length} Tests',
               style: TextStyle(
                 fontSize: 12,
                 color: isDark ? Colors.white54 : Colors.black54,
@@ -1045,7 +1100,9 @@ class _BreathLungScreenState extends State<BreathLungScreen>
                         Row(
                           children: [
                             Text(
-                              '${rec.holdSeconds.toStringAsFixed(1)} sn',
+                              isTr
+                                  ? '${rec.holdSeconds.toStringAsFixed(1)} sn'
+                                  : '${rec.holdSeconds.toStringAsFixed(1)} sec',
                               style: const TextStyle(
                                 fontWeight: FontWeight.bold,
                                 fontSize: 14,
@@ -1053,7 +1110,9 @@ class _BreathLungScreenState extends State<BreathLungScreen>
                             ),
                             const SizedBox(width: 8),
                             Text(
-                              '(${rec.age} Yaş - ${rec.mode.shortLabel})',
+                              isTr
+                                  ? '(${rec.age} Yaş - ${rec.mode.localizedShortLabel(true)})'
+                                  : '(Age ${rec.age} - ${rec.mode.localizedShortLabel(false)})',
                               style: TextStyle(
                                 fontSize: 11,
                                 color: isDark ? Colors.white60 : Colors.black54,
@@ -1078,7 +1137,7 @@ class _BreathLungScreenState extends State<BreathLungScreen>
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
-                      '${rec.score} Puan',
+                      isTr ? '${rec.score} Puan' : '${rec.score} pts',
                       style: TextStyle(
                         color: color,
                         fontWeight: FontWeight.bold,
@@ -1108,7 +1167,7 @@ class _BreathLungScreenState extends State<BreathLungScreen>
   // TAB 2: NEFES EGZERSİZLERİ
   // ---------------------------------------------------------------------------
 
-  Widget _buildExercisesTab(bool isDark) {
+  Widget _buildExercisesTab(bool isDark, bool isTr) {
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 40),
       child: Column(
@@ -1131,16 +1190,20 @@ class _BreathLungScreenState extends State<BreathLungScreen>
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        'Düzenli Nefes & Akciğer Güçlendirme',
-                        style: TextStyle(
+                      Text(
+                        isTr
+                            ? 'Düzenli Nefes & Akciğer Güçlendirme'
+                            : 'Daily Breath & Lung Conditioning',
+                        style: const TextStyle(
                           color: Colors.white,
                           fontWeight: FontWeight.bold,
                           fontSize: 13.5,
                         ),
                       ),
                       Text(
-                        'Toplam Tamamlanan Seans: $_totalCompletedExercises',
+                        isTr
+                            ? 'Toplam Tamamlanan Seans: $_totalCompletedExercises'
+                            : 'Total Completed Sessions: $_totalCompletedExercises',
                         style: const TextStyle(
                           color: Colors.white70,
                           fontSize: 11.5,
@@ -1155,9 +1218,9 @@ class _BreathLungScreenState extends State<BreathLungScreen>
           const SizedBox(height: 16),
 
           // Exercise Selector Horizontal Cards
-          const Text(
-            'Egzersiz Tekniği Seçin:',
-            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14.5),
+          Text(
+            isTr ? 'Egzersiz Tekniği Seçin:' : 'Choose a Breathing Technique:',
+            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14.5),
           ),
           const SizedBox(height: 10),
           SizedBox(
@@ -1204,7 +1267,7 @@ class _BreathLungScreenState extends State<BreathLungScreen>
                         ),
                         const Spacer(),
                         Text(
-                          ex.title,
+                          ex.localizedTitle(isTr),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
@@ -1214,7 +1277,7 @@ class _BreathLungScreenState extends State<BreathLungScreen>
                           ),
                         ),
                         Text(
-                          ex.badge,
+                          ex.localizedBadge(isTr),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
@@ -1232,7 +1295,7 @@ class _BreathLungScreenState extends State<BreathLungScreen>
           const SizedBox(height: 16),
 
           // Visual Guided Breathing Pacer
-          _buildInteractivePacer(isDark),
+          _buildInteractivePacer(isDark, isTr),
           const SizedBox(height: 16),
 
           // Clinical Details Card
@@ -1252,20 +1315,24 @@ class _BreathLungScreenState extends State<BreathLungScreen>
                   children: [
                     Icon(Icons.medical_services_outlined, color: _selectedExercise.accentColor, size: 20),
                     const SizedBox(width: 8),
-                    Text(
-                      '${_selectedExercise.title} Faydaları',
-                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                    Expanded(
+                      child: Text(
+                        isTr
+                            ? '${_selectedExercise.localizedTitle(true)} Faydaları'
+                            : 'Benefits of ${_selectedExercise.localizedTitle(false)}',
+                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                      ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 10),
                 Text(
-                  _selectedExercise.purpose,
+                  _selectedExercise.localizedPurpose(isTr),
                   style: const TextStyle(fontSize: 13, height: 1.4),
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  _selectedExercise.clinicalBenefit,
+                  _selectedExercise.localizedClinicalBenefit(isTr),
                   style: TextStyle(
                     fontSize: 12,
                     height: 1.4,
@@ -1280,18 +1347,18 @@ class _BreathLungScreenState extends State<BreathLungScreen>
     );
   }
 
-  Widget _buildInteractivePacer(bool isDark) {
+  Widget _buildInteractivePacer(bool isDark, bool isTr) {
     final currentPhase = _isExercising && _currentPhaseIndex < _selectedExercise.phases.length
         ? _selectedExercise.phases[_currentPhaseIndex]
         : null;
 
     final phaseColor = currentPhase?.type.color ?? _selectedExercise.accentColor;
     final phaseLabel = currentPhase != null
-        ? currentPhase.type.labelTr
-        : 'Hazır mısınız?';
+        ? currentPhase.type.localizedLabel(isTr)
+        : (isTr ? 'Hazır mısınız?' : 'Ready?');
     final phaseInstruction = currentPhase != null
-        ? currentPhase.instruction
-        : _selectedExercise.purpose;
+        ? currentPhase.localizedInstruction(isTr)
+        : _selectedExercise.localizedPurpose(isTr);
 
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
@@ -1311,7 +1378,9 @@ class _BreathLungScreenState extends State<BreathLungScreen>
           // Cycle Indicator
           if (_isExercising) ...[
             Text(
-              'Döngü $_currentCycle / ${_selectedExercise.recommendedCycles}',
+              isTr
+                  ? 'Döngü $_currentCycle / ${_selectedExercise.recommendedCycles}'
+                  : 'Cycle $_currentCycle / ${_selectedExercise.recommendedCycles}',
               style: TextStyle(
                 fontWeight: FontWeight.w700,
                 fontSize: 13,
@@ -1358,7 +1427,7 @@ class _BreathLungScreenState extends State<BreathLungScreen>
                 if (_isExercising) ...[
                   const SizedBox(height: 4),
                   Text(
-                    '$_remainingPhaseSeconds sn',
+                    isTr ? '$_remainingPhaseSeconds sn' : '$_remainingPhaseSeconds s',
                     style: TextStyle(
                       color: phaseColor,
                       fontSize: 26,
@@ -1399,7 +1468,9 @@ class _BreathLungScreenState extends State<BreathLungScreen>
               size: 22,
             ),
             label: Text(
-              _isExercising ? 'Egzersizi Durdur' : 'Egzersizi Başlat',
+              isTr
+                  ? (_isExercising ? 'Egzersizi Durdur' : 'Egzersizi Başlat')
+                  : (_isExercising ? 'Stop Exercise' : 'Start Exercise'),
               style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14.5),
             ),
             onPressed: () {

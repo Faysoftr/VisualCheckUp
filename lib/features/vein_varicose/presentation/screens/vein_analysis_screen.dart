@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:visualcheckup/core/l10n/l10n_extensions.dart';
 import 'package:visualcheckup/core/services/camera_permission_service.dart';
 import 'package:visualcheckup/core/storage/checkup_photo_storage.dart';
 import 'package:visualcheckup/core/theme/app_theme.dart';
@@ -223,6 +224,7 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
   }
 
   Future<void> _calculateAndSaveEvaluation() async {
+    final isTr = context.l10n.localeName == 'tr';
     final symptoms = VeinSymptomAssessment(
       hasHeavyLegsEvening: _heavyLegs,
       hasNightCramps: _nightCramps,
@@ -233,7 +235,11 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
       hasSuddenPainOrAsymmetricSwelling: _dvtSuddenPain,
     );
 
-    final eval = evaluateVeinHealth(stage: _selectedStage, symptoms: symptoms);
+    final eval = evaluateVeinHealth(
+      stage: _selectedStage,
+      symptoms: symptoms,
+      isTr: isTr,
+    );
 
     VeinCheckRecord? photoRecord;
     for (final item in _history) {
@@ -266,7 +272,11 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
       });
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: const Text('Venöz Sağlık Değerlendirmeniz Hazırlandı!'),
+          content: Text(
+            isTr
+                ? 'Venöz Sağlık Değerlendirmeniz Hazırlandı!'
+                : 'Your Venous Health Evaluation is Ready!',
+          ),
           behavior: SnackBarBehavior.floating,
           duration: const Duration(seconds: 2),
         ),
@@ -278,21 +288,26 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
+    final isTr = context.l10n.localeName == 'tr';
 
     return Scaffold(
       appBar: AppBar(
-        title: const Row(
+        title: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
+            const Icon(
               Icons.airline_seat_legroom_extra_rounded,
               color: Color(0xFF0284C7),
               size: 24,
             ),
-            SizedBox(width: 8),
-            Text(
-              'Damar & Varis Taraması',
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                isTr ? 'Damar & Varis Taraması' : 'Vein & Varicose Screening',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+              ),
             ),
           ],
         ),
@@ -305,14 +320,14 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
             fontWeight: FontWeight.w700,
             fontSize: 13.5,
           ),
-          tabs: const [
+          tabs: [
             Tab(
-              icon: Icon(Icons.camera_enhance_outlined, size: 20),
-              text: 'Kamera & CEAP Analizi',
+              icon: const Icon(Icons.camera_enhance_outlined, size: 20),
+              text: isTr ? 'Kamera & CEAP Analizi' : 'Camera & CEAP Check',
             ),
             Tab(
-              icon: Icon(Icons.fitness_center_rounded, size: 20),
-              text: 'Koruyucu Egzersizler',
+              icon: const Icon(Icons.fitness_center_rounded, size: 20),
+              text: isTr ? 'Koruyucu Egzersizler' : 'Preventive Exercises',
             ),
           ],
         ),
@@ -321,19 +336,22 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
           ? const Center(child: CircularProgressIndicator())
           : TabBarView(
               controller: _tabController,
-              children: [_buildAnalysisTab(isDark), _buildExercisesTab(isDark)],
+              children: [
+                _buildAnalysisTab(isDark, isTr),
+                _buildExercisesTab(isDark, isTr),
+              ],
             ),
     );
   }
 
-  Widget _buildAnalysisTab(bool isDark) {
+  Widget _buildAnalysisTab(bool isDark, bool isTr) {
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 40),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // 1. Camera & AI Visual Vein Scanner Card
-          _buildCameraScannerCard(isDark),
+          _buildCameraScannerCard(isDark, isTr),
           const SizedBox(height: 16),
 
           // Visual Scan Result Card (when a photo is scanned)
@@ -352,11 +370,11 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
                   color: const Color(0xFF0284C7).withValues(alpha: 0.35),
                 ),
               ),
-              child: const Column(
+              child: Column(
                 children: [
                   Row(
                     children: [
-                      SizedBox(
+                      const SizedBox(
                         width: 28,
                         height: 28,
                         child: CircularProgressIndicator(
@@ -364,30 +382,34 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
                           color: Color(0xFF0284C7),
                         ),
                       ),
-                      SizedBox(width: 14),
+                      const SizedBox(width: 14),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Görsel analiz yürütülüyor',
-                              style: TextStyle(
+                              isTr
+                                  ? 'Görsel analiz yürütülüyor'
+                                  : 'Running visual scan',
+                              style: const TextStyle(
                                 fontWeight: FontWeight.w800,
                                 fontSize: 14,
                               ),
                             ),
-                            SizedBox(height: 3),
+                            const SizedBox(height: 3),
                             Text(
-                              'Kılcal damar ağı, çizgi kontrastı ve renk sinyalleri taranıyor...',
-                              style: TextStyle(fontSize: 12),
+                              isTr
+                                  ? 'Kılcal damar ağı, çizgi kontrastı ve renk sinyalleri taranıyor...'
+                                  : 'Scanning capillary network, vessel contrast, and tone cues...',
+                              style: const TextStyle(fontSize: 12),
                             ),
                           ],
                         ),
                       ),
                     ],
                   ),
-                  SizedBox(height: 14),
-                  LinearProgressIndicator(
+                  const SizedBox(height: 14),
+                  const LinearProgressIndicator(
                     minHeight: 5,
                     borderRadius: BorderRadius.all(Radius.circular(999)),
                     color: Color(0xFF0284C7),
@@ -397,19 +419,23 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
             ),
             const SizedBox(height: 16),
           ] else if (_visualScanResult != null) ...[
-            _buildVisualScanResultCard(_visualScanResult!, isDark),
+            _buildVisualScanResultCard(_visualScanResult!, isDark, isTr),
             const SizedBox(height: 18),
           ],
 
           // 2. CEAP Stage Selector Cards
-          const Text(
-            '1. Bacak durumunu elle doğrulayın (CEAP kontrolü):',
-            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+          Text(
+            isTr
+                ? '1. Bacak durumunu elle doğrulayın (CEAP kontrolü):'
+                : '1. Manually confirm leg appearance (CEAP classification):',
+            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
           ),
           const SizedBox(height: 6),
           Text(
-            'Bu seçim fotoğrafın otomatik sonucu değildir. Bacağınızda gördüğünüz duruma göre seçin; '
-            'tek fotoğrafların iç veya klinik durumu gösteremeyeceğini unutmayın.',
+            isTr
+                ? 'Bu seçim fotoğrafın otomatik sonucu değildir. Bacağınızda gördüğünüz duruma göre seçin; '
+                    'tek fotoğrafların iç veya klinik durumu gösteremeyeceğini unutmayın.'
+                : 'This selection is not auto-assigned from a photo. Pick the stage matching what you visibly notice; a single photo cannot replace clinical examination.',
             style: TextStyle(
               fontSize: 11.5,
               color: isDark ? Colors.white70 : Colors.black54,
@@ -418,49 +444,61 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
           ),
           const SizedBox(height: 10),
           for (final stage in CeapStage.values) ...[
-            _buildStageChoiceCard(stage, isDark),
+            _buildStageChoiceCard(stage, isDark, isTr),
             const SizedBox(height: 8),
           ],
           const SizedBox(height: 16),
 
           // 3. Symptoms Questionnaire
-          const Text(
-            '2. Günlük Bacak Şikayetleriniz (Semptom Skoru):',
-            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+          Text(
+            isTr
+                ? '2. Günlük Bacak Şikayetleriniz (Semptom Skoru):'
+                : '2. Daily Leg Symptoms (Symptom Score):',
+            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
           ),
           const SizedBox(height: 8),
           _buildSymptomCheckbox(
-            title: 'Akşamları bacaklarda ağırlık, yorgunluk veya yanma',
+            title: isTr
+                ? 'Akşamları bacaklarda ağırlık, yorgunluk veya yanma'
+                : 'Heavy, tired, or aching legs in the evening',
             value: _heavyLegs,
             onChanged: (v) => setState(() => _heavyLegs = v ?? false),
             isDark: isDark,
           ),
           _buildSymptomCheckbox(
-            title: 'Geceleri baldır krampları',
+            title: isTr ? 'Geceleri baldır krampları' : 'Nighttime calf cramps',
             value: _nightCramps,
             onChanged: (v) => setState(() => _nightCramps = v ?? false),
             isDark: isDark,
           ),
           _buildSymptomCheckbox(
-            title: 'Ayak bileklerinde gün sonu şişlik / ödem',
+            title: isTr
+                ? 'Ayak bileklerinde gün sonu şişlik / ödem'
+                : 'Ankle or lower-leg swelling by end of day',
             value: _ankleSwelling,
             onChanged: (v) => setState(() => _ankleSwelling = v ?? false),
             isDark: isDark,
           ),
           _buildSymptomCheckbox(
-            title: 'Damarlar üzerinde kaşıntı veya zonklama',
+            title: isTr
+                ? 'Damarlar üzerinde kaşıntı veya zonklama'
+                : 'Itching, throbbing, or tenderness over veins',
             value: _itching,
             onChanged: (v) => setState(() => _itching = v ?? false),
             isDark: isDark,
           ),
           _buildSymptomCheckbox(
-            title: 'İş gereği günde >4 saat ayakta kalma veya oturma',
+            title: isTr
+                ? 'İş gereği günde >4 saat ayakta kalma veya oturma'
+                : 'Standing or sitting >4 hours daily',
             value: _standsLongHours,
             onChanged: (v) => setState(() => _standsLongHours = v ?? false),
             isDark: isDark,
           ),
           _buildSymptomCheckbox(
-            title: 'Ailede varis veya venöz yetmezlik öyküsü',
+            title: isTr
+                ? 'Ailede varis veya venöz yetmezlik öyküsü'
+                : 'Family history of varicose veins or venous disease',
             value: _familyHistory,
             onChanged: (v) => setState(() => _familyHistory = v ?? false),
             isDark: isDark,
@@ -484,17 +522,21 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
                 vertical: 2,
               ),
               activeColor: const Color(0xFFEF4444),
-              title: const Text(
-                '⚠️ Tek bacakta ANİ gelişen şiddetli ağrı ve belirgin şişlik var mı?',
-                style: TextStyle(
+              title: Text(
+                isTr
+                    ? '⚠️ Tek bacakta ANİ gelişen şiddetli ağrı ve belirgin şişlik var mı?'
+                    : '⚠️ Sudden severe pain and noticeable swelling in ONE leg?',
+                style: const TextStyle(
                   fontSize: 12.5,
                   fontWeight: FontWeight.bold,
                   color: Color(0xFFEF4444),
                 ),
               ),
-              subtitle: const Text(
-                'DVT (Derin Ven Trombozu / pıhtı) acil kontrolü gerektirebilir.',
-                style: TextStyle(fontSize: 11),
+              subtitle: Text(
+                isTr
+                    ? 'DVT (Derin Ven Trombozu / pıhtı) acil kontrolü gerektirebilir.'
+                    : 'May warrant urgent screening for DVT (deep vein thrombosis).',
+                style: const TextStyle(fontSize: 11),
               ),
               value: _dvtSuddenPain,
               onChanged: (v) => setState(() => _dvtSuddenPain = v ?? false),
@@ -513,9 +555,11 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
               ),
             ),
             icon: const Icon(Icons.check_circle_outline_rounded, size: 22),
-            label: const Text(
-              'Damar Durumunu Değerlendir & Raporla',
-              style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.bold),
+            label: Text(
+              isTr
+                  ? 'Damar Durumunu Değerlendir & Raporla'
+                  : 'Evaluate Vein Status & Report',
+              style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.bold),
             ),
             onPressed: () => _calculateAndSaveEvaluation(),
           ),
@@ -523,18 +567,18 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
 
           // Report Card
           if (_evaluation != null) ...[
-            _buildReportCard(_evaluation!, isDark),
+            _buildReportCard(_evaluation!, isDark, isTr),
             const SizedBox(height: 20),
           ],
 
           // History Section
-          if (_history.isNotEmpty) _buildHistoryList(isDark),
+          if (_history.isNotEmpty) _buildHistoryList(isDark, isTr),
         ],
       ),
     );
   }
 
-  Widget _buildCameraScannerCard(bool isDark) {
+  Widget _buildCameraScannerCard(bool isDark, bool isTr) {
     return Container(
       key: const Key('vein_camera_scan_card'),
       padding: const EdgeInsets.all(16),
@@ -571,22 +615,26 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
                 ),
               ),
               const SizedBox(width: 12),
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Kamera ile Görsel Damar & Varis Taraması',
-                      style: TextStyle(
+                      isTr
+                          ? 'Kamera ile Görsel Damar & Varis Taraması'
+                          : 'Visual Vein & Varicose Camera Scan',
+                      style: const TextStyle(
                         color: Colors.white,
                         fontWeight: FontWeight.w800,
                         fontSize: 15,
                       ),
                     ),
-                    SizedBox(height: 3),
+                    const SizedBox(height: 3),
                     Text(
-                      'Aynı telefonla, aynı bacak/bilek bölgesini her seferinde ayakta, gün ışığında ve 20–30 cm’den çekin. İsteğe bağlı mm cetvelini ciltle aynı düzlemde tutun.',
-                      style: TextStyle(
+                      isTr
+                          ? 'Aynı telefonla, aynı bacak/bilek bölgesini her seferinde ayakta, gün ışığında ve 20–30 cm’den çekin. İsteğe bağlı mm cetvelini ciltle aynı düzlemde tutun.'
+                          : 'Capture the same leg/ankle area standing in indirect daylight from 20–30 cm away. Optionally place a mm ruler flush beside the skin.',
+                      style: const TextStyle(
                         color: Colors.white,
                         fontSize: 12,
                         height: 1.35,
@@ -614,9 +662,9 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
                   ),
                   onPressed: _isScanningPhoto ? null : _startCameraCapture,
                   icon: const Icon(Icons.photo_camera_rounded, size: 19),
-                  label: const Text(
-                    'Kamera ile Tara',
-                    style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
+                  label: Text(
+                    isTr ? 'Kamera ile Tara' : 'Scan with Camera',
+                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
                   ),
                 ),
               ),
@@ -638,9 +686,9 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
                   ),
                   onPressed: _isScanningPhoto ? null : _pickFromGallery,
                   icon: const Icon(Icons.photo_library_outlined, size: 18),
-                  label: const Text(
-                    'Galeri',
-                    style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+                  label: Text(
+                    isTr ? 'Galeri' : 'Gallery',
+                    style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
                   ),
                 ),
               ),
@@ -655,17 +703,21 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
             contentPadding: EdgeInsets.zero,
             activeColor: Colors.white,
             checkColor: const Color(0xFF0284C7),
-            title: const Text(
-              'Fotoğrafta mm cetveli var (isteğe bağlı)',
-              style: TextStyle(
+            title: Text(
+              isTr
+                  ? 'Fotoğrafta mm cetveli var (isteğe bağlı)'
+                  : 'mm ruler visible in photo (optional)',
+              style: const TextStyle(
                 color: Colors.white,
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
               ),
             ),
-            subtitle: const Text(
-              'Cetveli damar bölgesiyle aynı düzlemde tutun.',
-              style: TextStyle(color: Colors.white70, fontSize: 11),
+            subtitle: Text(
+              isTr
+                  ? 'Cetveli damar bölgesiyle aynı düzlemde tutun.'
+                  : 'Hold the ruler flat on the same plane as the vein area.',
+              style: const TextStyle(color: Colors.white70, fontSize: 11),
             ),
           ),
         ],
@@ -673,9 +725,13 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
     );
   }
 
-  Widget _buildVisualScanResultCard(VeinVisualScanResult scan, bool isDark) {
+  Widget _buildVisualScanResultCard(
+    VeinVisualScanResult scan,
+    bool isDark,
+    bool isTr,
+  ) {
     const stageColor = Color(0xFF0284C7);
-    final interpretation = _visualInterpretation(scan);
+    final interpretation = _visualInterpretation(scan, isTr);
 
     return Container(
       key: const Key('vein_visual_scan_result_card'),
@@ -737,7 +793,9 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Text(
-                            'Görsel ipuçları · CEAP evresi değildir',
+                            isTr
+                                ? 'Görsel ipuçları · CEAP evresi değildir'
+                                : 'Visual cues · Not a CEAP diagnosis',
                             style: TextStyle(
                               color: stageColor,
                               fontWeight: FontWeight.w800,
@@ -757,9 +815,13 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Text(
-                            scan.usedCloudAi
-                                ? 'AI + Piksel Analizi'
-                                : 'Görsel Damar Analizi',
+                            isTr
+                                ? (scan.usedCloudAi
+                                    ? 'AI + Piksel Analizi'
+                                    : 'Görsel Damar Analizi')
+                                : (scan.usedCloudAi
+                                    ? 'AI + Pixel Analysis'
+                                    : 'Visual Vein Scan'),
                             style: const TextStyle(
                               color: Color(0xFF0284C7),
                               fontWeight: FontWeight.w700,
@@ -781,7 +843,7 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
                 ),
               ),
               IconButton(
-                tooltip: 'Fotoğrafı Temizle',
+                tooltip: isTr ? 'Fotoğrafı Temizle' : 'Clear Photo',
                 onPressed: _clearCapturedPhoto,
                 icon: const Icon(Icons.close_rounded, size: 20),
               ),
@@ -809,9 +871,11 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
           ),
           if (_photoPersistenceFailed) ...[
             const SizedBox(height: 8),
-            const Text(
-              'Fotoğraf takip geçmişine kaydedilemedi; bu kare sonraki kıyasta kullanılamayacak.',
-              style: TextStyle(
+            Text(
+              isTr
+                  ? 'Fotoğraf takip geçmişine kaydedilemedi; bu kare sonraki kıyasta kullanılamayacak.'
+                  : 'Photo could not be saved to history and will not be available for later comparison.',
+              style: const TextStyle(
                 color: Color(0xFFB45309),
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
@@ -822,7 +886,7 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
               _capturedPhotoBytes != null &&
               _latestPhotoRecord != null) ...[
             const SizedBox(height: 12),
-            _buildPhotoComparison(_latestPhotoRecord!, isDark),
+            _buildPhotoComparison(_latestPhotoRecord!, isDark, isTr),
           ],
           const SizedBox(height: 12),
           Container(
@@ -878,7 +942,7 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
             children: [
               Expanded(
                 child: _buildMetricChip(
-                  label: 'Kılcal sinyal',
+                  label: isTr ? 'Kılcal sinyal' : 'Capillary cue',
                   value: '${scan.capillaryDensityPercent}/100',
                   color: const Color(0xFF06B6D4),
                   isDark: isDark,
@@ -887,7 +951,7 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
               const SizedBox(width: 8),
               Expanded(
                 child: _buildMetricChip(
-                  label: 'Ven sinyali',
+                  label: isTr ? 'Ven sinyali' : 'Vein cue',
                   value: '${scan.prominentVeinContrastPercent}/100',
                   color: const Color(0xFFF59E0B),
                   isDark: isDark,
@@ -896,7 +960,7 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
               const SizedBox(width: 8),
               Expanded(
                 child: _buildMetricChip(
-                  label: 'Renk sinyali',
+                  label: isTr ? 'Renk sinyali' : 'Pigment cue',
                   value: '${scan.pigmentationChangePercent}/100',
                   color: const Color(0xFFEF4444),
                   isDark: isDark,
@@ -941,13 +1005,19 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
     return null;
   }
 
-  Widget _buildPhotoComparison(VeinCheckRecord previous, bool isDark) {
+  Widget _buildPhotoComparison(
+    VeinCheckRecord previous,
+    bool isDark,
+    bool isTr,
+  ) {
     final previousFile = File(previous.photoPath!);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Fotoğraf kıyası · yalnızca görsel karşılaştırma; mm ölçümü değildir',
+          isTr
+              ? 'Fotoğraf kıyası · yalnızca görsel karşılaştırma; mm ölçümü değildir'
+              : 'Photo comparison · visual reference only, not a mm measurement',
           style: TextStyle(
             fontSize: 11,
             color: isDark ? Colors.white70 : Colors.black54,
@@ -958,18 +1028,21 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
           children: [
             Expanded(
               child: _comparisonPhoto(
-                label:
-                    'Önceki · ${previous.recordedAt.day}.${previous.recordedAt.month}.${previous.recordedAt.year}',
+                label: isTr
+                    ? 'Önceki · ${previous.recordedAt.day}.${previous.recordedAt.month}.${previous.recordedAt.year}'
+                    : 'Previous · ${previous.recordedAt.day}.${previous.recordedAt.month}.${previous.recordedAt.year}',
                 image: Image.file(previousFile, fit: BoxFit.contain),
                 scaleReferenceIncluded: previous.scaleReferenceIncluded,
+                isTr: isTr,
               ),
             ),
             const SizedBox(width: 8),
             Expanded(
               child: _comparisonPhoto(
-                label: 'Şimdi',
+                label: isTr ? 'Şimdi' : 'Now',
                 image: Image.memory(_capturedPhotoBytes!, fit: BoxFit.contain),
                 scaleReferenceIncluded: _scaleReferenceIncluded,
+                isTr: isTr,
               ),
             ),
           ],
@@ -982,11 +1055,12 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
     required String label,
     required Image image,
     required bool scaleReferenceIncluded,
+    required bool isTr,
   }) {
     return Column(
       children: [
         Text(
-          '$label${scaleReferenceIncluded ? ' · cetvelli' : ''}',
+          '$label${scaleReferenceIncluded ? (isTr ? ' · cetvelli' : ' · with ruler') : ''}',
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600),
@@ -1010,13 +1084,19 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
     );
   }
 
-  _VisualInterpretation _visualInterpretation(VeinVisualScanResult scan) {
+  _VisualInterpretation _visualInterpretation(
+    VeinVisualScanResult scan,
+    bool isTr,
+  ) {
     if (!scan.lightingQualityOk) {
-      return const _VisualInterpretation(
-        title: 'Analiz sonucu güvenilir değil',
-        detail:
-            'Fotoğrafın ışığı veya netliği yeterli değil. Yeni, doğal ışıklı ve odaklı bir fotoğraf çekin.',
-        color: Color(0xFFF59E0B),
+      return _VisualInterpretation(
+        title: isTr
+            ? 'Analiz sonucu güvenilir değil'
+            : 'Scan lighting or clarity insufficient',
+        detail: isTr
+            ? 'Fotoğrafın ışığı veya netliği yeterli değil. Yeni, doğal ışıklı ve odaklı bir fotoğraf çekin.'
+            : 'Take a sharper photo under bright natural daylight for a clearer visual readout.',
+        color: const Color(0xFFF59E0B),
         icon: Icons.lightbulb_outline_rounded,
       );
     }
@@ -1028,28 +1108,31 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
     ].reduce((a, b) => a > b ? a : b);
 
     if (strongest >= 50) {
-      return const _VisualInterpretation(
-        title: 'Belirgin görsel sinyal',
-        detail:
-            'Fotoğrafta dikkat çekici çizgi veya renk değişimi algılanıyor. Bu bulgu teşhis değildir; yakınmaya göre damar uzmanına danışın.',
-        color: Color(0xFFE11D48),
+      return _VisualInterpretation(
+        title: isTr ? 'Belirgin görsel sinyal' : 'Notable visual cue',
+        detail: isTr
+            ? 'Fotoğrafta dikkat çekici çizgi veya renk değişimi algılanıyor. Bu bulgu teşhis değildir; yakınmaya göre damar uzmanına danışın.'
+            : 'Visible vein lines or pigmentation contrast detected. This is not a diagnosis—consult a vascular specialist if symptomatic.',
+        color: const Color(0xFFE11D48),
         icon: Icons.priority_high_rounded,
       );
     }
     if (strongest >= 25) {
-      return const _VisualInterpretation(
-        title: 'Orta düzeyde görsel sinyal',
-        detail:
-            'Fotoğrafta sınırlı damar veya renk kontrastı görülebiliyor. Semptomlarınızı seçin ve bacak durumunu elle doğrulayın.',
-        color: Color(0xFFD97706),
+      return _VisualInterpretation(
+        title: isTr ? 'Orta düzeyde görsel sinyal' : 'Moderate visual cue',
+        detail: isTr
+            ? 'Fotoğrafta sınırlı damar veya renk kontrastı görülebiliyor. Semptomlarınızı seçin ve bacak durumunu elle doğrulayın.'
+            : 'Limited capillary or color contrast observed. Complete the symptom checklist and stage confirmation below.',
+        color: const Color(0xFFD97706),
         icon: Icons.visibility_outlined,
       );
     }
-    return const _VisualInterpretation(
-      title: 'Belirgin bir görsel sinyal yok',
-      detail:
-          'Bu kareden güçlü bir çizgi veya renk ipucu algılanmadı. Görsel sinyalin yokluğu damar hastalığını dışlamaz.',
-      color: Color(0xFF0891B2),
+    return _VisualInterpretation(
+      title: isTr ? 'Belirgin bir görsel sinyal yok' : 'No strong visual cues detected',
+      detail: isTr
+          ? 'Bu kareden güçlü bir çizgi veya renk ipucu algılanmadı. Görsel sinyalin yokluğu damar hastalığını dışlamaz.'
+          : 'No prominent vein lines or discoloration stood out here. Absence of visual cues does not rule out venous conditions.',
+      color: const Color(0xFF0891B2),
       icon: Icons.check_circle_outline_rounded,
     );
   }
@@ -1092,7 +1175,7 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
     );
   }
 
-  Widget _buildStageChoiceCard(CeapStage stage, bool isDark) {
+  Widget _buildStageChoiceCard(CeapStage stage, bool isDark, bool isTr) {
     final isSelected = _selectedStage == stage;
     final color = stage.color;
 
@@ -1131,7 +1214,7 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    stage.title,
+                    stage.localizedTitle(isTr),
                     style: TextStyle(
                       fontWeight: FontWeight.bold,
                       fontSize: 13.5,
@@ -1140,7 +1223,7 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    stage.shortDescription,
+                    stage.localizedDescription(isTr),
                     style: TextStyle(
                       fontSize: 11.5,
                       color: isDark ? Colors.white70 : Colors.black87,
@@ -1186,7 +1269,7 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
     );
   }
 
-  Widget _buildReportCard(VeinHealthEvaluation eval, bool isDark) {
+  Widget _buildReportCard(VeinHealthEvaluation eval, bool isDark, bool isTr) {
     final color = eval.stage.color;
 
     return Container(
@@ -1213,7 +1296,9 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
               borderRadius: BorderRadius.circular(999),
             ),
             child: Text(
-              'Uygulama Değerlendirme Raporu',
+              isTr
+                  ? 'Uygulama Değerlendirme Raporu'
+                  : 'Venous Assessment Report',
               style: TextStyle(
                 color: color,
                 fontWeight: FontWeight.w800,
@@ -1251,7 +1336,9 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
                       ),
                     ),
                     Text(
-                      'Semptom Skoru: ${eval.symptomScore} / 100',
+                      isTr
+                          ? 'Semptom Skoru: ${eval.symptomScore} / 100'
+                          : 'Symptom Score: ${eval.symptomScore} / 100',
                       style: const TextStyle(fontSize: 12, color: Colors.grey),
                     ),
                   ],
@@ -1286,9 +1373,11 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
           const SizedBox(height: 12),
           const Divider(),
           const SizedBox(height: 6),
-          const Text(
-            'Damar Sağlığı & Önlem Önerileri:',
-            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+          Text(
+            isTr
+                ? 'Damar Sağlığı & Önlem Önerileri:'
+                : 'Vein Care & Preventive Tips:',
+            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
           ),
           const SizedBox(height: 6),
           for (final rec in eval.recommendations) ...[
@@ -1330,7 +1419,9 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
-                    'Önerilen Uzmanlık: ${eval.recommendedSpecialty}',
+                    isTr
+                        ? 'Önerilen Uzmanlık: ${eval.recommendedSpecialty}'
+                        : 'Suggested Specialty: ${eval.recommendedSpecialty}',
                     style: const TextStyle(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w600,
@@ -1346,13 +1437,13 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
     );
   }
 
-  Widget _buildHistoryList(bool isDark) {
+  Widget _buildHistoryList(bool isDark, bool isTr) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'Geçmiş Taramalar',
-          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+        Text(
+          isTr ? 'Geçmiş Taramalar' : 'Past Screenings',
+          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
         ),
         const SizedBox(height: 8),
         for (final item in _history.take(4)) ...[
@@ -1371,7 +1462,7 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
                 if (item.photoPath != null &&
                     File(item.photoPath!).existsSync()) ...[
                   InkWell(
-                    onTap: () => _showHistoryPhoto(item),
+                    onTap: () => _showHistoryPhoto(item, isTr),
                     borderRadius: BorderRadius.circular(8),
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(8),
@@ -1401,8 +1492,10 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
                     children: [
                       Text(
                         item.isPhotoFollowUpOnly
-                            ? 'Fotoğraf takibi'
-                            : '${item.stage.code} — Skor: ${item.symptomScore}',
+                            ? (isTr ? 'Fotoğraf takibi' : 'Photo follow-up')
+                            : (isTr
+                                ? '${item.stage.code} — Skor: ${item.symptomScore}'
+                                : '${item.stage.code} — Score: ${item.symptomScore}'),
                         style: const TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
@@ -1419,9 +1512,9 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
                           overflow: TextOverflow.ellipsis,
                         ),
                       if (item.scaleReferenceIncluded)
-                        const Text(
-                          'Cetvelli fotoğraf',
-                          style: TextStyle(
+                        Text(
+                          isTr ? 'Cetvelli fotoğraf' : 'With mm ruler',
+                          style: const TextStyle(
                             fontSize: 10,
                             color: Color(0xFF0284C7),
                           ),
@@ -1441,7 +1534,7 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
     );
   }
 
-  Future<void> _showHistoryPhoto(VeinCheckRecord record) {
+  Future<void> _showHistoryPhoto(VeinCheckRecord record, bool isTr) {
     return showDialog<void>(
       context: context,
       builder: (context) => Dialog(
@@ -1451,14 +1544,18 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                'Damar fotoğrafı · ${record.recordedAt.day}.${record.recordedAt.month}.${record.recordedAt.year}',
+                isTr
+                    ? 'Damar fotoğrafı · ${record.recordedAt.day}.${record.recordedAt.month}.${record.recordedAt.year}'
+                    : 'Vein photo · ${record.recordedAt.day}.${record.recordedAt.month}.${record.recordedAt.year}',
                 style: const TextStyle(fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 10),
               Image.file(
                 File(record.photoPath!),
                 fit: BoxFit.contain,
-                errorBuilder: (_, _, _) => const Text('Fotoğraf açılamadı.'),
+                errorBuilder: (_, _, _) => Text(
+                  isTr ? 'Fotoğraf açılamadı.' : 'Unable to open photo.',
+                ),
               ),
             ],
           ),
@@ -1467,7 +1564,7 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
     );
   }
 
-  Widget _buildExercisesTab(bool isDark) {
+  Widget _buildExercisesTab(bool isDark, bool isTr) {
     return ListView.separated(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 40),
       itemCount: kVeinExercises.length,
@@ -1513,14 +1610,14 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          ex.title,
+                          ex.localizedTitle(isTr),
                           style: const TextStyle(
                             fontWeight: FontWeight.bold,
                             fontSize: 14,
                           ),
                         ),
                         Text(
-                          ex.subtitle,
+                          ex.localizedSubtitle(isTr),
                           style: TextStyle(
                             fontSize: 11.5,
                             color: isDark ? Colors.white60 : Colors.black54,
@@ -1539,7 +1636,7 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
-                      '${ex.durationSec} sn',
+                      isTr ? '${ex.durationSec} sn' : '${ex.durationSec} s',
                       style: const TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: 11.5,
@@ -1551,7 +1648,7 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
               ),
               const SizedBox(height: 12),
               Text(
-                ex.instruction,
+                ex.localizedInstruction(isTr),
                 style: const TextStyle(fontSize: 12.5, height: 1.4),
               ),
               const SizedBox(height: 6),
@@ -1573,7 +1670,7 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(
-                        ex.benefit,
+                        ex.localizedBenefit(isTr),
                         style: TextStyle(
                           fontSize: 11,
                           color: isDark ? Colors.white70 : Colors.black87,
@@ -1787,14 +1884,15 @@ class _VeinLiveCameraScreenState extends State<_VeinLiveCameraScreen> {
   @override
   Widget build(BuildContext context) {
     final ctrl = _controller;
+    final isTr = context.l10n.localeName == 'tr';
     return Scaffold(
       backgroundColor: Colors.black,
       appBar: AppBar(
         backgroundColor: Colors.black,
         foregroundColor: Colors.white,
-        title: const Text(
-          'Damar & Varis Kamera Taraması',
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+        title: Text(
+          isTr ? 'Damar & Varis Kamera Taraması' : 'Vein Camera Scan',
+          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
         ),
         actions: [
           if (ctrl != null && ctrl.value.isInitialized) ...[
@@ -1827,16 +1925,20 @@ class _VeinLiveCameraScreenState extends State<_VeinLiveCameraScreen> {
                     size: 54,
                   ),
                   const SizedBox(height: 16),
-                  const Text(
-                    'Kamera erişimi sağlanamadı veya cihazda aktif kamera bulunamadı.',
+                  Text(
+                    isTr
+                        ? 'Kamera erişimi sağlanamadı veya cihazda aktif kamera bulunamadı.'
+                        : 'Camera access was denied or no active camera was found.',
                     textAlign: TextAlign.center,
-                    style: TextStyle(color: Colors.white, fontSize: 15),
+                    style: const TextStyle(color: Colors.white, fontSize: 15),
                   ),
                   const SizedBox(height: 20),
                   FilledButton.icon(
                     onPressed: _pickGalleryFallback,
                     icon: const Icon(Icons.photo_library_outlined),
-                    label: const Text('Galeriden Fotoğraf Seç'),
+                    label: Text(
+                      isTr ? 'Galeriden Fotoğraf Seç' : 'Choose from Gallery',
+                    ),
                   ),
                 ],
               ),
@@ -1913,10 +2015,12 @@ class _VeinLiveCameraScreenState extends State<_VeinLiveCameraScreen> {
                       color: Colors.black.withValues(alpha: 0.65),
                       borderRadius: BorderRadius.circular(14),
                     ),
-                    child: const Text(
-                      'Aynı telefonla aynı bacak bölgesini her seferinde ayakta, gün ışığında ve 20–30 cm’den çekin. Ekranda hedefe dokunup netleyin. İsteğe bağlı mm cetvelini ciltle aynı düzlemde tutun.',
+                    child: Text(
+                      isTr
+                          ? 'Aynı telefonla aynı bacak bölgesini her seferinde ayakta, gün ışığında ve 20–30 cm’den çekin. Ekranda hedefe dokunup netleyin. İsteğe bağlı mm cetvelini ciltle aynı düzlemde tutun.'
+                          : 'Capture the same leg area standing in indirect daylight 20–30 cm away. Tap screen to focus. Optionally place a mm ruler beside the skin.',
                       textAlign: TextAlign.center,
-                      style: TextStyle(color: Colors.white, fontSize: 12),
+                      style: const TextStyle(color: Colors.white, fontSize: 12),
                     ),
                   ),
                 ),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:visualcheckup/core/l10n/l10n_extensions.dart';
 import 'package:visualcheckup/core/theme/app_theme.dart';
 
 /// Screen displayed when a user account has been suspended by an administrator.
@@ -48,10 +49,17 @@ class _BannedScreenState extends State<BannedScreen> {
   }
 
   Future<void> _submitAppeal() async {
+    final isTr = context.l10n.localeName == 'tr';
     final text = _appealController.text.trim();
     if (text.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Lütfen itiraz açıklamanızı yazınız.')),
+        SnackBar(
+          content: Text(
+            isTr
+                ? 'Lütfen itiraz açıklamanızı yazınız.'
+                : 'Please enter your appeal explanation.',
+          ),
+        ),
       );
       return;
     }
@@ -63,9 +71,13 @@ class _BannedScreenState extends State<BannedScreen> {
         if (success && mounted) {
           setState(() => _hasAppealed = true);
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('✓ İtirazınız yöneticiye iletildi. İncelenecektir.'),
-              backgroundColor: Color(0xFF16A34A),
+            SnackBar(
+              content: Text(
+                isTr
+                    ? '✓ İtirazınız yöneticiye iletildi. İncelenecektir.'
+                    : '✓ Your appeal has been submitted and will be reviewed.',
+              ),
+              backgroundColor: const Color(0xFF16A34A),
             ),
           );
         }
@@ -75,7 +87,7 @@ class _BannedScreenState extends State<BannedScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Hata: $e')),
+          SnackBar(content: Text(isTr ? 'Hata: $e' : 'Error: $e')),
         );
       }
     } finally {
@@ -88,22 +100,25 @@ class _BannedScreenState extends State<BannedScreen> {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
+    final isTr = context.l10n.localeName == 'tr';
 
     final untilStr = widget.until != null
         ? DateFormat('dd.MM.yyyy HH:mm').format(widget.until!)
-        : 'Süresiz (Yönetici İncelemesi)';
+        : (isTr
+            ? 'Süresiz (Yönetici İncelemesi)'
+            : 'Indefinite (Admin Review)');
 
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
-        title: const Text('Hesap Durumu'),
+        title: Text(isTr ? 'Hesap Durumu' : 'Account Status'),
         automaticallyImplyLeading: false,
         actions: [
           if (widget.onSignOut != null)
             IconButton(
               key: const Key('banned_sign_out_button'),
               icon: const Icon(Icons.logout_rounded),
-              tooltip: 'Çıkış Yap',
+              tooltip: isTr ? 'Çıkış Yap' : 'Sign Out',
               onPressed: widget.onSignOut,
             ),
         ],
@@ -131,7 +146,7 @@ class _BannedScreenState extends State<BannedScreen> {
                 ),
                 const SizedBox(height: 20),
                 Text(
-                  'Hesabınız Askıya Alındı',
+                  isTr ? 'Hesabınız Askıya Alındı' : 'Account Suspended',
                   style: theme.textTheme.headlineSmall?.copyWith(
                     fontWeight: FontWeight.w900,
                   ),
@@ -139,7 +154,9 @@ class _BannedScreenState extends State<BannedScreen> {
                 ),
                 const SizedBox(height: 10),
                 Text(
-                  'Topluluk kurallarımız veya içerik güvenliği ihlali nedeniyle hesabınıza geçici/kalıcı kısıtlama uygulanmıştır.',
+                  isTr
+                      ? 'Topluluk kurallarımız veya içerik güvenliği ihlali nedeniyle hesabınıza geçici/kalıcı kısıtlama uygulanmıştır.'
+                      : 'A temporary or permanent restriction has been placed on your account due to a violation of our community or content safety guidelines.',
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: colorScheme.onSurfaceVariant,
                     height: 1.45,
@@ -170,7 +187,7 @@ class _BannedScreenState extends State<BannedScreen> {
                               size: 18, color: colorScheme.error),
                           const SizedBox(width: 8),
                           Text(
-                            'Gerekçe:',
+                            isTr ? 'Gerekçe:' : 'Reason:',
                             style: theme.textTheme.labelLarge?.copyWith(
                               fontWeight: FontWeight.w800,
                               color: colorScheme.error,
@@ -182,7 +199,9 @@ class _BannedScreenState extends State<BannedScreen> {
                       Text(
                         widget.reason.isNotEmpty
                             ? widget.reason
-                            : 'Topluluk güvenliği kurallarına aykırı davranış.',
+                            : (isTr
+                                ? 'Topluluk güvenliği kurallarına aykırı davranış.'
+                                : 'Violation of community safety guidelines.'),
                         style: theme.textTheme.bodyMedium?.copyWith(
                           fontWeight: FontWeight.w600,
                         ),
@@ -194,7 +213,7 @@ class _BannedScreenState extends State<BannedScreen> {
                               size: 18, color: colorScheme.primary),
                           const SizedBox(width: 8),
                           Text(
-                            'Kısıtlama Bitiş:',
+                            isTr ? 'Kısıtlama Bitiş:' : 'Restriction Until:',
                             style: theme.textTheme.labelLarge?.copyWith(
                               fontWeight: FontWeight.w800,
                             ),
@@ -233,9 +252,11 @@ class _BannedScreenState extends State<BannedScreen> {
                           size: 36,
                         ),
                         const SizedBox(height: 10),
-                        const Text(
-                          'İtirazınız İnceleniyor',
-                          style: TextStyle(
+                        Text(
+                          isTr
+                              ? 'İtirazınız İnceleniyor'
+                              : 'Appeal Under Review',
+                          style: const TextStyle(
                             fontWeight: FontWeight.w800,
                             fontSize: 16,
                             color: Color(0xFF16A34A),
@@ -243,7 +264,9 @@ class _BannedScreenState extends State<BannedScreen> {
                         ),
                         const SizedBox(height: 6),
                         Text(
-                          'Yönetici ekibimiz itirazınızı en kısa sürede değerlendirip hesabınızı yeniden inceleyecektir.',
+                          isTr
+                              ? 'Yönetici ekibimiz itirazınızı en kısa sürede değerlendirip hesabınızı yeniden inceleyecektir.'
+                              : 'Our moderation team will review your appeal shortly and reassess your account.',
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: colorScheme.onSurfaceVariant,
                             height: 1.35,
@@ -273,7 +296,7 @@ class _BannedScreenState extends State<BannedScreen> {
                                 color: AppTheme.primaryTeal, size: 20),
                             const SizedBox(width: 8),
                             Text(
-                              'Karara İtiraz Et',
+                              isTr ? 'Karara İtiraz Et' : 'Submit an Appeal',
                               style: theme.textTheme.titleSmall?.copyWith(
                                 fontWeight: FontWeight.w800,
                               ),
@@ -282,7 +305,9 @@ class _BannedScreenState extends State<BannedScreen> {
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          'Bir yanlışlık olduğunu düşünüyorsanız durumu açıklayınız:',
+                          isTr
+                              ? 'Bir yanlışlık olduğunu düşünüyorsanız durumu açıklayınız:'
+                              : 'If you believe this was a mistake, please explain below:',
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: colorScheme.onSurfaceVariant,
                           ),
@@ -294,7 +319,9 @@ class _BannedScreenState extends State<BannedScreen> {
                           maxLines: 4,
                           maxLength: 500,
                           decoration: InputDecoration(
-                            hintText: 'Açıklamanızı buraya yazınız...',
+                            hintText: isTr
+                                ? 'Açıklamanızı buraya yazınız...'
+                                : 'Write your explanation here...',
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(12),
                             ),
@@ -314,7 +341,7 @@ class _BannedScreenState extends State<BannedScreen> {
                                   ),
                                 )
                               : const Icon(Icons.send_rounded),
-                          label: const Text('İtirazımı Gönder'),
+                          label: Text(isTr ? 'İtirazımı Gönder' : 'Submit Appeal'),
                         ),
                       ],
                     ),
@@ -325,7 +352,11 @@ class _BannedScreenState extends State<BannedScreen> {
                   TextButton.icon(
                     onPressed: widget.onSignOut,
                     icon: const Icon(Icons.logout_rounded, size: 18),
-                    label: const Text('Farklı Bir Hesapla Giriş Yap'),
+                    label: Text(
+                      isTr
+                          ? 'Farklı Bir Hesapla Giriş Yap'
+                          : 'Sign In with Another Account',
+                    ),
                   ),
                 ],
               ],

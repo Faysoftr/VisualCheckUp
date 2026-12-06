@@ -202,7 +202,9 @@ class _HealthChatScreenState extends State<HealthChatScreen> {
               ),
               const SizedBox(height: 16),
               Text(
-                'Günlük Mesaj Limiti Doldu 💬',
+                sheetCtx.l10n.localeName == 'tr'
+                    ? 'Günlük Mesaj Limiti Doldu 💬'
+                    : 'Daily Message Limit Reached 💬',
                 textAlign: TextAlign.center,
                 style: theme.textTheme.titleLarge?.copyWith(
                   fontWeight: FontWeight.w800,
@@ -210,9 +212,13 @@ class _HealthChatScreenState extends State<HealthChatScreen> {
               ),
               const SizedBox(height: 10),
               Text(
-                sub.isPro
-                    ? 'Pro üyelikte günlük 500 mesaj kotanızı doldurdunuz. Mesaj hakkınız her gece yarısı sıfırlanır.'
-                    : 'Ücretsiz üyelikte günde en fazla 10 mesaj gönderebilirsiniz. Bugünkü mesaj kotanız doldu.\n\nVisualCheckUp Pro ile günde 500 mesaja kadar mesajlaşabilir, günde 20 tabak kalori analizi yapabilir ve reklamsız topluluk deneyiminin tadını çıkarabilirsiniz.',
+                sheetCtx.l10n.localeName == 'tr'
+                    ? (sub.isPro
+                        ? 'Pro üyelikte günlük 500 mesaj kotanızı doldurdunuz. Mesaj hakkınız her gece yarısı sıfırlanır.'
+                        : 'Ücretsiz üyelikte günde en fazla 10 mesaj gönderebilirsiniz. Bugünkü mesaj kotanız doldu.\n\nVisualCheckUp Pro ile günde 500 mesaja kadar mesajlaşabilir, günde 20 tabak kalori analizi yapabilir ve reklamsız topluluk deneyiminin tadını çıkarabilirsiniz.')
+                    : (sub.isPro
+                        ? 'You have reached your Pro daily limit of 500 messages. Your quota resets every midnight.'
+                        : 'On the free plan you can send up to 10 messages per day, and today\'s quota is used up.\n\nUpgrade to VisualCheckUp Pro for up to 500 messages/day, 20 plate calorie analyses/day, and an ad-free community experience.'),
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: colorScheme.onSurfaceVariant,
@@ -238,9 +244,11 @@ class _HealthChatScreenState extends State<HealthChatScreen> {
                       );
                     },
                     icon: const Icon(Icons.workspace_premium_rounded),
-                    label: const Text(
-                      'Pro\'ya Yükselt (Günde 500 Mesaj)',
-                      style: TextStyle(fontWeight: FontWeight.w700),
+                    label: Text(
+                      sheetCtx.l10n.localeName == 'tr'
+                          ? 'Pro\'ya Yükselt (Günde 500 Mesaj)'
+                          : 'Upgrade to Pro (500 Messages/Day)',
+                      style: const TextStyle(fontWeight: FontWeight.w700),
                     ),
                   ),
                 ),
@@ -250,7 +258,9 @@ class _HealthChatScreenState extends State<HealthChatScreen> {
                 width: double.infinity,
                 child: TextButton(
                   onPressed: () => Navigator.of(sheetCtx).pop(),
-                  child: const Text('Anladım'),
+                  child: Text(
+                    sheetCtx.l10n.localeName == 'tr' ? 'Anladım' : 'Got It',
+                  ),
                 ),
               ),
             ],

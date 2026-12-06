@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:visualcheckup/core/l10n/l10n_extensions.dart';
 import 'package:visualcheckup/core/theme/app_theme.dart';
 import 'package:visualcheckup/features/admin/domain/admin_models.dart';
 import 'package:visualcheckup/features/admin/presentation/widgets/global_announcement_and_promo_banners.dart';
@@ -79,6 +80,7 @@ class _GrowthBmiScreenState extends State<GrowthBmiScreen>
   }
 
   Future<void> _openAddAdultMeasurement() async {
+    final isTr = context.l10n.localeName == 'tr';
     final last = _adultLogs.isNotEmpty ? _adultLogs.first : null;
     final created = await showModalBottomSheet<AdultBodyMeasurement>(
       context: context,
@@ -86,7 +88,9 @@ class _GrowthBmiScreenState extends State<GrowthBmiScreen>
       useSafeArea: true,
       showDragHandle: true,
       builder: (_) => _AddBodyMeasurementSheet(
-        title: 'Boy & Kilo Ölçümü Ekle (Ben)',
+        title: isTr
+            ? 'Boy & Kilo Ölçümü Ekle (Ben)'
+            : 'Add Height & Weight (Me)',
         initialHeightCm: last?.heightCm,
         initialWeightKg: last?.weightKg,
         onBuild: (date, h, w, note) => AdultBodyMeasurement(
@@ -105,17 +109,20 @@ class _GrowthBmiScreenState extends State<GrowthBmiScreen>
   }
 
   Future<void> _openEditAdultMeasurement(AdultBodyMeasurement item) async {
+    final isTr = context.l10n.localeName == 'tr';
     final updated = await showModalBottomSheet<AdultBodyMeasurement>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
       showDragHandle: true,
       builder: (_) => _AddBodyMeasurementSheet<AdultBodyMeasurement>(
-        title: 'Boy & Kilo Ölçümünü Düzenle (Ben)',
+        title: isTr
+            ? 'Boy & Kilo Ölçümünü Düzenle (Ben)'
+            : 'Edit Height & Weight (Me)',
         initialHeightCm: item.heightCm,
         initialWeightKg: item.weightKg,
         initialDate: item.recordedAt,
-        submitLabel: 'Değişiklikleri Kaydet',
+        submitLabel: isTr ? 'Değişiklikleri Kaydet' : 'Save Changes',
         onBuild: (date, h, w, note) => AdultBodyMeasurement(
           id: item.id,
           recordedAt: date,
@@ -162,17 +169,20 @@ class _GrowthBmiScreenState extends State<GrowthBmiScreen>
   }
 
   Future<void> _confirmDeleteChild(ChildProfile child) async {
+    final isTr = context.l10n.localeName == 'tr';
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Çocuk Profilini Sil'),
+        title: Text(isTr ? 'Çocuk Profilini Sil' : 'Delete Child Profile'),
         content: Text(
-          '${child.name} profili ve tüm kayıtlı ölçümleri silinecek. Devam etmek istiyor musunuz?',
+          isTr
+              ? '${child.name} profili ve tüm kayıtlı ölçümleri silinecek. Devam etmek istiyor musunuz?'
+              : 'All measurements and profile data for ${child.name} will be deleted. Continue?',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Vazgeç'),
+            child: Text(isTr ? 'Vazgeç' : 'Cancel'),
           ),
           FilledButton(
             style: FilledButton.styleFrom(
@@ -180,7 +190,7 @@ class _GrowthBmiScreenState extends State<GrowthBmiScreen>
               foregroundColor: Theme.of(dialogContext).colorScheme.onError,
             ),
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Sil'),
+            child: Text(isTr ? 'Sil' : 'Delete'),
           ),
         ],
       ),
@@ -192,6 +202,7 @@ class _GrowthBmiScreenState extends State<GrowthBmiScreen>
   }
 
   Future<void> _openAddChildMeasurement(ChildProfile child) async {
+    final isTr = context.l10n.localeName == 'tr';
     final logs = _childLogs.where((m) => m.childId == child.id).toList();
     final last = logs.isNotEmpty ? logs.first : null;
     final created = await showModalBottomSheet<ChildGrowthMeasurement>(
@@ -200,7 +211,9 @@ class _GrowthBmiScreenState extends State<GrowthBmiScreen>
       useSafeArea: true,
       showDragHandle: true,
       builder: (_) => _AddBodyMeasurementSheet<ChildGrowthMeasurement>(
-        title: '${child.name} • Boy & Kilo Ölçümü',
+        title: isTr
+            ? '${child.name} • Boy & Kilo Ölçümü'
+            : '${child.name} • Height & Weight',
         initialHeightCm: last?.heightCm,
         initialWeightKg: last?.weightKg,
         onBuild: (date, h, w, note) => ChildGrowthMeasurement(
@@ -223,17 +236,20 @@ class _GrowthBmiScreenState extends State<GrowthBmiScreen>
     ChildProfile child,
     ChildGrowthMeasurement m,
   ) async {
+    final isTr = context.l10n.localeName == 'tr';
     final updated = await showModalBottomSheet<ChildGrowthMeasurement>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
       showDragHandle: true,
       builder: (_) => _AddBodyMeasurementSheet<ChildGrowthMeasurement>(
-        title: '${child.name} • Ölçümü Düzenle',
+        title: isTr
+            ? '${child.name} • Ölçümü Düzenle'
+            : '${child.name} • Edit Measurement',
         initialHeightCm: m.heightCm,
         initialWeightKg: m.weightKg,
         initialDate: m.recordedAt,
-        submitLabel: 'Değişiklikleri Kaydet',
+        submitLabel: isTr ? 'Değişiklikleri Kaydet' : 'Save Changes',
         onBuild: (date, h, w, note) => ChildGrowthMeasurement(
           id: m.id,
           childId: child.id,
@@ -252,22 +268,27 @@ class _GrowthBmiScreenState extends State<GrowthBmiScreen>
 
   @override
   Widget build(BuildContext context) {
+    final isTr = context.l10n.localeName == 'tr';
     final onAdultTab = _tabController.index == 0;
     final selectedChild = _selectedChild;
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Boy, Kilo & VKİ • Çocuklarım'),
+        title: Text(
+          isTr
+              ? 'Boy, Kilo & VKİ • Çocuklarım'
+              : 'Height, Weight & BMI • Kids Growth',
+        ),
         bottom: TabBar(
           controller: _tabController,
-          tabs: const [
+          tabs: [
             Tab(
-              icon: Icon(Icons.monitor_weight_outlined, size: 18),
-              text: 'Ben (VKİ)',
+              icon: const Icon(Icons.monitor_weight_outlined, size: 18),
+              text: isTr ? 'Ben (VKİ)' : 'Me (BMI)',
             ),
             Tab(
-              icon: Icon(Icons.child_care_outlined, size: 18),
-              text: 'Çocuklarım',
+              icon: const Icon(Icons.child_care_outlined, size: 18),
+              text: isTr ? 'Çocuklarım' : 'My Children',
             ),
           ],
         ),
@@ -280,9 +301,13 @@ class _GrowthBmiScreenState extends State<GrowthBmiScreen>
                 : _openAddChild),
         icon: const Icon(Icons.add_rounded),
         label: Text(
-          onAdultTab
-              ? 'Boy & Kilo Ekle'
-              : (selectedChild != null ? 'Ölçüm Ekle' : 'Çocuk Ekle'),
+          isTr
+              ? (onAdultTab
+                  ? 'Boy & Kilo Ekle'
+                  : (selectedChild != null ? 'Ölçüm Ekle' : 'Çocuk Ekle'))
+              : (onAdultTab
+                  ? 'Add Height & Weight'
+                  : (selectedChild != null ? 'Add Measurement' : 'Add Child')),
         ),
       ),
       body: _loading
@@ -290,14 +315,14 @@ class _GrowthBmiScreenState extends State<GrowthBmiScreen>
           : TabBarView(
               controller: _tabController,
               children: [
-                _buildAdultTab(context),
-                _buildChildrenTab(context),
+                _buildAdultTab(context, isTr),
+                _buildChildrenTab(context, isTr),
               ],
             ),
     );
   }
 
-  Widget _buildAdultTab(BuildContext context) {
+  Widget _buildAdultTab(BuildContext context, bool isTr) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final df = DateFormat('dd.MM.yyyy');
@@ -320,14 +345,18 @@ class _GrowthBmiScreenState extends State<GrowthBmiScreen>
               ),
               const SizedBox(height: 16),
               Text(
-                'Henüz boy & kilo kaydı yok',
+                isTr
+                    ? 'Henüz boy & kilo kaydı yok'
+                    : 'No height & weight logs yet',
                 style: theme.textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.w700,
                 ),
               ),
               const SizedBox(height: 6),
               Text(
-                'Boy ve kilonuzu girerek Vücut Kitle İndeksinizi (VKİ), ideal kilo aralığınızı ve zaman içi değişiminizi takip edin.',
+                isTr
+                    ? 'Boy ve kilonuzu girerek Vücut Kitle İndeksinizi (VKİ), ideal kilo aralığınızı ve zaman içi değişiminizi takip edin.'
+                    : 'Enter your height and weight to track Body Mass Index (BMI), healthy weight range, and trends over time.',
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: colorScheme.onSurfaceVariant,
@@ -338,7 +367,11 @@ class _GrowthBmiScreenState extends State<GrowthBmiScreen>
               FilledButton.icon(
                 onPressed: _openAddAdultMeasurement,
                 icon: const Icon(Icons.add_rounded),
-                label: const Text('İlk Boy & Kilo Ölçümünü Ekle'),
+                label: Text(
+                  isTr
+                      ? 'İlk Boy & Kilo Ölçümünü Ekle'
+                      : 'Add First Height & Weight',
+                ),
               ),
             ],
           ),
@@ -371,7 +404,9 @@ class _GrowthBmiScreenState extends State<GrowthBmiScreen>
                   children: [
                     Expanded(
                       child: Text(
-                        'Vücut Kitle İndeksi (VKİ)',
+                        isTr
+                            ? 'Vücut Kitle İndeksi (VKİ)'
+                            : 'Body Mass Index (BMI)',
                         style: theme.textTheme.titleSmall?.copyWith(
                           fontWeight: FontWeight.w800,
                         ),
@@ -379,7 +414,7 @@ class _GrowthBmiScreenState extends State<GrowthBmiScreen>
                     ),
                     IconButton(
                       visualDensity: VisualDensity.compact,
-                      tooltip: 'Son ölçümü düzenle',
+                      tooltip: isTr ? 'Son ölçümü düzenle' : 'Edit latest',
                       icon: const Icon(Icons.edit_outlined, size: 18),
                       onPressed: () => _openEditAdultMeasurement(latest),
                     ),
@@ -393,7 +428,7 @@ class _GrowthBmiScreenState extends State<GrowthBmiScreen>
                         borderRadius: BorderRadius.circular(14),
                       ),
                       child: Text(
-                        cat.label,
+                        cat.localizedLabel(isTr),
                         style: TextStyle(
                           color: cat.color,
                           fontWeight: FontWeight.w800,
@@ -440,8 +475,11 @@ class _GrowthBmiScreenState extends State<GrowthBmiScreen>
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Text(
-                    'İdeal Kilo Aralığınız (${latest.heightCm.toStringAsFixed(0)} cm): '
-                    '${ideal.minKg.toStringAsFixed(1)} – ${ideal.maxKg.toStringAsFixed(1)} kg',
+                    isTr
+                        ? 'İdeal Kilo Aralığınız (${latest.heightCm.toStringAsFixed(0)} cm): '
+                            '${ideal.minKg.toStringAsFixed(1)} – ${ideal.maxKg.toStringAsFixed(1)} kg'
+                        : 'Healthy Weight Range (${latest.heightCm.toStringAsFixed(0)} cm): '
+                            '${ideal.minKg.toStringAsFixed(1)} – ${ideal.maxKg.toStringAsFixed(1)} kg',
                     style: theme.textTheme.bodySmall?.copyWith(
                       fontWeight: FontWeight.w700,
                       color: colorScheme.primary,
@@ -450,7 +488,7 @@ class _GrowthBmiScreenState extends State<GrowthBmiScreen>
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  cat.advice,
+                  cat.localizedAdvice(isTr),
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: colorScheme.onSurfaceVariant,
                     height: 1.4,
@@ -469,7 +507,9 @@ class _GrowthBmiScreenState extends State<GrowthBmiScreen>
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Kilo Değişim Grafiği (kg)',
+                    isTr
+                        ? 'Kilo Değişim Grafiği (kg)'
+                        : 'Weight Trend Chart (kg)',
                     style: theme.textTheme.titleSmall?.copyWith(
                       fontWeight: FontWeight.w700,
                     ),
@@ -496,7 +536,9 @@ class _GrowthBmiScreenState extends State<GrowthBmiScreen>
         ],
         const SizedBox(height: 14),
         Text(
-          'Ölçüm Geçmişi (${_adultLogs.length})',
+          isTr
+              ? 'Ölçüm Geçmişi (${_adultLogs.length})'
+              : 'Measurement History (${_adultLogs.length})',
           style: theme.textTheme.titleSmall?.copyWith(
             fontWeight: FontWeight.w700,
           ),
@@ -524,14 +566,16 @@ class _GrowthBmiScreenState extends State<GrowthBmiScreen>
                 style: const TextStyle(fontWeight: FontWeight.w700),
               ),
               subtitle: Text(
-                '${df.format(item.recordedAt)} • VKİ: ${item.bmi.toStringAsFixed(1)} (${GrowthCalculator.classifyAdultBmi(item.bmi).label})',
+                isTr
+                    ? '${df.format(item.recordedAt)} • VKİ: ${item.bmi.toStringAsFixed(1)} (${GrowthCalculator.classifyAdultBmi(item.bmi).localizedLabel(true)})'
+                    : '${df.format(item.recordedAt)} • BMI: ${item.bmi.toStringAsFixed(1)} (${GrowthCalculator.classifyAdultBmi(item.bmi).localizedLabel(false)})',
               ),
               trailing: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   IconButton(
                     key: Key('edit_adult_measurement_${item.id}'),
-                    tooltip: 'Düzenle',
+                    tooltip: isTr ? 'Düzenle' : 'Edit',
                     visualDensity: VisualDensity.compact,
                     padding: EdgeInsets.zero,
                     constraints: const BoxConstraints(
@@ -542,7 +586,7 @@ class _GrowthBmiScreenState extends State<GrowthBmiScreen>
                     onPressed: () => _openEditAdultMeasurement(item),
                   ),
                   IconButton(
-                    tooltip: 'Sil',
+                    tooltip: isTr ? 'Sil' : 'Delete',
                     visualDensity: VisualDensity.compact,
                     padding: EdgeInsets.zero,
                     constraints: const BoxConstraints(
@@ -563,7 +607,7 @@ class _GrowthBmiScreenState extends State<GrowthBmiScreen>
     );
   }
 
-  Widget _buildChildrenTab(BuildContext context) {
+  Widget _buildChildrenTab(BuildContext context, bool isTr) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final df = DateFormat('dd.MM.yyyy');
@@ -586,14 +630,18 @@ class _GrowthBmiScreenState extends State<GrowthBmiScreen>
               ),
               const SizedBox(height: 16),
               Text(
-                'Çocuklarınız için büyüme takibi',
+                isTr
+                    ? 'Çocuklarınız için büyüme takibi'
+                    : 'Child Growth & Percentile Tracking',
                 style: theme.textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.w700,
                 ),
               ),
               const SizedBox(height: 6),
               Text(
-                'Çocuğunuzu (ad, doğum tarihi, cinsiyet) ekleyin; boy, kilo ve yaşa göre VKİ değerlerini WHO (0–18 yaş) persentil skalasına göre otomatik hesaplayalım.',
+                isTr
+                    ? 'Çocuğunuzu (ad, doğum tarihi, cinsiyet) ekleyin; boy, kilo ve yaşa göre VKİ değerlerini WHO (0–18 yaş) persentil skalasına göre otomatik hesaplayalım.'
+                    : 'Add your child (name, birth date, sex) to track height, weight, and BMI-for-age against WHO (0–18 yr) percentile curves.',
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: colorScheme.onSurfaceVariant,
@@ -604,7 +652,7 @@ class _GrowthBmiScreenState extends State<GrowthBmiScreen>
               FilledButton.icon(
                 onPressed: _openAddChild,
                 icon: const Icon(Icons.person_add_alt_1_outlined),
-                label: const Text('İlk Çocuğu Ekle'),
+                label: Text(isTr ? 'İlk Çocuğu Ekle' : 'Add First Child'),
               ),
             ],
           ),
@@ -616,7 +664,11 @@ class _GrowthBmiScreenState extends State<GrowthBmiScreen>
     final logs = _childLogs.where((m) => m.childId == child.id).toList();
     final latest = logs.isNotEmpty ? logs.first : null;
     final eval = latest != null
-        ? GrowthCalculator.evaluateChild(child: child, measurement: latest)
+        ? GrowthCalculator.evaluateChild(
+            child: child,
+            measurement: latest,
+            isTr: isTr,
+          )
         : null;
     final chronological = [...logs]
       ..sort((a, b) => a.recordedAt.compareTo(b.recordedAt));
@@ -637,7 +689,9 @@ class _GrowthBmiScreenState extends State<GrowthBmiScreen>
                         : Icons.boy_rounded,
                     size: 18,
                   ),
-                  label: Text('${c.name} (${c.formattedAgeAt(DateTime.now())})'),
+                  label: Text(
+                    '${c.name} (${c.formattedAgeAt(DateTime.now(), isTr: isTr)})',
+                  ),
                   selected: c.id == child.id,
                   onSelected: (_) => setState(() => _selectedChildId = c.id),
                 ),
@@ -645,7 +699,7 @@ class _GrowthBmiScreenState extends State<GrowthBmiScreen>
               ],
               ActionChip(
                 avatar: const Icon(Icons.add_rounded, size: 16),
-                label: const Text('Çocuk Ekle'),
+                label: Text(isTr ? 'Çocuk Ekle' : 'Add Child'),
                 onPressed: _openAddChild,
               ),
             ],
@@ -678,7 +732,9 @@ class _GrowthBmiScreenState extends State<GrowthBmiScreen>
                         ),
                       ),
                       Text(
-                        '${child.gender.label} • Doğum: ${df.format(child.birthDate)}',
+                        isTr
+                            ? '${child.gender.localizedLabel(true)} • Doğum: ${df.format(child.birthDate)}'
+                            : '${child.gender.localizedLabel(false)} • Born: ${df.format(child.birthDate)}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.bodySmall?.copyWith(
@@ -698,11 +754,11 @@ class _GrowthBmiScreenState extends State<GrowthBmiScreen>
                   ),
                   onPressed: () => _openEditChild(child),
                   icon: const Icon(Icons.edit_outlined, size: 17),
-                  label: const Text('Düzenle'),
+                  label: Text(isTr ? 'Düzenle' : 'Edit'),
                 ),
                 IconButton(
                   key: const Key('delete_child_button'),
-                  tooltip: 'Profili Sil',
+                  tooltip: isTr ? 'Profili Sil' : 'Delete Profile',
                   visualDensity: VisualDensity.compact,
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(
@@ -729,14 +785,18 @@ class _GrowthBmiScreenState extends State<GrowthBmiScreen>
               child: Column(
                 children: [
                   Text(
-                    '${child.name} için henüz ölçüm eklenmedi',
+                    isTr
+                        ? '${child.name} için henüz ölçüm eklenmedi'
+                        : 'No measurements logged for ${child.name} yet',
                     style: theme.textTheme.titleSmall?.copyWith(
                       fontWeight: FontWeight.w700,
                     ),
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    'Boy ve kilo girerek WHO 0–18 yaş persentil skalasını hemen hesaplayın.',
+                    isTr
+                        ? 'Boy ve kilo girerek WHO 0–18 yaş persentil skalasını hemen hesaplayın.'
+                        : 'Enter height and weight to view WHO 0–18 year growth percentiles immediately.',
                     textAlign: TextAlign.center,
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: colorScheme.onSurfaceVariant,
@@ -746,7 +806,9 @@ class _GrowthBmiScreenState extends State<GrowthBmiScreen>
                   FilledButton.tonalIcon(
                     onPressed: () => _openAddChildMeasurement(child),
                     icon: const Icon(Icons.straighten_outlined),
-                    label: const Text('İlk Ölçümü Ekle'),
+                    label: Text(
+                      isTr ? 'İlk Ölçümü Ekle' : 'Add First Measurement',
+                    ),
                   ),
                 ],
               ),
@@ -766,7 +828,9 @@ class _GrowthBmiScreenState extends State<GrowthBmiScreen>
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       Text(
-                        '${child.name} • Büyüme Skalası (WHO)',
+                        isTr
+                            ? '${child.name} • Büyüme Skalası (WHO)'
+                            : '${child.name} • Growth Percentiles (WHO)',
                         style: theme.textTheme.titleSmall?.copyWith(
                           fontWeight: FontWeight.w800,
                         ),
@@ -775,7 +839,7 @@ class _GrowthBmiScreenState extends State<GrowthBmiScreen>
                         visualDensity: VisualDensity.compact,
                         materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         label: Text(
-                          '${child.gender.label} • ${eval.ageLabel}',
+                          '${child.gender.localizedLabel(isTr)} • ${eval.ageLabel}',
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
@@ -783,17 +847,17 @@ class _GrowthBmiScreenState extends State<GrowthBmiScreen>
                   ),
                   const SizedBox(height: 12),
                   _PercentileScaleRow(
-                    title: 'Boy (Yaşa Göre Boy)',
+                    title: isTr ? 'Boy (Yaşa Göre Boy)' : 'Height-for-Age',
                     result: eval.heightPercentile,
                   ),
                   const Divider(height: 22),
                   _PercentileScaleRow(
-                    title: 'Kilo (Yaşa Göre Kilo)',
+                    title: isTr ? 'Kilo (Yaşa Göre Kilo)' : 'Weight-for-Age',
                     result: eval.weightPercentile,
                   ),
                   const Divider(height: 22),
                   _PercentileScaleRow(
-                    title: 'Çocuk VKİ (Yaşa Göre BMI)',
+                    title: isTr ? 'Çocuk VKİ (Yaşa Göre BMI)' : 'BMI-for-Age',
                     result: eval.bmiPercentile,
                   ),
                   const SizedBox(height: 14),
@@ -826,7 +890,9 @@ class _GrowthBmiScreenState extends State<GrowthBmiScreen>
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '${child.name} • Boy Gelişim Eğrisi (cm)',
+                      isTr
+                          ? '${child.name} • Boy Gelişim Eğrisi (cm)'
+                          : '${child.name} • Height Growth Curve (cm)',
                       style: theme.textTheme.titleSmall?.copyWith(
                         fontWeight: FontWeight.w700,
                       ),
@@ -852,7 +918,9 @@ class _GrowthBmiScreenState extends State<GrowthBmiScreen>
 
           const SizedBox(height: 14),
           Text(
-            '${child.name} Ölçüm Geçmişi (${logs.length})',
+            isTr
+                ? '${child.name} Ölçüm Geçmişi (${logs.length})'
+                : '${child.name} Measurements (${logs.length})',
             style: theme.textTheme.titleSmall?.copyWith(
               fontWeight: FontWeight.w700,
             ),
@@ -867,14 +935,16 @@ class _GrowthBmiScreenState extends State<GrowthBmiScreen>
                   style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
                 subtitle: Text(
-                  '${df.format(m.recordedAt)} (${child.formattedAgeAt(m.recordedAt)}) • VKİ: ${m.bmi.toStringAsFixed(1)}',
+                  isTr
+                      ? '${df.format(m.recordedAt)} (${child.formattedAgeAt(m.recordedAt, isTr: true)}) • VKİ: ${m.bmi.toStringAsFixed(1)}'
+                      : '${df.format(m.recordedAt)} (${child.formattedAgeAt(m.recordedAt, isTr: false)}) • BMI: ${m.bmi.toStringAsFixed(1)}',
                 ),
                 trailing: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     IconButton(
                       key: Key('edit_child_measurement_${m.id}'),
-                      tooltip: 'Düzenle',
+                      tooltip: isTr ? 'Düzenle' : 'Edit',
                       visualDensity: VisualDensity.compact,
                       padding: EdgeInsets.zero,
                       constraints: const BoxConstraints(
@@ -885,7 +955,7 @@ class _GrowthBmiScreenState extends State<GrowthBmiScreen>
                       onPressed: () => _openEditChildMeasurement(child, m),
                     ),
                     IconButton(
-                      tooltip: 'Sil',
+                      tooltip: isTr ? 'Sil' : 'Delete',
                       visualDensity: VisualDensity.compact,
                       padding: EdgeInsets.zero,
                       constraints: const BoxConstraints(
@@ -985,6 +1055,7 @@ class _PercentileScaleRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final isTr = context.l10n.localeName == 'tr';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1018,7 +1089,9 @@ class _PercentileScaleRow extends StatelessWidget {
         ),
         const SizedBox(height: 4),
         Text(
-          '${result.band.label}  •  Medyan (P50): ${result.p50.toStringAsFixed(1)} ${result.unit}',
+          isTr
+              ? '${result.band.localizedLabel(true)}  •  Medyan (P50): ${result.p50.toStringAsFixed(1)} ${result.unit}'
+              : '${result.band.localizedLabel(false)}  •  Median (P50): ${result.p50.toStringAsFixed(1)} ${result.unit}',
           style: theme.textTheme.bodySmall?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,
           ),
@@ -1104,14 +1177,14 @@ class _AddBodyMeasurementSheet<T> extends StatefulWidget {
     this.initialHeightCm,
     this.initialWeightKg,
     this.initialDate,
-    this.submitLabel = 'Kaydet ve Hesapla',
+    this.submitLabel,
   });
 
   final String title;
   final double? initialHeightCm;
   final double? initialWeightKg;
   final DateTime? initialDate;
-  final String submitLabel;
+  final String? submitLabel;
   final T Function(DateTime date, double heightCm, double weightKg, String? note)
       onBuild;
 
@@ -1147,11 +1220,14 @@ class _AddBodyMeasurementSheetState<T>
   }
 
   void _save() {
+    final isTr = context.l10n.localeName == 'tr';
     final h = double.tryParse(_heightController.text.trim().replaceAll(',', '.'));
     final w = double.tryParse(_weightController.text.trim().replaceAll(',', '.'));
     if (h == null || w == null || h < 30 || h > 250 || w < 1.5 || w > 300) {
       setState(() {
-        _errorText = 'Lütfen geçerli boy (30–250 cm) ve kilo (1.5–300 kg) girin.';
+        _errorText = isTr
+            ? 'Lütfen geçerli boy (30–250 cm) ve kilo (1.5–300 kg) girin.'
+            : 'Please enter valid height (30–250 cm) and weight (1.5–300 kg).';
       });
       return;
     }
@@ -1161,6 +1237,7 @@ class _AddBodyMeasurementSheetState<T>
   @override
   Widget build(BuildContext context) {
     final df = DateFormat('dd.MM.yyyy');
+    final isTr = context.l10n.localeName == 'tr';
     return Padding(
       padding: EdgeInsets.only(
         left: 16,
@@ -1188,10 +1265,10 @@ class _AddBodyMeasurementSheetState<T>
                     if (_errorText != null) setState(() => _errorText = null);
                   },
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  decoration: const InputDecoration(
-                    labelText: 'Boy (cm)',
-                    hintText: 'Örn: 172',
-                    border: OutlineInputBorder(),
+                  decoration: InputDecoration(
+                    labelText: isTr ? 'Boy (cm)' : 'Height (cm)',
+                    hintText: isTr ? 'Örn: 172' : 'e.g. 172',
+                    border: const OutlineInputBorder(),
                     isDense: true,
                   ),
                 ),
@@ -1204,10 +1281,10 @@ class _AddBodyMeasurementSheetState<T>
                     if (_errorText != null) setState(() => _errorText = null);
                   },
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  decoration: const InputDecoration(
-                    labelText: 'Kilo (kg)',
-                    hintText: 'Örn: 68.5',
-                    border: OutlineInputBorder(),
+                  decoration: InputDecoration(
+                    labelText: isTr ? 'Kilo (kg)' : 'Weight (kg)',
+                    hintText: isTr ? 'Örn: 68.5' : 'e.g. 68.5',
+                    border: const OutlineInputBorder(),
                     isDense: true,
                   ),
                 ),
@@ -1239,13 +1316,20 @@ class _AddBodyMeasurementSheetState<T>
               }
             },
             icon: const Icon(Icons.calendar_today_outlined, size: 16),
-            label: Text('Ölçüm Tarihi: ${df.format(_date)}'),
+            label: Text(
+              isTr
+                  ? 'Ölçüm Tarihi: ${df.format(_date)}'
+                  : 'Date: ${df.format(_date)}',
+            ),
           ),
           const SizedBox(height: 14),
           FilledButton.icon(
             onPressed: _save,
             icon: const Icon(Icons.check_rounded),
-            label: Text(widget.submitLabel),
+            label: Text(
+              widget.submitLabel ??
+                  (isTr ? 'Kaydet ve Hesapla' : 'Save & Calculate'),
+            ),
           ),
         ],
       ),
@@ -1287,9 +1371,13 @@ class _AddChildSheetState extends State<_AddChildSheet> {
   }
 
   void _save() {
+    final isTr = context.l10n.localeName == 'tr';
     final name = _nameController.text.trim();
     if (name.isEmpty) {
-      setState(() => _errorText = 'Lütfen çocuğun adını girin.');
+      setState(
+        () => _errorText =
+            isTr ? 'Lütfen çocuğun adını girin.' : 'Please enter the child\'s name.',
+      );
       return;
     }
     Navigator.of(context).pop(
@@ -1306,6 +1394,7 @@ class _AddChildSheetState extends State<_AddChildSheet> {
   @override
   Widget build(BuildContext context) {
     final df = DateFormat('dd.MM.yyyy');
+    final isTr = context.l10n.localeName == 'tr';
     return Padding(
       padding: EdgeInsets.only(
         left: 16,
@@ -1318,7 +1407,9 @@ class _AddChildSheetState extends State<_AddChildSheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            _isEditing ? 'Çocuk Profilini Düzenle' : 'Çocuk Profili Ekle',
+            isTr
+                ? (_isEditing ? 'Çocuk Profilini Düzenle' : 'Çocuk Profili Ekle')
+                : (_isEditing ? 'Edit Child Profile' : 'Add Child Profile'),
             style: Theme.of(context).textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.w800,
                 ),
@@ -1329,10 +1420,10 @@ class _AddChildSheetState extends State<_AddChildSheet> {
             onChanged: (_) {
               if (_errorText != null) setState(() => _errorText = null);
             },
-            decoration: const InputDecoration(
-              labelText: 'Çocuğun Adı',
-              hintText: 'Örn: Zeynep, Ali...',
-              border: OutlineInputBorder(),
+            decoration: InputDecoration(
+              labelText: isTr ? 'Çocuğun Adı' : 'Child\'s Name',
+              hintText: isTr ? 'Örn: Zeynep, Ali...' : 'e.g. Emma, Noah...',
+              border: const OutlineInputBorder(),
               isDense: true,
             ),
           ),
@@ -1349,16 +1440,16 @@ class _AddChildSheetState extends State<_AddChildSheet> {
           ],
           const SizedBox(height: 10),
           SegmentedButton<ChildGender>(
-            segments: const [
+            segments: [
               ButtonSegment(
                 value: ChildGender.girl,
-                icon: Icon(Icons.girl_rounded),
-                label: Text('Kız'),
+                icon: const Icon(Icons.girl_rounded),
+                label: Text(isTr ? 'Kız' : 'Girl'),
               ),
               ButtonSegment(
                 value: ChildGender.boy,
-                icon: Icon(Icons.boy_rounded),
-                label: Text('Erkek'),
+                icon: const Icon(Icons.boy_rounded),
+                label: Text(isTr ? 'Erkek' : 'Boy'),
               ),
             ],
             selected: {_gender},
@@ -1378,13 +1469,21 @@ class _AddChildSheetState extends State<_AddChildSheet> {
               }
             },
             icon: const Icon(Icons.cake_outlined, size: 16),
-            label: Text('Doğum Tarihi: ${df.format(_birthDate)}'),
+            label: Text(
+              isTr
+                  ? 'Doğum Tarihi: ${df.format(_birthDate)}'
+                  : 'Birth Date: ${df.format(_birthDate)}',
+            ),
           ),
           const SizedBox(height: 14),
           FilledButton.icon(
             onPressed: _save,
             icon: const Icon(Icons.check_rounded),
-            label: Text(_isEditing ? 'Değişiklikleri Kaydet' : 'Çocuğu Kaydet'),
+            label: Text(
+              isTr
+                  ? (_isEditing ? 'Değişiklikleri Kaydet' : 'Çocuğu Kaydet')
+                  : (_isEditing ? 'Save Changes' : 'Save Child'),
+            ),
           ),
         ],
       ),

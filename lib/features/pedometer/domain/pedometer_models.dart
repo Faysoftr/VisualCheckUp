@@ -29,6 +29,30 @@ extension WalkActivityModeX on WalkActivityMode {
     }
   }
 
+  String localizedLabel(bool isTr) {
+    if (isTr) return label;
+    switch (this) {
+      case WalkActivityMode.normal:
+        return 'Normal Walk';
+      case WalkActivityMode.running:
+        return 'Running';
+      case WalkActivityMode.mountainHiking:
+        return 'Hiking';
+    }
+  }
+
+  String localizedShortLabel(bool isTr) {
+    if (isTr) return shortLabel;
+    switch (this) {
+      case WalkActivityMode.normal:
+        return 'Normal';
+      case WalkActivityMode.running:
+        return 'Run';
+      case WalkActivityMode.mountainHiking:
+        return 'Hiking';
+    }
+  }
+
   IconData get icon {
     switch (this) {
       case WalkActivityMode.normal:

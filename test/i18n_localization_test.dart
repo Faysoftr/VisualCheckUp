@@ -10,17 +10,25 @@ import 'package:visualcheckup/core/ai/ai_vision_contract.dart';
 import 'package:visualcheckup/core/l10n/locale_controller.dart';
 import 'package:visualcheckup/core/safety/biometric_guard.dart';
 import 'package:visualcheckup/features/auth/domain/auth_user.dart';
+import 'package:visualcheckup/features/breath_lung/presentation/screens/breath_lung_screen.dart';
 import 'package:visualcheckup/features/checkup/data/history_repository.dart';
 import 'package:visualcheckup/features/checkup/domain/analysis_result.dart';
 import 'package:visualcheckup/features/checkup/domain/check_category.dart';
 import 'package:visualcheckup/features/community/data/health_community_repository.dart';
 import 'package:visualcheckup/features/community/domain/health_community_models.dart';
 import 'package:visualcheckup/features/community/presentation/widgets/social_profile_view.dart';
+import 'package:visualcheckup/features/growth/presentation/screens/growth_bmi_screen.dart';
 import 'package:visualcheckup/features/labs_vitals/data/labs_vitals_repository.dart';
 import 'package:visualcheckup/features/labs_vitals/presentation/screens/lab_reports_screen.dart';
 import 'package:visualcheckup/features/labs_vitals/presentation/screens/vitals_tracker_screen.dart';
+import 'package:visualcheckup/features/pedometer/presentation/screens/step_counter_screen.dart';
+import 'package:visualcheckup/features/settings/presentation/screens/privacy_policy_screen.dart';
 import 'package:visualcheckup/features/sobriety/data/sobriety_repository.dart';
 import 'package:visualcheckup/features/sobriety/domain/sobriety_models.dart';
+import 'package:visualcheckup/features/sobriety/presentation/screens/sobriety_tracker_screen.dart';
+import 'package:visualcheckup/features/vein_varicose/presentation/screens/vein_analysis_screen.dart';
+import 'package:visualcheckup/features/water_tracker/presentation/screens/water_tracker_screen.dart';
+import 'package:visualcheckup/features/widgets_hub/presentation/screens/widgets_manager_screen.dart';
 import 'package:visualcheckup/l10n/generated/app_localizations.dart';
 
 void main() {
@@ -530,6 +538,123 @@ void main() {
           isEmpty,
           reason: 'Unexpected overflow errors: $overflowErrors',
         );
+      },
+    );
+
+    testWidgets(
+      'SocialProfileView renders mood pill in English without Turkish suffix',
+      (tester) async {
+        SharedPreferences.setMockInitialValues({});
+        final repo = HealthCommunityRepository(useFirebase: false);
+        const user = AuthUser(
+          id: 'u_mood_en_1',
+          displayName: 'Alex Morgan',
+          provider: AuthProviderType.google,
+        );
+        await repo.saveMyProfile(
+          HealthCommunityProfile(
+            uid: user.id,
+            displayName: 'Alex Morgan',
+            nickname: 'alex_m',
+            mood: HealthMood.energetic,
+            updatedAt: DateTime(2026, 12, 6),
+          ),
+        );
+
+        await tester.pumpWidget(
+          MaterialApp(
+            locale: const Locale('en'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Scaffold(
+              body: SocialProfileView(currentUser: user, repository: repo),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Feeling Energetic'), findsOneWidget);
+        expect(find.textContaining('hissediyor'), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'Tracker, hub, and policy screens render completely in English',
+      (tester) async {
+        tester.view.physicalSize = const Size(430, 932);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+        SharedPreferences.setMockInitialValues({});
+
+        Future<void> pumpEn(Widget screen) async {
+          await tester.pumpWidget(
+            MaterialApp(
+              locale: const Locale('en'),
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              home: screen,
+            ),
+          );
+          await tester.pump(const Duration(milliseconds: 100));
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+
+        // 1. Water & Hydration Tracker
+        await pumpEn(const WaterTrackerScreen());
+        expect(find.text('Water & Hydration Tracker'), findsOneWidget);
+        expect(find.textContaining('Su Takibi'), findsNothing);
+        expect(find.textContaining('Bardak'), findsNothing);
+
+        // 2. Step Counter & Walking
+        await pumpEn(const StepCounterScreen());
+        expect(find.text('Step Counter & Walking'), findsOneWidget);
+        expect(find.text('Select Walking & Activity Mode'), findsOneWidget);
+        expect(find.textContaining('Adım Sayar'), findsNothing);
+        expect(find.textContaining('Günlük Adım Hedefi'), findsNothing);
+        expect(find.textContaining('Sürekli Mod'), findsNothing);
+
+        // 3. Sobriety Tracker
+        await pumpEn(const SobrietyTrackerScreen());
+        expect(find.text('Quit Smoking & Alcohol'), findsOneWidget);
+        expect(find.text('Quit Smoking'), findsOneWidget);
+        expect(find.textContaining('Sigara & Alkol Bırakma'), findsNothing);
+
+        // 4. Growth & BMI
+        await pumpEn(const GrowthBmiScreen());
+        expect(find.text('Height, Weight & BMI • Kids Growth'), findsOneWidget);
+        expect(find.text('Me (BMI)'), findsOneWidget);
+        expect(find.text('My Children'), findsOneWidget);
+        expect(find.textContaining('Boy, Kilo'), findsNothing);
+        expect(find.textContaining('Çocuklarım'), findsNothing);
+
+        // 5. Breath & Lung Health
+        await pumpEn(const BreathLungScreen());
+        expect(find.text('Breath & Lung Health'), findsOneWidget);
+        expect(find.text('Lung Test'), findsOneWidget);
+        expect(find.text('Breathing Exercises'), findsOneWidget);
+        expect(find.textContaining('Nefes & Akciğer'), findsNothing);
+
+        // 6. Vein & Varicose Screening
+        await pumpEn(const VeinAnalysisScreen());
+        expect(find.text('Vein & Varicose Screening'), findsOneWidget);
+        expect(find.text('Camera & CEAP Check'), findsOneWidget);
+        expect(find.text('Preventive Exercises'), findsOneWidget);
+        expect(find.textContaining('Damar & Varis Taraması'), findsNothing);
+
+        // 7. Widget Hub
+        await pumpEn(const WidgetsManagerScreen());
+        expect(find.text('Widget Hub (Android & In-App)'), findsOneWidget);
+        expect(find.text('Android Home Screen Widgets'), findsOneWidget);
+        expect(find.textContaining('Widget Merkezi'), findsNothing);
+        expect(find.textContaining('Su Takibi'), findsNothing);
+
+        // 8. Privacy Policy
+        await pumpEn(const PrivacyPolicyScreen());
+        expect(find.text('Privacy Policy & Data Protection'), findsOneWidget);
+        expect(find.textContaining('Gizlilik Politikası'), findsNothing);
       },
     );
   });

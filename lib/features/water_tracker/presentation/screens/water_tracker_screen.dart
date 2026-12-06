@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:visualcheckup/core/l10n/l10n_extensions.dart';
 import 'package:visualcheckup/core/theme/app_theme.dart';
 import 'package:visualcheckup/features/admin/domain/admin_models.dart';
 import 'package:visualcheckup/features/admin/presentation/widgets/global_announcement_and_promo_banners.dart';
@@ -45,25 +46,26 @@ class _WaterTrackerScreenState extends State<WaterTrackerScreen> {
   }
 
   Future<void> _showCustomAmountDialog() async {
+    final isTr = context.l10n.localeName == 'tr';
     final controller = TextEditingController(text: '250');
     final amount = await showDialog<int>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Özel Su Miktarı Ekle'),
+        title: Text(isTr ? 'Özel Su Miktarı Ekle' : 'Add Custom Water Amount'),
         content: TextField(
           key: const Key('custom_water_input'),
           controller: controller,
           keyboardType: TextInputType.number,
           autofocus: true,
-          decoration: const InputDecoration(
+          decoration: InputDecoration(
             suffixText: 'ml',
-            hintText: 'Örn: 250',
+            hintText: isTr ? 'Örn: 250' : 'e.g. 250',
           ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('İptal'),
+            child: Text(isTr ? 'İptal' : 'Cancel'),
           ),
           FilledButton(
             key: const Key('custom_water_save_btn'),
@@ -73,7 +75,7 @@ class _WaterTrackerScreenState extends State<WaterTrackerScreen> {
                 Navigator.of(ctx).pop(val);
               }
             },
-            child: const Text('Ekle'),
+            child: Text(isTr ? 'Ekle' : 'Add'),
           ),
         ],
       ),
@@ -86,25 +88,30 @@ class _WaterTrackerScreenState extends State<WaterTrackerScreen> {
 
   Future<void> _showEditTargetDialog() async {
     if (_todaySummary == null) return;
+    final isTr = context.l10n.localeName == 'tr';
     final controller =
         TextEditingController(text: _todaySummary!.targetMl.toString());
 
     final newTarget = await showDialog<int>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Günlük Su Hedefini Ayarla'),
+        title: Text(
+          isTr ? 'Günlük Su Hedefini Ayarla' : 'Set Daily Water Goal',
+        ),
         content: TextField(
           controller: controller,
           keyboardType: TextInputType.number,
-          decoration: const InputDecoration(
+          decoration: InputDecoration(
             suffixText: 'ml',
-            helperText: 'Yetişkinler için önerilen: 2000 – 3500 ml',
+            helperText: isTr
+                ? 'Yetişkinler için önerilen: 2000 – 3500 ml'
+                : 'Recommended for adults: 2000 – 3500 ml',
           ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('İptal'),
+            child: Text(isTr ? 'İptal' : 'Cancel'),
           ),
           FilledButton(
             onPressed: () {
@@ -113,7 +120,7 @@ class _WaterTrackerScreenState extends State<WaterTrackerScreen> {
                 Navigator.of(ctx).pop(val);
               }
             },
-            child: const Text('Kaydet'),
+            child: Text(isTr ? 'Kaydet' : 'Save'),
           ),
         ],
       ),
@@ -129,6 +136,7 @@ class _WaterTrackerScreenState extends State<WaterTrackerScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
+    final isTr = context.l10n.localeName == 'tr';
 
     final summary = _todaySummary ??
         DailyWaterSummary(
@@ -140,20 +148,24 @@ class _WaterTrackerScreenState extends State<WaterTrackerScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Row(
+        title: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.water_drop_rounded, color: Color(0xFF0284C7), size: 24),
-            SizedBox(width: 8),
-            Text(
-              'Su Takibi & Hidrasyon',
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+            const Icon(Icons.water_drop_rounded, color: Color(0xFF0284C7), size: 24),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                isTr ? 'Su Takibi & Hidrasyon' : 'Water & Hydration Tracker',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+              ),
             ),
           ],
         ),
         actions: [
           IconButton(
-            tooltip: 'Hedefi Düzenle',
+            tooltip: isTr ? 'Hedefi Düzenle' : 'Edit Goal',
             icon: const Icon(Icons.tune_rounded),
             onPressed: _showEditTargetDialog,
           ),
@@ -171,13 +183,13 @@ class _WaterTrackerScreenState extends State<WaterTrackerScreen> {
                     margin: EdgeInsets.only(bottom: 14),
                   ),
                   // Main Visual Hydration Gauge Card
-                  _buildGaugeCard(summary, isDark),
+                  _buildGaugeCard(summary, isDark, isTr),
                   const SizedBox(height: 20),
 
                   // Quick Add Buttons Row
-                  const Text(
-                    'Hızlı Su Ekle:',
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14.5),
+                  Text(
+                    isTr ? 'Hızlı Su Ekle:' : 'Quick Add Water:',
+                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14.5),
                   ),
                   const SizedBox(height: 10),
                   Row(
@@ -186,7 +198,7 @@ class _WaterTrackerScreenState extends State<WaterTrackerScreen> {
                         child: _buildQuickAddButton(
                           key: const Key('water_add_200'),
                           label: '+200 ml',
-                          subtitle: 'Bardak',
+                          subtitle: isTr ? 'Bardak' : 'Glass',
                           icon: Icons.local_cafe_rounded,
                           amount: 200,
                           isDark: isDark,
@@ -197,7 +209,7 @@ class _WaterTrackerScreenState extends State<WaterTrackerScreen> {
                         child: _buildQuickAddButton(
                           key: const Key('water_add_330'),
                           label: '+330 ml',
-                          subtitle: 'Küçük Şişe',
+                          subtitle: isTr ? 'Küçük Şişe' : 'Small Bottle',
                           icon: Icons.local_drink_rounded,
                           amount: 330,
                           isDark: isDark,
@@ -208,7 +220,7 @@ class _WaterTrackerScreenState extends State<WaterTrackerScreen> {
                         child: _buildQuickAddButton(
                           key: const Key('water_add_500'),
                           label: '+500 ml',
-                          subtitle: 'Büyük Şişe',
+                          subtitle: isTr ? 'Büyük Şişe' : 'Large Bottle',
                           icon: Icons.water_drop_rounded,
                           amount: 500,
                           isDark: isDark,
@@ -226,7 +238,7 @@ class _WaterTrackerScreenState extends State<WaterTrackerScreen> {
                       ),
                     ),
                     icon: const Icon(Icons.add_rounded, size: 20),
-                    label: const Text('Farklı Miktar Ekle'),
+                    label: Text(isTr ? 'Farklı Miktar Ekle' : 'Add Custom Amount'),
                     onPressed: _showCustomAmountDialog,
                   ),
                   const SizedBox(height: 24),
@@ -235,9 +247,9 @@ class _WaterTrackerScreenState extends State<WaterTrackerScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text(
-                        'Bugünkü Kayıtlar',
-                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                      Text(
+                        isTr ? 'Bugünkü Kayıtlar' : 'Today\'s Logs',
+                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
                       ),
                       if (summary.entries.isNotEmpty)
                         TextButton(
@@ -245,7 +257,7 @@ class _WaterTrackerScreenState extends State<WaterTrackerScreen> {
                             await _repository.resetToday();
                             await _loadData();
                           },
-                          child: const Text('Bugünü Sıfırla'),
+                          child: Text(isTr ? 'Bugünü Sıfırla' : 'Reset Today'),
                         ),
                     ],
                   ),
@@ -261,19 +273,24 @@ class _WaterTrackerScreenState extends State<WaterTrackerScreen> {
                           color: isDark ? Colors.white12 : const Color(0xFFE2E8F0),
                         ),
                       ),
-                      child: const Column(
+                      child: Column(
                         children: [
-                          Icon(Icons.opacity_rounded,
+                          const Icon(Icons.opacity_rounded,
                               size: 32, color: Colors.grey),
-                          SizedBox(height: 8),
+                          const SizedBox(height: 8),
                           Text(
-                            'Henüz bugün için su girişi yapmadınız.',
-                            style: TextStyle(color: Colors.grey, fontSize: 13),
+                            isTr
+                                ? 'Henüz bugün için su girişi yapmadınız.'
+                                : 'No water intake logged today yet.',
+                            style: const TextStyle(color: Colors.grey, fontSize: 13),
                           ),
-                          SizedBox(height: 4),
+                          const SizedBox(height: 4),
                           Text(
-                            'Güne bir bardak taze su ile başlamak metabolizmayı canlandırır!',
-                            style: TextStyle(color: Colors.grey, fontSize: 11),
+                            isTr
+                                ? 'Güne bir bardak taze su ile başlamak metabolizmayı canlandırır!'
+                                : 'Starting your day with a fresh glass of water boosts metabolism!',
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(color: Colors.grey, fontSize: 11),
                           ),
                         ],
                       ),
@@ -347,16 +364,18 @@ class _WaterTrackerScreenState extends State<WaterTrackerScreen> {
                         color: const Color(0xFF0284C7).withValues(alpha: 0.3),
                       ),
                     ),
-                    child: const Row(
+                    child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Icon(Icons.tips_and_updates_rounded,
+                        const Icon(Icons.tips_and_updates_rounded,
                             color: Color(0xFF0284C7), size: 20),
-                        SizedBox(width: 10),
+                        const SizedBox(width: 10),
                         Expanded(
                           child: Text(
-                            'İpucu: Yeterli hidrasyon kanın viskozitesini (koyuluğunu) düşürerek damar içi pıhtılaşma ve varis riskini azaltır, böbreklerin toksin filtreleme kapasitesini destekler.',
-                            style: TextStyle(fontSize: 11.5, height: 1.4),
+                            isTr
+                                ? 'İpucu: Yeterli hidrasyon kanın viskozitesini (koyuluğunu) düşürerek damar içi pıhtılaşma ve varis riskini azaltır, böbreklerin toksin filtreleme kapasitesini destekler.'
+                                : 'Tip: Proper hydration lowers blood viscosity to support healthy circulation and helps your kidneys filter waste efficiently.',
+                            style: const TextStyle(fontSize: 11.5, height: 1.4),
                           ),
                         ),
                       ],
@@ -368,7 +387,7 @@ class _WaterTrackerScreenState extends State<WaterTrackerScreen> {
     );
   }
 
-  Widget _buildGaugeCard(DailyWaterSummary summary, bool isDark) {
+  Widget _buildGaugeCard(DailyWaterSummary summary, bool isDark, bool isTr) {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
       decoration: BoxDecoration(
@@ -424,7 +443,9 @@ class _WaterTrackerScreenState extends State<WaterTrackerScreen> {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    '%${summary.progressPercent}',
+                    isTr
+                        ? '%${summary.progressPercent}'
+                        : '${summary.progressPercent}%',
                     style: const TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.bold,
@@ -437,9 +458,13 @@ class _WaterTrackerScreenState extends State<WaterTrackerScreen> {
           ),
           const SizedBox(height: 16),
           Text(
-            summary.isGoalAchieved
-                ? '🎉 Tebrikler! Günlük su hedefinize ulaştınız.'
-                : 'Hedefe kalan: ${summary.remainingMl} ml',
+            isTr
+                ? (summary.isGoalAchieved
+                    ? '🎉 Tebrikler! Günlük su hedefinize ulaştınız.'
+                    : 'Hedefe kalan: ${summary.remainingMl} ml')
+                : (summary.isGoalAchieved
+                    ? '🎉 Congratulations! You reached your daily water goal.'
+                    : 'Remaining to goal: ${summary.remainingMl} ml'),
             style: TextStyle(
               fontWeight: FontWeight.bold,
               fontSize: 13.5,

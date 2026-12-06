@@ -477,8 +477,11 @@ class ProfileSobrietyShowcaseCard extends StatelessWidget {
     final maxDay = effState.maxActiveDayNumber(now);
     final todaySaved = SobrietyState.formatTry(effState.todayMoneySavedAt(now));
     final totalSaved = SobrietyState.formatTry(effState.totalMoneySavedAt(now));
-    final lifeRegained =
-        SobrietyState.formatLifeRegained(effState.lifeRegainedAt(now));
+    final isTr = context.l10n.localeName == 'tr';
+    final lifeRegained = SobrietyState.formatLifeRegained(
+      effState.lifeRegainedAt(now),
+      isTr: isTr,
+    );
 
     final BodyRecoveryMilestone? activeMilestone =
         active ? SobrietyKnowledgeBase.changeForExactDay(maxDay) : null;
@@ -603,7 +606,7 @@ class ProfileSobrietyShowcaseCard extends StatelessWidget {
                       Text(
                         context.l10n.localeName == 'tr'
                             ? '✨ Gün $maxDay — ${activeMilestone.title}'
-                            : '✨ Day $maxDay — ${activeMilestone.title}',
+                            : '✨ Day $maxDay — ${activeMilestone.localizedTitle(false)}',
                         style: theme.textTheme.labelMedium?.copyWith(
                           fontWeight: FontWeight.w800,
                           color: const Color(0xFF16A34A),
@@ -612,14 +615,14 @@ class ProfileSobrietyShowcaseCard extends StatelessWidget {
                       const SizedBox(height: 4),
                       if (effState.isSmokingActive)
                         Text(
-                          '🚭 ${activeMilestone.smokingChange}',
+                          '🚭 ${activeMilestone.localizedSmokingChange(context.l10n.localeName == 'tr')}',
                           style:
                               theme.textTheme.bodySmall?.copyWith(height: 1.38),
                         ),
                       if (effState.isAlcoholActive) ...[
                         if (effState.isSmokingActive) const SizedBox(height: 4),
                         Text(
-                          '🍷 ${activeMilestone.alcoholChange}',
+                          '🍷 ${activeMilestone.localizedAlcoholChange(context.l10n.localeName == 'tr')}',
                           style:
                               theme.textTheme.bodySmall?.copyWith(height: 1.38),
                         ),

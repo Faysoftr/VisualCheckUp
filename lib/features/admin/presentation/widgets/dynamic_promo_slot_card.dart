@@ -334,7 +334,11 @@ class _DynamicPromoSlide extends StatelessWidget {
                     _launchExternal(promo.linkUrl);
                   },
                   icon: const Icon(Icons.open_in_new_rounded, size: 18),
-                  label: const Text('Bağlantıyı Aç'),
+                  label: Text(
+                    context.l10n.localeName == 'tr'
+                        ? 'Bağlantıyı Aç'
+                        : 'Open Link',
+                  ),
                 ),
               ],
             ],
@@ -535,7 +539,9 @@ class _DynamicPromoSlide extends StatelessWidget {
                 ),
                 const SizedBox(width: 5),
                 Text(
-                  'Tamamını Görüntüle',
+                  context.l10n.localeName == 'tr'
+                      ? 'Tamamını Görüntüle'
+                      : 'Read Full',
                   style: theme.textTheme.labelSmall?.copyWith(
                     color: colorScheme.primary,
                     fontWeight: FontWeight.w800,
@@ -639,7 +645,9 @@ class _DynamicPromoSlide extends StatelessWidget {
                       ),
                       const SizedBox(width: 4),
                       Text(
-                        'Detayları İncele',
+                        context.l10n.localeName == 'tr'
+                            ? 'Detayları İncele'
+                            : 'View Details',
                         style: TextStyle(
                           color: Colors.white.withValues(alpha: 0.95),
                           fontSize: 11.5,

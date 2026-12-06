@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:visualcheckup/core/l10n/l10n_extensions.dart';
 import 'package:visualcheckup/features/admin/domain/admin_models.dart';
 import 'package:visualcheckup/features/admin/presentation/widgets/global_announcement_and_promo_banners.dart';
 import 'package:visualcheckup/features/community/data/health_community_repository.dart';
@@ -91,6 +92,7 @@ class _SobrietyTrackerScreenState extends State<SobrietyTrackerScreen>
   }
 
   Future<void> _startNow(SobrietyTrackType type) async {
+    final isTr = context.l10n.localeName == 'tr';
     final now = DateTime.now();
     final next = type == SobrietyTrackType.smoking
         ? _state.copyWith(smokeQuitAt: now)
@@ -100,7 +102,9 @@ class _SobrietyTrackerScreenState extends State<SobrietyTrackerScreen>
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          '🎉 ${type.title} başlatıldı! Gün 1 değişimleri kartın içinde açıldı.',
+          isTr
+              ? '🎉 ${type.localizedTitle(true)} başlatıldı! Gün 1 değişimleri kartın içinde açıldı.'
+              : '🎉 ${type.localizedTitle(false)} started! Day 1 recovery milestones unlocked.',
         ),
       ),
     );
@@ -127,17 +131,25 @@ class _SobrietyTrackerScreenState extends State<SobrietyTrackerScreen>
   }
 
   Future<void> _resetTrack(SobrietyTrackType type) async {
+    final isTr = context.l10n.localeName == 'tr';
     final next = type == SobrietyTrackType.smoking
         ? _state.copyWith(clearSmoke: true)
         : _state.copyWith(clearAlcohol: true);
     await _persistAndSync(next);
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('${type.title} sayacı sıfırlandı.')),
+      SnackBar(
+        content: Text(
+          isTr
+              ? '${type.localizedTitle(true)} sayacı sıfırlandı.'
+              : '${type.localizedTitle(false)} tracker reset.',
+        ),
+      ),
     );
   }
 
   Future<void> _pinSobrietyAndroidWidget() async {
+    final isTr = context.l10n.localeName == 'tr';
     final pinned = await QuickWidgetsPreferences.requestPinNativeHomeWidget(
       widgetType: 'sobriety',
     );
@@ -145,15 +157,20 @@ class _SobrietyTrackerScreenState extends State<SobrietyTrackerScreen>
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          pinned
-              ? '📱 Sigara & Alkol Bırakma widget’ı Android ana ekranına gönderildi!'
-              : 'Telefon ana ekranına basılı tutup Widget’lar menüsünden "VisualCheckUp • Sigara & Alkol Bırakma" widget’ını ekleyebilirsiniz.',
+          isTr
+              ? (pinned
+                  ? '📱 Sigara & Alkol Bırakma widget’ı Android ana ekranına gönderildi!'
+                  : 'Telefon ana ekranına basılı tutup Widget’lar menüsünden "VisualCheckUp • Sigara & Alkol Bırakma" widget’ını ekleyebilirsiniz.')
+              : (pinned
+                  ? '📱 Quit Smoking & Alcohol widget sent to your Android home screen!'
+                  : 'Long-press your Android home screen and add "VisualCheckUp • Quit Tracker" from Widgets.'),
         ),
       ),
     );
   }
 
   Future<void> _openCostEditorSheet() async {
+    final isTr = context.l10n.localeName == 'tr';
     final cigsCtrl =
         TextEditingController(text: _state.dailyCigarettes.toString());
     final packCtrl =
@@ -180,14 +197,18 @@ class _SobrietyTrackerScreenState extends State<SobrietyTrackerScreen>
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Ortalama Tüketim & Harcama Ayarları',
+                  isTr
+                      ? 'Ortalama Tüketim & Harcama Ayarları'
+                      : 'Consumption & Spending Averages',
                   style: Theme.of(ctx).textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.w800,
                       ),
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'Günlük ve aylık kazanılan para ile geri kazanılan ömür bu ortalamalara göre hesaplanır.',
+                  isTr
+                      ? 'Günlük ve aylık kazanılan para ile geri kazanılan ömür bu ortalamalara göre hesaplanır.'
+                      : 'Daily & monthly savings and estimated life regained are calculated from these averages.',
                   style: Theme.of(ctx).textTheme.bodySmall,
                 ),
                 const SizedBox(height: 16),
@@ -195,10 +216,14 @@ class _SobrietyTrackerScreenState extends State<SobrietyTrackerScreen>
                   key: const Key('sobriety_cigs_field'),
                   controller: cigsCtrl,
                   keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
-                    labelText: 'Günlük İçilen Ortalama Sigara (Dal)',
-                    helperText: '1 paket = 20 dal (Varsayılan: 20)',
-                    prefixIcon: Icon(Icons.smoking_rooms_rounded),
+                  decoration: InputDecoration(
+                    labelText: isTr
+                        ? 'Günlük İçilen Ortalama Sigara (Dal)'
+                        : 'Average Daily Cigarettes',
+                    helperText: isTr
+                        ? '1 paket = 20 dal (Varsayılan: 20)'
+                        : '1 pack = 20 cigarettes (Default: 20)',
+                    prefixIcon: const Icon(Icons.smoking_rooms_rounded),
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -207,10 +232,13 @@ class _SobrietyTrackerScreenState extends State<SobrietyTrackerScreen>
                   controller: packCtrl,
                   keyboardType:
                       const TextInputType.numberWithOptions(decimal: true),
-                  decoration: const InputDecoration(
-                    labelText: '1 Paket Sigara Ortalama Fiyatı (₺)',
-                    helperText: 'Varsayılan ortalama: ₺75',
-                    prefixIcon: Icon(Icons.payments_outlined),
+                  decoration: InputDecoration(
+                    labelText: isTr
+                        ? '1 Paket Sigara Ortalama Fiyatı (₺)'
+                        : 'Average Price per Pack (₺)',
+                    helperText:
+                        isTr ? 'Varsayılan ortalama: ₺75' : 'Default: ₺75',
+                    prefixIcon: const Icon(Icons.payments_outlined),
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -219,11 +247,14 @@ class _SobrietyTrackerScreenState extends State<SobrietyTrackerScreen>
                   controller: alcCtrl,
                   keyboardType:
                       const TextInputType.numberWithOptions(decimal: true),
-                  decoration: const InputDecoration(
-                    labelText: 'Alkol İçin Günlük Ortalama Harcama Karşılığı (₺)',
-                    helperText:
-                        'Aylık harcamanızı 30’a bölerek girebilirsiniz (Varsayılan: ₺120/gün • ₺3.600/ay)',
-                    prefixIcon: Icon(Icons.local_bar_rounded),
+                  decoration: InputDecoration(
+                    labelText: isTr
+                        ? 'Alkol İçin Günlük Ortalama Harcama Karşılığı (₺)'
+                        : 'Average Daily Alcohol Spend (₺)',
+                    helperText: isTr
+                        ? 'Aylık harcamanızı 30’a bölerek girebilirsiniz (Varsayılan: ₺120/gün • ₺3.600/ay)'
+                        : 'Tip: divide monthly spend by 30 (Default: ₺120/day • ₺3,600/mo)',
+                    prefixIcon: const Icon(Icons.local_bar_rounded),
                   ),
                 ),
                 const SizedBox(height: 20),
@@ -254,7 +285,9 @@ class _SobrietyTrackerScreenState extends State<SobrietyTrackerScreen>
                       );
                     },
                     icon: const Icon(Icons.check_rounded),
-                    label: const Text('Hesaplamayı Güncelle'),
+                    label: Text(
+                      isTr ? 'Hesaplamayı Güncelle' : 'Update Calculations',
+                    ),
                   ),
                 ),
               ],
@@ -269,20 +302,27 @@ class _SobrietyTrackerScreenState extends State<SobrietyTrackerScreen>
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final isTr = context.l10n.localeName == 'tr';
     final now = DateTime.now();
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Sigara & Alkol Bırakma'),
+        title: Text(
+          isTr ? 'Sigara & Alkol Bırakma' : 'Quit Smoking & Alcohol',
+        ),
         actions: [
           IconButton(
             key: const Key('sobriety_pin_android_widget_btn'),
-            tooltip: 'Android Ana Ekrana Widget Ekle',
+            tooltip: isTr
+                ? 'Android Ana Ekrana Widget Ekle'
+                : 'Pin Widget to Android Home Screen',
             onPressed: _pinSobrietyAndroidWidget,
             icon: const Icon(Icons.add_to_home_screen_rounded),
           ),
           IconButton(
-            tooltip: 'Harcama Ortalamasını Düzenle',
+            tooltip: isTr
+                ? 'Harcama Ortalamasını Düzenle'
+                : 'Edit Spending Averages',
             onPressed: _openCostEditorSheet,
             icon: const Icon(Icons.tune_rounded),
           ),
@@ -291,21 +331,23 @@ class _SobrietyTrackerScreenState extends State<SobrietyTrackerScreen>
           controller: _tabController,
           isScrollable: true,
           tabAlignment: TabAlignment.start,
-          tabs: const [
+          tabs: [
             Tab(
-              key: Key('sobriety_tab_timeline'),
-              icon: Icon(Icons.bolt_rounded, size: 18),
-              text: 'Takip & Günlük Değişim',
+              key: const Key('sobriety_tab_timeline'),
+              icon: const Icon(Icons.bolt_rounded, size: 18),
+              text: isTr
+                  ? 'Takip & Günlük Değişim'
+                  : 'Tracker & Daily Recovery',
             ),
             Tab(
-              key: Key('sobriety_tab_harms'),
-              icon: Icon(Icons.health_and_safety_outlined, size: 18),
-              text: 'Zararları',
+              key: const Key('sobriety_tab_harms'),
+              icon: const Icon(Icons.health_and_safety_outlined, size: 18),
+              text: isTr ? 'Zararları' : 'Health Risks',
             ),
             Tab(
-              key: Key('sobriety_tab_tips'),
-              icon: Icon(Icons.tips_and_updates_outlined, size: 18),
-              text: 'Öneriler & Destek',
+              key: const Key('sobriety_tab_tips'),
+              icon: const Icon(Icons.tips_and_updates_outlined, size: 18),
+              text: isTr ? 'Öneriler & Destek' : 'Tips & Support',
             ),
           ],
         ),
@@ -327,9 +369,10 @@ class _SobrietyTrackerScreenState extends State<SobrietyTrackerScreen>
                         now,
                         theme,
                         colorScheme,
+                        isTr,
                       ),
-                      _buildHarmsTab(context, theme),
-                      _buildTipsTab(context, theme),
+                      _buildHarmsTab(context, theme, isTr),
+                      _buildTipsTab(context, theme, isTr),
                     ],
                   ),
                 ),
@@ -343,11 +386,12 @@ class _SobrietyTrackerScreenState extends State<SobrietyTrackerScreen>
     DateTime now,
     ThemeData theme,
     ColorScheme colorScheme,
+    bool isTr,
   ) {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 32),
       children: [
-        _buildFinancialAndLongevityHero(context, now, theme, colorScheme),
+        _buildFinancialAndLongevityHero(context, now, theme, colorScheme, isTr),
         const SizedBox(height: 12),
         _SingleTrackActionCard(
           key: const Key('sobriety_smoking_card'),
@@ -388,14 +432,18 @@ class _SobrietyTrackerScreenState extends State<SobrietyTrackerScreen>
                   : Icons.visibility_off_outlined,
               color: colorScheme.primary,
             ),
-            title: const Text(
-              'Profil Kartımda Göster',
-              style: TextStyle(fontWeight: FontWeight.w700),
+            title: Text(
+              isTr ? 'Profil Kartımda Göster' : 'Show on My Profile Card',
+              style: const TextStyle(fontWeight: FontWeight.w700),
             ),
             subtitle: Text(
-              _state.showOnProfile
-                  ? 'Bulunduğunuz günün vücut değişimi, kazancınız ve kazanılan ömür profilinizde görünür.'
-                  : 'Gizli: Yalnızca siz bu ekranda görebilirsiniz.',
+              isTr
+                  ? (_state.showOnProfile
+                      ? 'Bulunduğunuz günün vücut değişimi, kazancınız ve kazanılan ömür profilinizde görünür.'
+                      : 'Gizli: Yalnızca siz bu ekranda görebilirsiniz.')
+                  : (_state.showOnProfile
+                      ? 'Your current recovery day, savings, and life regained appear on your profile.'
+                      : 'Hidden: Only visible to you on this screen.'),
               style: theme.textTheme.bodySmall,
             ),
             value: _state.showOnProfile,
@@ -408,7 +456,11 @@ class _SobrietyTrackerScreenState extends State<SobrietyTrackerScreen>
         OutlinedButton.icon(
           onPressed: _pinSobrietyAndroidWidget,
           icon: const Icon(Icons.add_to_home_screen_rounded),
-          label: const Text('Sigara & Alkol Widget’ını Android Ana Ekrana Ekle'),
+          label: Text(
+            isTr
+                ? 'Sigara & Alkol Widget’ını Android Ana Ekrana Ekle'
+                : 'Pin Quit Widget to Android Home Screen',
+          ),
         ),
       ],
     );
@@ -419,6 +471,7 @@ class _SobrietyTrackerScreenState extends State<SobrietyTrackerScreen>
     DateTime now,
     ThemeData theme,
     ColorScheme colorScheme,
+    bool isTr,
   ) {
     final todaySaved = _state.todayMoneySavedAt(now);
     final totalSaved = _state.totalMoneySavedAt(now);
@@ -466,9 +519,13 @@ class _SobrietyTrackerScreenState extends State<SobrietyTrackerScreen>
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      _state.isAnyActive
-                          ? 'Bugün ${SobrietyState.formatTry(todaySaved)} Kazandınız! 🎉'
-                          : 'Ortalama Harcama & Kazanç Hesabı',
+                      isTr
+                          ? (_state.isAnyActive
+                              ? 'Bugün ${SobrietyState.formatTry(todaySaved)} Kazandınız! 🎉'
+                              : 'Ortalama Harcama & Kazanç Hesabı')
+                          : (_state.isAnyActive
+                              ? 'Saved ${SobrietyState.formatTry(todaySaved)} Today! 🎉'
+                              : 'Savings & Longevity Calculator'),
                       style: theme.textTheme.titleMedium?.copyWith(
                         color: Colors.white,
                         fontWeight: FontWeight.w800,
@@ -476,8 +533,11 @@ class _SobrietyTrackerScreenState extends State<SobrietyTrackerScreen>
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'Sigara Ort: ${SobrietyState.formatTry(_state.dailySmokeSpendTry)}/gün (${SobrietyState.formatTry(_state.monthlySmokeSpendTry)}/ay) • '
-                      'Alkol Ort: ${SobrietyState.formatTry(_state.dailyAlcoholCostTry)}/gün (${SobrietyState.formatTry(_state.monthlyAlcoholSpendTry)}/ay)',
+                      isTr
+                          ? ('Sigara Ort: ${SobrietyState.formatTry(_state.dailySmokeSpendTry)}/gün (${SobrietyState.formatTry(_state.monthlySmokeSpendTry)}/ay) • '
+                              'Alkol Ort: ${SobrietyState.formatTry(_state.dailyAlcoholCostTry)}/gün (${SobrietyState.formatTry(_state.monthlyAlcoholSpendTry)}/ay)')
+                          : ('Smoking Avg: ${SobrietyState.formatTry(_state.dailySmokeSpendTry)}/day (${SobrietyState.formatTry(_state.monthlySmokeSpendTry)}/mo) • '
+                              'Alcohol Avg: ${SobrietyState.formatTry(_state.dailyAlcoholCostTry)}/day (${SobrietyState.formatTry(_state.monthlyAlcoholSpendTry)}/mo)'),
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: Colors.white.withValues(alpha: 0.88),
                         height: 1.3,
@@ -494,7 +554,7 @@ class _SobrietyTrackerScreenState extends State<SobrietyTrackerScreen>
                   color: Colors.white,
                   size: 18,
                 ),
-                tooltip: 'Ortalamayı Düzenle',
+                tooltip: isTr ? 'Ortalamayı Düzenle' : 'Edit Averages',
               ),
             ],
           ),
@@ -504,20 +564,22 @@ class _SobrietyTrackerScreenState extends State<SobrietyTrackerScreen>
               Expanded(
                 child: _HeroMetricTile(
                   icon: Icons.account_balance_wallet_rounded,
-                  label: 'Toplam Kazanılan Para',
+                  label: isTr ? 'Toplam Kazanılan Para' : 'Total Money Saved',
                   value: _state.isAnyActive
                       ? SobrietyState.formatTry(totalSaved)
-                      : '${SobrietyState.formatTry(_state.combinedMonthlySpendTry)}/ay potansiyel',
+                      : (isTr
+                          ? '${SobrietyState.formatTry(_state.combinedMonthlySpendTry)}/ay potansiyel'
+                          : '${SobrietyState.formatTry(_state.combinedMonthlySpendTry)}/mo potential'),
                 ),
               ),
               const SizedBox(width: 10),
               Expanded(
                 child: _HeroMetricTile(
                   icon: Icons.favorite_rounded,
-                  label: 'Kazanılan Ömür',
+                  label: isTr ? 'Kazanılan Ömür' : 'Life Regained',
                   value: _state.isAnyActive
-                      ? '+${SobrietyState.formatLifeRegained(lifeRegained)}'
-                      : '+3s 40dk / gün',
+                      ? '+${SobrietyState.formatLifeRegained(lifeRegained, isTr: isTr)}'
+                      : (isTr ? '+3s 40dk / gün' : '+3h 40m / day'),
                 ),
               ),
             ],
@@ -528,18 +590,20 @@ class _SobrietyTrackerScreenState extends State<SobrietyTrackerScreen>
               Expanded(
                 child: _HeroMetricTile(
                   icon: Icons.smoke_free_rounded,
-                  label: 'İçilmeyen Sigara',
-                  value: '$cigsAvoided Dal',
+                  label: isTr ? 'İçilmeyen Sigara' : 'Cigarettes Avoided',
+                  value: isTr ? '$cigsAvoided Dal' : '$cigsAvoided',
                 ),
               ),
               const SizedBox(width: 10),
               Expanded(
                 child: _HeroMetricTile(
                   icon: Icons.emoji_events_rounded,
-                  label: 'Aktif Özgürlük Günü',
+                  label: isTr ? 'Aktif Özgürlük Günü' : 'Active Freedom Streak',
                   value: _state.isAnyActive
-                      ? 'Gün ${_state.maxActiveDayNumber(now)}'
-                      : 'Henüz Başlamadı',
+                      ? (isTr
+                          ? 'Gün ${_state.maxActiveDayNumber(now)}'
+                          : 'Day ${_state.maxActiveDayNumber(now)}')
+                      : (isTr ? 'Henüz Başlamadı' : 'Not Started'),
                 ),
               ),
             ],
@@ -549,38 +613,42 @@ class _SobrietyTrackerScreenState extends State<SobrietyTrackerScreen>
     );
   }
 
-  Widget _buildHarmsTab(BuildContext context, ThemeData theme) {
+  Widget _buildHarmsTab(BuildContext context, ThemeData theme, bool isTr) {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
       children: [
         Text(
-          '🚭 Sigaranın Vücuda Verdiği Zararlar',
+          isTr
+              ? '🚭 Sigaranın Vücuda Verdiği Zararlar'
+              : '🚭 How Smoking Affects the Body',
           style: theme.textTheme.titleMedium?.copyWith(
             fontWeight: FontWeight.w800,
           ),
         ),
         const SizedBox(height: 8),
         for (final item in SobrietyKnowledgeBase.smokingHarms) ...[
-          _HarmCard(item: item),
+          _HarmCard(item: item, isTr: isTr),
           const SizedBox(height: 8),
         ],
         const SizedBox(height: 16),
         Text(
-          '🍷 Alkolün Vücuda Verdiği Zararlar',
+          isTr
+              ? '🍷 Alkolün Vücuda Verdiği Zararlar'
+              : '🍷 How Alcohol Affects the Body',
           style: theme.textTheme.titleMedium?.copyWith(
             fontWeight: FontWeight.w800,
           ),
         ),
         const SizedBox(height: 8),
         for (final item in SobrietyKnowledgeBase.alcoholHarms) ...[
-          _HarmCard(item: item),
+          _HarmCard(item: item, isTr: isTr),
           const SizedBox(height: 8),
         ],
       ],
     );
   }
 
-  Widget _buildTipsTab(BuildContext context, ThemeData theme) {
+  Widget _buildTipsTab(BuildContext context, ThemeData theme, bool isTr) {
     return ListView.separated(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
       itemCount: SobrietyKnowledgeBase.recommendations.length,
@@ -604,14 +672,14 @@ class _SobrietyTrackerScreenState extends State<SobrietyTrackerScreen>
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        tip.title,
+                        tip.localizedTitle(isTr),
                         style: theme.textTheme.titleSmall?.copyWith(
                           fontWeight: FontWeight.w800,
                         ),
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        tip.body,
+                        tip.localizedBody(isTr),
                         style: theme.textTheme.bodySmall?.copyWith(height: 1.45),
                       ),
                     ],
@@ -721,6 +789,7 @@ class _SingleTrackActionCardState extends State<_SingleTrackActionCard> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final isTr = context.l10n.localeName == 'tr';
     final accent = widget.type.accentColor;
     final unlockedFeed = widget.isActive
         ? SobrietyKnowledgeBase.unlockedDailyFeed(widget.dayNumber)
@@ -732,8 +801,8 @@ class _SingleTrackActionCardState extends State<_SingleTrackActionCard> {
 
     String changeTextFor(BodyRecoveryMilestone m) =>
         widget.type == SobrietyTrackType.smoking
-            ? m.smokingChange
-            : m.alcoholChange;
+            ? m.localizedSmokingChange(isTr)
+            : m.localizedAlcoholChange(isTr);
 
     return Card(
       margin: EdgeInsets.zero,
@@ -764,15 +833,19 @@ class _SingleTrackActionCardState extends State<_SingleTrackActionCard> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        widget.type.title,
+                        widget.type.localizedTitle(isTr),
                         style: theme.textTheme.titleSmall?.copyWith(
                           fontWeight: FontWeight.w800,
                         ),
                       ),
                       Text(
-                        widget.isActive
-                            ? 'Gün ${widget.dayNumber} (${widget.elapsed.inDays}g ${widget.elapsed.inHours % 24}s) • Kazanç: ${SobrietyState.formatTry(widget.savedTry)}'
-                            : 'Ort. Harcama: ${SobrietyState.formatTry(widget.dailyAvgTry)}/gün • ${SobrietyState.formatTry(widget.monthlyAvgTry)}/ay',
+                        isTr
+                            ? (widget.isActive
+                                ? 'Gün ${widget.dayNumber} (${widget.elapsed.inDays}g ${widget.elapsed.inHours % 24}s) • Kazanç: ${SobrietyState.formatTry(widget.savedTry)}'
+                                : 'Ort. Harcama: ${SobrietyState.formatTry(widget.dailyAvgTry)}/gün • ${SobrietyState.formatTry(widget.monthlyAvgTry)}/ay')
+                            : (widget.isActive
+                                ? 'Day ${widget.dayNumber} (${widget.elapsed.inDays}d ${widget.elapsed.inHours % 24}h) • Saved: ${SobrietyState.formatTry(widget.savedTry)}'
+                                : 'Avg Spend: ${SobrietyState.formatTry(widget.dailyAvgTry)}/day • ${SobrietyState.formatTry(widget.monthlyAvgTry)}/mo'),
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: widget.isActive
                               ? accent
@@ -800,7 +873,9 @@ class _SingleTrackActionCardState extends State<_SingleTrackActionCard> {
                   borderRadius: BorderRadius.circular(14),
                 ),
                 child: Text(
-                  'Başlattığınızda geçen her gün vücudunuzda gerçekleşen değişimler ("Gün 1: ...", "Gün 2: ...") gün geçtikçe bu kartın içinde yazacaktır.',
+                  isTr
+                      ? 'Başlattığınızda geçen her gün vücudunuzda gerçekleşen değişimler ("Gün 1: ...", "Gün 2: ...") gün geçtikçe bu kartın içinde yazacaktır.'
+                      : 'Once started, each passing day unlocks the physiological recovery changes inside this card ("Day 1: ...", "Day 2: ...").',
                   style: theme.textTheme.bodySmall?.copyWith(height: 1.4),
                 ),
               )
@@ -829,7 +904,9 @@ class _SingleTrackActionCardState extends State<_SingleTrackActionCard> {
                             borderRadius: BorderRadius.circular(999),
                           ),
                           child: Text(
-                            'Gün ${todayEntry.dayNumber}',
+                            isTr
+                                ? 'Gün ${todayEntry.dayNumber}'
+                                : 'Day ${todayEntry.dayNumber}',
                             style: const TextStyle(
                               color: Colors.white,
                               fontSize: 11.5,
@@ -840,7 +917,7 @@ class _SingleTrackActionCardState extends State<_SingleTrackActionCard> {
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            todayEntry.title,
+                            todayEntry.localizedTitle(isTr),
                             style: theme.textTheme.labelLarge?.copyWith(
                               fontWeight: FontWeight.w800,
                               color: accent,
@@ -851,7 +928,9 @@ class _SingleTrackActionCardState extends State<_SingleTrackActionCard> {
                     ),
                     const SizedBox(height: 7),
                     Text(
-                      'Gün ${todayEntry.dayNumber}: ${changeTextFor(todayEntry)}',
+                      isTr
+                          ? 'Gün ${todayEntry.dayNumber}: ${changeTextFor(todayEntry)}'
+                          : 'Day ${todayEntry.dayNumber}: ${changeTextFor(todayEntry)}',
                       style: theme.textTheme.bodySmall?.copyWith(
                         height: 1.45,
                         fontWeight: FontWeight.w600,
@@ -859,7 +938,9 @@ class _SingleTrackActionCardState extends State<_SingleTrackActionCard> {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      '⏳ Gün ${widget.dayNumber + 1} değişimi bir sonraki gün tamamlandığında açılacak.',
+                      isTr
+                          ? '⏳ Gün ${widget.dayNumber + 1} değişimi bir sonraki gün tamamlandığında açılacak.'
+                          : '⏳ Day ${widget.dayNumber + 1} recovery milestone unlocks after the next day.',
                       style: theme.textTheme.labelSmall?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
                         fontStyle: FontStyle.italic,
@@ -889,9 +970,13 @@ class _SingleTrackActionCardState extends State<_SingleTrackActionCard> {
                         ),
                         const SizedBox(width: 5),
                         Text(
-                          _showPastDays
-                              ? 'Geçmiş Günleri Gizle'
-                              : 'Geride Kalan Günlerin Değişimleri (${previousEntries.length} gün)',
+                          isTr
+                              ? (_showPastDays
+                                  ? 'Geçmiş Günleri Gizle'
+                                  : 'Geride Kalan Günlerin Değişimleri (${previousEntries.length} gün)')
+                              : (_showPastDays
+                                  ? 'Hide Past Days'
+                                  : 'Previous Recovery Days (${previousEntries.length} days)'),
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
@@ -916,7 +1001,9 @@ class _SingleTrackActionCardState extends State<_SingleTrackActionCard> {
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Text(
-                          '✓ Gün ${past.dayNumber}: ${changeTextFor(past)}',
+                          isTr
+                              ? '✓ Gün ${past.dayNumber}: ${changeTextFor(past)}'
+                              : '✓ Day ${past.dayNumber}: ${changeTextFor(past)}',
                           style: theme.textTheme.bodySmall?.copyWith(
                             height: 1.38,
                           ),
@@ -941,7 +1028,7 @@ class _SingleTrackActionCardState extends State<_SingleTrackActionCard> {
                     ),
                     onPressed: widget.onStartNow,
                     icon: const Icon(Icons.play_arrow_rounded, size: 18),
-                    label: const Text('Başlat'),
+                    label: Text(isTr ? 'Başlat' : 'Start'),
                   ),
                 OutlinedButton.icon(
                   style: OutlinedButton.styleFrom(
@@ -950,9 +1037,13 @@ class _SingleTrackActionCardState extends State<_SingleTrackActionCard> {
                   onPressed: widget.onPickDate,
                   icon: const Icon(Icons.calendar_month_rounded, size: 16),
                   label: Text(
-                    widget.isActive
-                        ? 'Bırakma Tarihini Değiştir'
-                        : 'Geçmiş Tarih Seç',
+                    isTr
+                        ? (widget.isActive
+                            ? 'Bırakma Tarihini Değiştir'
+                            : 'Geçmiş Tarih Seç')
+                        : (widget.isActive
+                            ? 'Change Quit Date'
+                            : 'Pick Past Date'),
                   ),
                 ),
                 if (widget.isActive)
@@ -964,7 +1055,7 @@ class _SingleTrackActionCardState extends State<_SingleTrackActionCard> {
                     ),
                     onPressed: widget.onReset,
                     icon: const Icon(Icons.restart_alt_rounded, size: 16),
-                    label: const Text('Sıfırla'),
+                    label: Text(isTr ? 'Sıfırla' : 'Reset'),
                   ),
               ],
             ),
@@ -976,9 +1067,10 @@ class _SingleTrackActionCardState extends State<_SingleTrackActionCard> {
 }
 
 class _HarmCard extends StatelessWidget {
-  const _HarmCard({required this.item});
+  const _HarmCard({required this.item, required this.isTr});
 
   final HarmInfoItem item;
+  final bool isTr;
 
   @override
   Widget build(BuildContext context) {
@@ -1001,14 +1093,14 @@ class _HarmCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    item.organTitle,
+                    item.localizedOrganTitle(isTr),
                     style: theme.textTheme.titleSmall?.copyWith(
                       fontWeight: FontWeight.w800,
                     ),
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    item.description,
+                    item.localizedDescription(isTr),
                     style: theme.textTheme.bodySmall?.copyWith(height: 1.4),
                   ),
                 ],

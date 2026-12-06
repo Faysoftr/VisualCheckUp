@@ -345,7 +345,11 @@ class _DoctorSummaryBody extends StatelessWidget {
               if (context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
-                    content: Text('PDF oluşturulamadı: $e'),
+                    content: Text(
+                      l10n.localeName == 'tr'
+                          ? 'PDF oluşturulamadı: $e'
+                          : 'Could not generate PDF: $e',
+                    ),
                     behavior: SnackBarBehavior.floating,
                   ),
                 );
@@ -353,7 +357,11 @@ class _DoctorSummaryBody extends StatelessWidget {
             }
           },
           icon: const Icon(Icons.picture_as_pdf_outlined),
-          label: const Text('Doktora Göster • Özet PDF Oluştur'),
+          label: Text(
+            l10n.localeName == 'tr'
+                ? 'Doktora Göster • Özet PDF Oluştur'
+                : 'Show to Doctor • Create Summary PDF',
+          ),
         ),
         const SizedBox(height: 8),
         OutlinedButton.icon(

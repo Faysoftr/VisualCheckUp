@@ -573,7 +573,7 @@ class _SocialProfileViewState extends State<SocialProfileView> {
                         ActionChip(
                           key: const Key('comm_mood_chip_clear'),
                           label: Text(
-                            'Temizle',
+                            l10n.localeName == 'tr' ? 'Temizle' : 'Clear',
                             style: TextStyle(
                               color: isDark ? Colors.white70 : Colors.black87,
                             ),
@@ -1606,7 +1606,9 @@ class _SocialProfileViewState extends State<SocialProfileView> {
                                             const SizedBox(width: 4),
                                             Flexible(
                                               child: Text(
-                                                '${profile.mood!.localizedLabel(l10n)} hissediyor',
+                                                l10n.localeName == 'tr'
+                                                    ? '${profile.mood!.localizedLabel(l10n)} hissediyor'
+                                                    : 'Feeling ${profile.mood!.localizedLabel(l10n)}',
                                                 maxLines: 1,
                                                 overflow: TextOverflow.ellipsis,
                                                 style: TextStyle(

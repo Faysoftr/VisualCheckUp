@@ -475,9 +475,13 @@ class _DoctorApplicationScreenState extends State<DoctorApplicationScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          _aiVerificationStatus == 'suspicious_ai'
-                              ? '🚨 DİKKAT: Yapay Zeka / Sahte Belge Şüphesi!'
-                              : '✓ AI Doğrulama: Belge Orijinal Görünüyor',
+                          l10n.localeName == 'tr'
+                              ? (_aiVerificationStatus == 'suspicious_ai'
+                                  ? '🚨 DİKKAT: Yapay Zeka / Sahte Belge Şüphesi!'
+                                  : '✓ AI Doğrulama: Belge Orijinal Görünüyor')
+                              : (_aiVerificationStatus == 'suspicious_ai'
+                                  ? '🚨 WARNING: Suspected AI / Synthetic Document!'
+                                  : '✓ AI Verification: Document Looks Authentic'),
                           style: TextStyle(
                             fontSize: 12.5,
                             fontWeight: FontWeight.w800,
@@ -490,9 +494,13 @@ class _DoctorApplicationScreenState extends State<DoctorApplicationScreen> {
                         Text(
                           _aiNotes.isNotEmpty
                               ? _aiNotes
-                              : (_aiVerificationStatus == 'suspicious_ai'
+                              : l10n.localeName == 'tr'
+                              ? (_aiVerificationStatus == 'suspicious_ai'
                                   ? 'Belgede sentetik görsel veya yapay zeka dokusu tespit edildi. Yönetici onayına sunulacaktır.'
-                                  : 'Resmi tescil mührü ve yazı tipi deseni orijinal hekimlik belgesiyle uyumlu.'),
+                                  : 'Resmi tescil mührü ve yazı tipi deseni orijinal hekimlik belgesiyle uyumlu.')
+                              : (_aiVerificationStatus == 'suspicious_ai'
+                                  ? 'Synthetic image artifacts detected in the document. It will be reviewed by an administrator.'
+                                  : 'Official seal and typography match authentic medical credential formatting.'),
                           style: TextStyle(
                             fontSize: 11,
                             height: 1.35,
@@ -547,6 +555,7 @@ class _DoctorApplicationScreenState extends State<DoctorApplicationScreen> {
           OutlinedButton.icon(
             key: const Key('doctor_play_purchase_button'),
             onPressed: () async {
+              final isTr = l10n.localeName == 'tr';
               final storeName = (!kIsWeb && Platform.isIOS)
                   ? 'App Store'
                   : 'Google Play';
@@ -558,7 +567,11 @@ class _DoctorApplicationScreenState extends State<DoctorApplicationScreen> {
                     setState(() => _isPaid = true);
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
-                        content: Text('✓ $storeName Hekim Paketi Onaylandı.'),
+                        content: Text(
+                          isTr
+                              ? '✓ $storeName Hekim Paketi Onaylandı.'
+                              : '✓ $storeName Doctor Package Confirmed.',
+                        ),
                         backgroundColor: const Color(0xFF16A34A),
                       ),
                     );
@@ -569,7 +582,9 @@ class _DoctorApplicationScreenState extends State<DoctorApplicationScreen> {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
                     content: Text(
-                      '$storeName ödeme penceresi açıldı; doğrulama bekleniyor...',
+                      isTr
+                          ? '$storeName ödeme penceresi açıldı; doğrulama bekleniyor...'
+                          : '$storeName payment sheet opened; awaiting verification...',
                     ),
                   ),
                 );

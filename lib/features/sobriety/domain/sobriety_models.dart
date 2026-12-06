@@ -15,6 +15,16 @@ extension SobrietyTrackTypeX on SobrietyTrackType {
     }
   }
 
+  String localizedTitle(bool isTr) {
+    if (isTr) return title;
+    switch (this) {
+      case SobrietyTrackType.smoking:
+        return 'Quit Smoking';
+      case SobrietyTrackType.alcohol:
+        return 'Quit Alcohol';
+    }
+  }
+
   IconData get icon {
     switch (this) {
       case SobrietyTrackType.smoking:
@@ -159,18 +169,18 @@ class SobrietyState {
     return Duration(minutes: gainedMinutes.round());
   }
 
-  static String formatLifeRegained(Duration d) {
-    if (d.inMinutes <= 0) return '0 dk';
+  static String formatLifeRegained(Duration d, {bool isTr = true}) {
+    if (d.inMinutes <= 0) return isTr ? '0 dk' : '0 min';
     final days = d.inDays;
     final hours = d.inHours % 24;
     final mins = d.inMinutes % 60;
     if (days > 0) {
-      return '$days Gün $hours Saat';
+      return isTr ? '$days Gün $hours Saat' : '$days d $hours h';
     }
     if (hours > 0) {
-      return '$hours Saat $mins Dk';
+      return isTr ? '$hours Saat $mins Dk' : '$hours h $mins m';
     }
-    return '$mins Dakika';
+    return isTr ? '$mins Dakika' : '$mins min';
   }
 
   static String formatTry(double amount) {
@@ -241,14 +251,24 @@ class HarmInfoItem {
   const HarmInfoItem({
     required this.organTitle,
     required this.description,
+    this.organTitleEn,
+    this.descriptionEn,
     required this.icon,
     required this.color,
   });
 
   final String organTitle;
   final String description;
+  final String? organTitleEn;
+  final String? descriptionEn;
   final IconData icon;
   final Color color;
+
+  String localizedOrganTitle(bool isTr) =>
+      isTr ? organTitle : (organTitleEn ?? organTitle);
+
+  String localizedDescription(bool isTr) =>
+      isTr ? description : (descriptionEn ?? description);
 }
 
 class BodyRecoveryMilestone {
@@ -275,20 +295,144 @@ class BodyRecoveryMilestone {
   }
 
   bool isCompletedFor(Duration elapsed) => progressFor(elapsed) >= 1.0;
+
+  String localizedDayLabel(bool isTr) => isTr ? dayLabel : 'Day $dayNumber';
+
+  String localizedTitle(bool isTr) {
+    if (isTr) return title;
+    switch (dayNumber) {
+      case 1:
+        return 'Oxygen & Blood Sugar Balance Restored';
+      case 2:
+        return 'Nerve Endings Heal, Taste & Smell Sharpen';
+      case 3:
+        return 'Bronchial Tubes Relax, Breathing Opens Up';
+      case 4:
+        return 'Physical Withdrawal Fades & Mind Clears';
+      case 5:
+        return 'Microcirculation & Deep REM Sleep Strengthen';
+      case 6:
+        return 'Antioxidant Defense & Stomach Repair';
+      case 7:
+        return 'First Week Victory: Cellular Renewal';
+      case 10:
+        return 'Gum, Skin Circulation & Mood Balance';
+      case 14:
+        return 'Walking Stamina & Vessel Elasticity Rise';
+      case 21:
+        return 'New Habit Neural Pathways Lock In';
+      case 30:
+        return '1-Month Milestone: Cleaner Lungs & Liver';
+      case 60:
+        return '2-Month Strength: Skin Collagen & Metabolism';
+      case 90:
+        return 'Up to 30% Lung Capacity Improvement';
+      case 180:
+        return 'Half-Year Freedom & Lasting Fitness';
+      case 365:
+        return 'Heart Disease Risk Cut in Half! 🏆';
+      default:
+        return 'Day $dayNumber Cellular Recovery Continues';
+    }
+  }
+
+  String localizedSmokingChange(bool isTr) {
+    if (isTr) return smokingChange;
+    switch (dayNumber) {
+      case 1:
+        return 'Pulse and blood pressure begin normalizing; toxic carbon monoxide levels drop by half while oxygen rises.';
+      case 2:
+        return 'Nicotine is largely cleared from your body. Damaged nerve endings start regenerating; taste and smell sharpen.';
+      case 3:
+        return 'Bronchial tubes relax, breathing feels noticeably easier, and daily energy rises.';
+      case 4:
+        return 'Nicotine leaves the bloodstream completely as brain receptors adapt.';
+      case 5:
+        return 'Capillary blood flow to hands and feet improves and morning fatigue eases.';
+      case 6:
+        return 'Protective antioxidants and vitamin C levels climb while throat irritation calms down.';
+      case 7:
+        return 'Lung cilia wake back up and start sweeping mucus and toxins out naturally.';
+      case 10:
+        return 'Blood flow to gums and facial skin normalizes, restoring a healthier glow.';
+      case 14:
+        return 'Blood vessel elasticity and heart pumping efficiency rise; stairs feel noticeably easier.';
+      case 21:
+        return 'Addiction triggers weaken as smoke-free routines become automatic.';
+      case 30:
+        return 'Lung cilia regenerate rapidly, cough and phlegm decrease, and infection resistance climbs.';
+      case 60:
+        return 'Skin elasticity recovers, wheezing subsides, and exercise capacity climbs steadily.';
+      case 90:
+        return 'Lung function increases by up to 30% and natural dopamine balance is restored.';
+      case 180:
+        return 'Chronic airway inflammation largely clears and smoke-free stress resilience locks in.';
+      case 365:
+        return 'Your risk of coronary heart disease and heart attack has dropped by roughly 50%!';
+      default:
+        return 'Day $dayNumber: Lung tissue repair, circulation, and vessel elasticity continue improving hour by hour.';
+    }
+  }
+
+  String localizedAlcoholChange(bool isTr) {
+    if (isTr) return alcoholChange;
+    switch (dayNumber) {
+      case 1:
+        return 'Your liver clears remaining alcohol, blood sugar stabilizes, and cells restore hydration.';
+      case 2:
+        return 'Stomach acid and digestive lining settle while headaches and brain fog lift.';
+      case 3:
+        return 'Kidney and electrolyte balance recover and facial/body puffiness fades.';
+      case 4:
+        return 'Liver detox enzymes relax and daytime focus improves noticeably.';
+      case 5:
+        return 'Restorative REM sleep returns in place of fragmented sleep, giving fresher mornings.';
+      case 6:
+        return 'Stomach sensitivity and acid reflux subside as digestion settles into a steady rhythm.';
+      case 7:
+        return 'Liver fat accumulation begins reversing, skin regains hydration, and thousands of empty calories are avoided.';
+      case 10:
+        return 'Serotonin and dopamine balance stabilizes, easing irritability and mood swings.';
+      case 14:
+        return 'Blood pressure and resting heart rhythm settle into a steadier, healthier baseline.';
+      case 21:
+        return 'Immune cells strengthen while liver workload and abdominal bloating fall significantly.';
+      case 30:
+        return 'Liver fat drops 15–20%; mental clarity, memory, and sleep quality peak.';
+      case 60:
+        return 'Insulin sensitivity and blood triglycerides move into a much healthier range.';
+      case 90:
+        return 'Liver enzymes (ALT/AST) largely normalize alongside stronger immunity and hormone balance.';
+      case 180:
+        return 'Heart muscle, blood pressure, and metabolic health enter long-term protection.';
+      case 365:
+        return 'Risks of liver injury, hypertension, and alcohol-related metabolic conditions drop dramatically!';
+      default:
+        return 'Day $dayNumber: Liver regeneration and nervous system balance continue progressing steadily.';
+    }
+  }
 }
 
 class SobrietyTipItem {
   const SobrietyTipItem({
     required this.title,
     required this.body,
+    this.titleEn,
+    this.bodyEn,
     required this.icon,
     required this.accentColor,
   });
 
   final String title;
   final String body;
+  final String? titleEn;
+  final String? bodyEn;
   final IconData icon;
   final Color accentColor;
+
+  String localizedTitle(bool isTr) => isTr ? title : (titleEn ?? title);
+
+  String localizedBody(bool isTr) => isTr ? body : (bodyEn ?? body);
 }
 
 class SobrietyKnowledgeBase {
@@ -297,36 +441,51 @@ class SobrietyKnowledgeBase {
   static const List<HarmInfoItem> smokingHarms = [
     HarmInfoItem(
       organTitle: 'Akciğerler & Solunum Yolu',
+      organTitleEn: 'Lungs & Respiratory Tract',
       description:
           'Sigara dumanındaki 7.000+ kimyasal ve katran, akciğer hava keseciklerini (alveolleri) tahrip ederek KOAH, kronik bronşit ve nefes darlığına yol açar.',
+      descriptionEn:
+          'Over 7,000 chemicals and tar in tobacco smoke damage alveoli, leading to COPD, chronic bronchitis, and shortness of breath.',
       icon: Icons.air_rounded,
       color: Color(0xFF0284C7),
     ),
     HarmInfoItem(
       organTitle: 'Kalp & Damar Sistemi',
+      organTitleEn: 'Heart & Vascular System',
       description:
           'Nikotin damarları büzüştürür, karbonmonoksit kandaki oksijeni düşürür. Kalp krizi, damar tıkanıklığı ve hipertansiyon riskini 2 ila 4 kat artırır.',
+      descriptionEn:
+          'Nicotine constricts blood vessels while carbon monoxide lowers oxygen delivery, increasing heart attack, arterial blockage, and hypertension risk 2–4x.',
       icon: Icons.favorite_rounded,
       color: Color(0xFFE11D48),
     ),
     HarmInfoItem(
       organTitle: 'Beyin & İnme Riski',
+      organTitleEn: 'Brain & Stroke Risk',
       description:
           'Beyin damarlarında plak oluşumunu hızlandırarak pıhtı ve felç (inme) riskini yükseltir; odaklanma ve uyku kalitesini bozar.',
+      descriptionEn:
+          'Accelerates plaque buildup in cerebral vessels, raising clot and stroke risk while impairing focus and sleep quality.',
       icon: Icons.psychology_rounded,
       color: Color(0xFF7C3AED),
     ),
     HarmInfoItem(
       organTitle: 'Kanser & Hücresel Hasar',
+      organTitleEn: 'Cancer & Cellular Damage',
       description:
           'Başta akciğer, gırtlak, ağız, yemek borusu, pankreas ve mesane olmak üzere 15’ten fazla kanser türünün birincil nedenidir.',
+      descriptionEn:
+          'A primary driver of more than 15 cancer types including lung, throat, oral, esophageal, pancreatic, and bladder cancers.',
       icon: Icons.warning_amber_rounded,
       color: Color(0xFFD97706),
     ),
     HarmInfoItem(
       organTitle: 'Cilt, Diş & Erken Yaşlanma',
+      organTitleEn: 'Skin, Teeth & Premature Aging',
       description:
           'Kolajen üretimini yıkarak ciltte erken kırışıklık, solgunluk, diş eti çekilmesi ve tırnak/diş sararmasına neden olur.',
+      descriptionEn:
+          'Breaks down collagen, causing premature wrinkles, dull complexion, gum recession, and yellowing of teeth and nails.',
       icon: Icons.face_retouching_natural_rounded,
       color: Color(0xFF0D9488),
     ),
@@ -335,36 +494,51 @@ class SobrietyKnowledgeBase {
   static const List<HarmInfoItem> alcoholHarms = [
     HarmInfoItem(
       organTitle: 'Karaciğer Yağlanması & Siroz',
+      organTitleEn: 'Fatty Liver & Cirrhosis',
       description:
           'Karaciğer alkolü parçalamak için aşırı mesai yapar; zamanla yağlanma, alkolik hepatit, fibrozis ve geri dönüşü zor siroz gelişir.',
+      descriptionEn:
+          'Your liver works overtime breaking down alcohol, which over time can lead to fatty liver, alcoholic hepatitis, fibrosis, and cirrhosis.',
       icon: Icons.healing_rounded,
       color: Color(0xFFD97706),
     ),
     HarmInfoItem(
       organTitle: 'Beyin Hücreleri & Ruh Hali',
+      organTitleEn: 'Brain Cells & Mood Balance',
       description:
           'Nörotransmitter dengesini bozarak unutkanlık, anksiyete, depresif döngüler, refleks yavaşlaması ve derin REM uykusu kaybına yol açar.',
+      descriptionEn:
+          'Disrupts neurotransmitter balance, leading to memory lapses, anxiety, mood swings, slowed reflexes, and loss of restorative REM sleep.',
       icon: Icons.psychology_alt_rounded,
       color: Color(0xFF7C3AED),
     ),
     HarmInfoItem(
       organTitle: 'Kalp Kası & Yüksek Tansiyon',
+      organTitleEn: 'Heart Muscle & Blood Pressure',
       description:
           'Düzenli alkol tüketimi kan basıncını kronik olarak yükseltir, ritim bozukluğu (aritmi) ve kalp kası zayıflamasına zemin hazırlar.',
+      descriptionEn:
+          'Regular alcohol intake chronically elevates blood pressure and increases risk of arrhythmia and weakened heart muscle.',
       icon: Icons.monitor_heart_rounded,
       color: Color(0xFFE11D48),
     ),
     HarmInfoItem(
       organTitle: 'Mide, Pankreas & Metabolizma',
+      organTitleEn: 'Stomach, Pancreas & Metabolism',
       description:
           'Gastrit, reflü, ülser ve hayati risk taşıyan pankreatite neden olur; yüksek boş kalorisiyle insülin direnci ve göbek çevresi yağlanmasını artırır.',
+      descriptionEn:
+          'Triggers gastritis, reflux, ulcers, and pancreatitis while high empty calories worsen insulin resistance and abdominal fat.',
       icon: Icons.local_hospital_rounded,
       color: Color(0xFF059669),
     ),
     HarmInfoItem(
       organTitle: 'Bağışıklık & Hücre Onarımı',
+      organTitleEn: 'Immunity & Cellular Repair',
       description:
           'Beyaz kan hücrelerinin savunma gücünü baskılar, vücudun su ve elektrolit dengesini bozarak enfeksiyonlara açık hale getirir.',
+      descriptionEn:
+          'Suppresses white blood cell defenses and disrupts hydration and electrolyte balance, increasing susceptibility to infections.',
       icon: Icons.shield_outlined,
       color: Color(0xFF2563EB),
     ),
@@ -573,36 +747,51 @@ class SobrietyKnowledgeBase {
   static const List<SobrietyTipItem> recommendations = [
     SobrietyTipItem(
       title: '5 Dakika Kuralı & 4-7-8 Nefesi',
+      titleEn: '5-Minute Rule & 4-7-8 Breathing',
       body:
           'Şiddetli sigara veya alkol isteği ortalama 3-5 dakika sürer. İstek geldiğinde saate bakın, 4 sn nefes alıp 7 sn tutun ve 8 sn’de verin; dalga kendiliğinden geçecektir.',
+      bodyEn:
+          'Strong cravings usually peak and pass within 3–5 minutes. Check the clock, inhale for 4s, hold for 7s, and exhale for 8s until the wave fades.',
       icon: Icons.self_improvement_rounded,
       accentColor: Color(0xFF0D9488),
     ),
     SobrietyTipItem(
       title: 'Büyük Bir Bardak Su & Doğal Ferahlık',
+      titleEn: 'Cold Water & Natural Refreshment',
       body:
           'Ağız alışkanlığı veya istek anında yudum yudum soğuk su için; tarçın çubuğu, karanfil veya şekersiz naneli sakız sinir uçlarını hızla yatıştırır.',
+      bodyEn:
+          'Sip cold water slowly during oral cravings; a cinnamon stick, clove, or sugar-free mint gum helps soothe restless oral habits quickly.',
       icon: Icons.water_drop_rounded,
       accentColor: Color(0xFF0284C7),
     ),
     SobrietyTipItem(
       title: 'Kazanılan Parayı Görünür Kılın',
+      titleEn: 'Make Saved Money Visible',
       body:
           'Sigara ve alkole vermediğiniz günlük parayı ayrı bir birikim hesabına aktarın ve ay sonunda kendinize sağlıklı bir ödül alın.',
+      bodyEn:
+          'Move the daily money you saved from smoking or alcohol into a dedicated savings jar or account and reward yourself each month.',
       icon: Icons.savings_rounded,
       accentColor: Color(0xFF16A34A),
     ),
     SobrietyTipItem(
       title: 'Tetikleyici Rutinleri Kırın',
+      titleEn: 'Break Trigger Routines',
       body:
           'Yemek sonrası veya kahve yanındaki eski alışkanlığı kırmak için kahveyi bitki çayıyla değiştirin veya yemekten hemen sonra 10 dakikalık kısa bir yürüyüşe çıkın.',
+      bodyEn:
+          'Swap trigger drinks for herbal tea after meals or take a brisk 10-minute walk right after eating to interrupt old cues.',
       icon: Icons.directions_walk_rounded,
       accentColor: Color(0xFFD97706),
     ),
     SobrietyTipItem(
       title: 'Ücretsiz Uzman Destek Hatları',
+      titleEn: 'Professional Quitlines & Support',
       body:
           'Zorlandığınız her an ALO 171 Sigara Bırakma Danışma Hattı veya Yeşilay YEDAM (115) üzerinden ücretsiz psikolojik ve tıbbi destek alabilirsiniz.',
+      bodyEn:
+          'Whenever things get tough, reach out to local free smoking/substance cessation quitlines or healthcare counselors for guided support.',
       icon: Icons.support_agent_rounded,
       accentColor: Color(0xFF7C3AED),
     ),

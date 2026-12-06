@@ -38,6 +38,36 @@ extension BreathTestModeX on BreathTestMode {
         return 'Sakin bir şekilde burnunuzdan normal nefes verin (ciğerleri sıkmayın). Sayacı başlatıp ilk İSTEMSİZ nefes alma isteğini hissedene kadar tutun. Ciğerleri tüketmeyin.';
     }
   }
+
+  String localizedLabel(bool isTr) {
+    if (isTr) return label;
+    switch (this) {
+      case BreathTestMode.inspiratoryCapacity:
+        return 'Deep Breath Hold (Capacity)';
+      case BreathTestMode.controlPause:
+        return 'Buteyko Control Pause (CP)';
+    }
+  }
+
+  String localizedShortLabel(bool isTr) {
+    if (isTr) return shortLabel;
+    switch (this) {
+      case BreathTestMode.inspiratoryCapacity:
+        return 'Lung Capacity';
+      case BreathTestMode.controlPause:
+        return 'Buteyko CP';
+    }
+  }
+
+  String localizedGuidance(bool isTr) {
+    if (isTr) return guidance;
+    switch (this) {
+      case BreathTestMode.inspiratoryCapacity:
+        return 'Sit upright and relax. Take 2 normal breaths. On the 3rd breath, fill your lungs comfortably, start the timer, and hold. Stop smoothly before straining.';
+      case BreathTestMode.controlPause:
+        return 'Exhale gently and normally through your nose (do not empty lungs forcefully). Start the timer and hold only until the first natural urge to breathe.';
+    }
+  }
 }
 
 /// Age-adjusted classification level of lung breath-holding reserve.
@@ -109,6 +139,38 @@ extension LungCapacityLevelX on LungCapacityLevel {
         return 'Kusursuz! Atletik seviyede diyafram gücü ve yüksek kardiyopulmoner oksijen rezervine sahipsiniz.';
     }
   }
+
+  String localizedLabel(bool isTr) {
+    if (isTr) return label;
+    switch (this) {
+      case LungCapacityLevel.needsAttention:
+        return 'Low Reserve / Attention';
+      case LungCapacityLevel.belowAverage:
+        return 'Below Age Average';
+      case LungCapacityLevel.healthyNormal:
+        return 'Healthy Normal for Age';
+      case LungCapacityLevel.good:
+        return 'Good / Strong Lung Reserve';
+      case LungCapacityLevel.excellentAthletic:
+        return 'Excellent / Athletic Level';
+    }
+  }
+
+  String localizedShortDescription(bool isTr) {
+    if (isTr) return shortDescription;
+    switch (this) {
+      case LungCapacityLevel.needsAttention:
+        return 'Your breath-hold time is noticeably below age-group norms. Regular diaphragmatic breathing and medical review (if symptomatic) are recommended.';
+      case LungCapacityLevel.belowAverage:
+        return 'Slightly below your age-group norm. Daily breathing exercises and brisk walking can steadily build capacity.';
+      case LungCapacityLevel.healthyNormal:
+        return 'Well done! Your breath-hold duration is within the expected healthy range for your age group.';
+      case LungCapacityLevel.good:
+        return 'Great! Your lung reserve and CO2 tolerance are well above average for your age bracket.';
+      case LungCapacityLevel.excellentAthletic:
+        return 'Outstanding! You show athletic diaphragmatic strength and high cardiopulmonary oxygen reserve.';
+    }
+  }
 }
 
 /// Normative reference values for a specific age bracket.
@@ -144,6 +206,14 @@ class AgeBreathNorm {
   final double averageExpectedSec;
 
   bool containsAge(int age) => age >= minAge && age <= maxAge;
+
+  String localizedAgeLabel(bool isTr) {
+    if (isTr) return ageLabel;
+    if (ageLabel.contains('Buteyko')) return 'All Ages (Buteyko CP)';
+    if (minAge == 8 && maxAge == 17) return 'Ages 8–17 (Youth)';
+    if (maxAge >= 120) return 'Ages 70+';
+    return 'Ages $minAge–$maxAge';
+  }
 }
 
 /// World-recognized age-stratified norms for post-inspiratory breath-hold time (BHT).
@@ -277,6 +347,7 @@ LungHealthEvaluation evaluateBreathHoldByAge({
   required double holdSeconds,
   BreathTestMode mode = BreathTestMode.inspiratoryCapacity,
   String? gender,
+  bool isTr = true,
 }) {
   final safeAge = age.clamp(8, 105);
   final safeHoldSec = holdSeconds < 0 ? 0.0 : (holdSeconds > 300.0 ? 300.0 : holdSeconds);
@@ -336,65 +407,107 @@ LungHealthEvaluation evaluateBreathHoldByAge({
   final String headline;
   final formattedSec = safeHoldSec.toStringAsFixed(1);
   final formattedAvg = norm.averageExpectedSec.toStringAsFixed(0);
+  final unitSec = isTr ? 'sn' : 'sec';
   switch (level) {
     case LungCapacityLevel.needsAttention:
-      headline = '$formattedSec sn — Yaş Grubunun Belirgin Altında';
+      headline = isTr
+          ? '$formattedSec sn — Yaş Grubunun Belirgin Altında'
+          : '$formattedSec sec — Noticeably Below Age Group';
       break;
     case LungCapacityLevel.belowAverage:
-      headline = '$formattedSec sn — Geliştirilmeye Açık Kapasite';
+      headline = isTr
+          ? '$formattedSec sn — Geliştirilmeye Açık Kapasite'
+          : '$formattedSec sec — Room to Improve';
       break;
     case LungCapacityLevel.healthyNormal:
-      headline = '$formattedSec sn — Yaşına Göre Sağlıklı Akciğer';
+      headline = isTr
+          ? '$formattedSec sn — Yaşına Göre Sağlıklı Akciğer'
+          : '$formattedSec sec — Healthy for Age';
       break;
     case LungCapacityLevel.good:
-      headline = '$formattedSec sn — Güçlü Akciğer Rezervi';
+      headline = isTr
+          ? '$formattedSec sn — Güçlü Akciğer Rezervi'
+          : '$formattedSec sec — Strong Lung Reserve';
       break;
     case LungCapacityLevel.excellentAthletic:
-      headline = '$formattedSec sn — Üstün / Atletik Kapasite';
+      headline = isTr
+          ? '$formattedSec sn — Üstün / Atletik Kapasite'
+          : '$formattedSec sec — Athletic Capacity';
       break;
   }
 
   // Summary
-  final deltaText = delta >= 0
-      ? '+${delta.toStringAsFixed(1)} sn yaş ortalamasının üzerinde'
-      : '${delta.abs().toStringAsFixed(1)} sn yaş ortalamasının altında';
+  final deltaText = isTr
+      ? (delta >= 0
+          ? '+${delta.toStringAsFixed(1)} $unitSec yaş ortalamasının üzerinde'
+          : '${delta.abs().toStringAsFixed(1)} $unitSec yaş ortalamasının altında')
+      : (delta >= 0
+          ? '+${delta.toStringAsFixed(1)} $unitSec above your age average'
+          : '${delta.abs().toStringAsFixed(1)} $unitSec below your age average');
 
-  final summary =
-      '${norm.ageLabel} için sağlıklı beklenen ortalama nefes tutma süresi $formattedAvg saniyedir. '
-      'Ölçülen süreniz ($formattedSec sn) $deltaText bir performans gösteriyor. '
-      '${level.shortDescription}';
+  final summary = isTr
+      ? '${norm.ageLabel} için sağlıklı beklenen ortalama nefes tutma süresi $formattedAvg saniyedir. '
+          'Ölçülen süreniz ($formattedSec sn) $deltaText bir performans gösteriyor. '
+          '${level.shortDescription}'
+      : 'For ${norm.localizedAgeLabel(false)}, the expected healthy average breath-hold time is $formattedAvg seconds. '
+          'Your measurement ($formattedSec sec) is $deltaText. '
+          '${level.localizedShortDescription(false)}';
 
   // Recommendations
   final recommendations = <String>[];
   if (level == LungCapacityLevel.needsAttention ||
       level == LungCapacityLevel.belowAverage) {
-    recommendations.add(
-        'Büzük Dudak Nefesi (Pursed-Lip): Günde 2 kez 5 dakika uygulayarak hava hapsini azaltın ve akciğer tabanını havalandırın.');
-    recommendations.add(
-        'Diyafram Egzersizi: Sırt üstü veya dik oturarak karın nefesiyle diyafram kasınızı güçlendirin.');
-    recommendations.add(
-        'Hafif Tempolu Yürüyüş: Günlük 20-30 dakika tempolu yürüyüş vital akciğer kapasitesini (FVC) artırır.');
-    recommendations.add(
-        'Sigara / Tütün Dumanı: Aktif veya pasif içicilik alveol elastikiyetini azaltır; dumansız ortam akciğer rejenerasyonunu hızlandırır.');
+    if (isTr) {
+      recommendations.add(
+          'Büzük Dudak Nefesi (Pursed-Lip): Günde 2 kez 5 dakika uygulayarak hava hapsini azaltın ve akciğer tabanını havalandırın.');
+      recommendations.add(
+          'Diyafram Egzersizi: Sırt üstü veya dik oturarak karın nefesiyle diyafram kasınızı güçlendirin.');
+      recommendations.add(
+          'Hafif Tempolu Yürüyüş: Günlük 20-30 dakika tempolu yürüyüş vital akciğer kapasitesini (FVC) artırır.');
+      recommendations.add(
+          'Sigara / Tütün Dumanı: Aktif veya pasif içicilik alveol elastikiyetini azaltır; dumansız ortam akciğer rejenerasyonunu hızlandırır.');
+    } else {
+      recommendations.add(
+          'Pursed-Lip Breathing: Practice 5 minutes twice daily to ease air trapping and ventilate lower lungs.');
+      recommendations.add(
+          'Diaphragmatic Breathing: Strengthen your diaphragm with slow belly breathing while seated or lying down.');
+      recommendations.add(
+          'Brisk Daily Walk: 20–30 minutes of moderate walking supports vital lung capacity (FVC).');
+      recommendations.add(
+          'Smoke-Free Air: Avoiding active and secondhand smoke helps alveoli recover elasticity.');
+    }
   } else {
-    recommendations.add(
-        'Kutu Nefesi (Box Breathing): 4-4-4-4 saniye ritmiyle stres anında CO₂ toleransınızı ve zihinsel odağınızı koruyun.');
-    recommendations.add(
-        'Aerobik Egzersiz: Koşu, yüzme veya bisiklet ile elde ettiğiniz güçlü kardiyopulmoner rezervi sürdürün.');
-    recommendations.add(
-        '4-7-8 Nefes Tekniği: Akşamları parasempatik sinir sistemini uyararak uyku kalitenizi ve oksijenlenmeyi destekleyin.');
+    if (isTr) {
+      recommendations.add(
+          'Kutu Nefesi (Box Breathing): 4-4-4-4 saniye ritmiyle stres anında CO₂ toleransınızı ve zihinsel odağınızı koruyun.');
+      recommendations.add(
+          'Aerobik Egzersiz: Koşu, yüzme veya bisiklet ile elde ettiğiniz güçlü kardiyopulmoner rezervi sürdürün.');
+      recommendations.add(
+          '4-7-8 Nefes Tekniği: Akşamları parasempatik sinir sistemini uyararak uyku kalitenizi ve oksijenlenmeyi destekleyin.');
+    } else {
+      recommendations.add(
+          'Box Breathing (4-4-4-4): Maintain CO₂ tolerance and calm focus under stress.');
+      recommendations.add(
+          'Aerobic Conditioning: Keep up swimming, cycling, or running to preserve cardiopulmonary reserve.');
+      recommendations.add(
+          '4-7-8 Relaxation Breath: Practice before bed to activate calm parasympathetic recovery.');
+    }
   }
 
   // Red-flag clinical warning check (Sabrasez <20-25s threshold)
   final bool hasClinicalWarning =
       mode == BreathTestMode.inspiratoryCapacity && safeHoldSec < 20.0;
   final String? clinicalWarning = hasClinicalWarning
-      ? 'Önemli Uyarı: 20 saniyenin altındaki derin nefes tutma süresi azalmış kardiyopulmoner rezerve işaret edebilir. İstirahatte nefes darlığı, geçmeyen öksürük veya göğüste hırıltı hissediyorsanız Göğüs Hastalıkları uzmanına danışarak Spirometri (Solunum Fonksiyon Testi - SFT) yaptırmanız önerilir.'
+      ? (isTr
+          ? 'Önemli Uyarı: 20 saniyenin altındaki derin nefes tutma süresi azalmış kardiyopulmoner rezerve işaret edebilir. İstirahatte nefes darlığı, geçmeyen öksürük veya göğüste hırıltı hissediyorsanız Göğüs Hastalıkları uzmanına danışarak Spirometri (Solunum Fonksiyon Testi - SFT) yaptırmanız önerilir.'
+          : 'Important Notice: Deep breath-hold times under 20 seconds may suggest reduced cardiopulmonary reserve. If you experience resting shortness of breath, persistent cough, or wheezing, consult a pulmonologist for formal Spirometry testing.')
       : null;
 
-  const medicalDisclaimer =
-      'VisualCheckUp Nefes & Akciğer Testi genel zindelik ve fonksiyonel farkındalık amaçlıdır; tıbbi tanı (spirometri/SFT) yerine geçmez. '
-      'Test sırasında asla kendinizi bayılacak veya başınız dönecek kadar zorlamayınız. Asla su içinde uygulamayınız.';
+  final medicalDisclaimer = isTr
+      ? 'VisualCheckUp Nefes & Akciğer Testi genel zindelik ve fonksiyonel farkındalık amaçlıdır; tıbbi tanı (spirometri/SFT) yerine geçmez. '
+          'Test sırasında asla kendinizi bayılacak veya başınız dönecek kadar zorlamayınız. Asla su içinde uygulamayınız.'
+      : 'VisualCheckUp Breath & Lung Test is for general wellness awareness only and does not replace medical spirometry/PFT. '
+          'Never strain to dizziness or fainting, and never perform breath-holding tests underwater.';
 
   return LungHealthEvaluation(
     age: safeAge,
@@ -435,6 +548,20 @@ extension BreathPhaseTypeX on BreathPhaseType {
     }
   }
 
+  String localizedLabel(bool isTr) {
+    if (isTr) return labelTr;
+    switch (this) {
+      case BreathPhaseType.inhale:
+        return 'Inhale';
+      case BreathPhaseType.hold:
+        return 'Hold';
+      case BreathPhaseType.exhale:
+        return 'Exhale Slowly';
+      case BreathPhaseType.rest:
+        return 'Rest Empty';
+    }
+  }
+
   Color get color {
     switch (this) {
       case BreathPhaseType.inhale:
@@ -454,11 +581,16 @@ class BreathPhase {
     required this.type,
     required this.durationSeconds,
     required this.instruction,
+    this.instructionEn,
   });
 
   final BreathPhaseType type;
   final int durationSeconds;
   final String instruction;
+  final String? instructionEn;
+
+  String localizedInstruction(bool isTr) =>
+      isTr ? instruction : (instructionEn ?? instruction);
 }
 
 /// Clinically proven guided breathing exercise model.
@@ -469,6 +601,10 @@ class GuidedBreathingExercise {
     required this.badge,
     required this.purpose,
     required this.clinicalBenefit,
+    this.titleEn,
+    this.badgeEn,
+    this.purposeEn,
+    this.clinicalBenefitEn,
     required this.phases,
     required this.recommendedCycles,
     required this.accentColor,
@@ -480,10 +616,21 @@ class GuidedBreathingExercise {
   final String badge;
   final String purpose;
   final String clinicalBenefit;
+  final String? titleEn;
+  final String? badgeEn;
+  final String? purposeEn;
+  final String? clinicalBenefitEn;
   final List<BreathPhase> phases;
   final int recommendedCycles;
   final Color accentColor;
   final IconData icon;
+
+  String localizedTitle(bool isTr) => isTr ? title : (titleEn ?? title);
+  String localizedBadge(bool isTr) => isTr ? badge : (badgeEn ?? badge);
+  String localizedPurpose(bool isTr) =>
+      isTr ? purpose : (purposeEn ?? purpose);
+  String localizedClinicalBenefit(bool isTr) =>
+      isTr ? clinicalBenefit : (clinicalBenefitEn ?? clinicalBenefit);
 
   int get totalCycleSeconds =>
       phases.fold(0, (sum, p) => sum + p.durationSeconds);
@@ -494,9 +641,13 @@ final List<GuidedBreathingExercise> kGuidedBreathingExercises = [
   const GuidedBreathingExercise(
     id: 'pursed_lip',
     title: 'Büzük Dudak Nefesi',
+    titleEn: 'Pursed-Lip Breathing',
     badge: 'KOAH & Nefes Darlığı',
+    badgeEn: 'Airflow & Shortness of Breath',
     purpose: 'Hapsolmuş havayı boşaltır, bronşiolleri açık tutar ve nefes darlığını hızla yatıştırır.',
+    purposeEn: 'Releases trapped air, keeps airways open, and quickly eases breathlessness.',
     clinicalBenefit: 'Bronşiyal hava yollarının erken çökmesini önleyerek akciğerlerdeki karbondioksitin tam atılmasını sağlar.',
+    clinicalBenefitEn: 'Prevents premature airway collapse so stale air and carbon dioxide clear cleanly from the lungs.',
     accentColor: Color(0xFF0D9488),
     icon: Icons.air_rounded,
     recommendedCycles: 6,
@@ -505,20 +656,26 @@ final List<GuidedBreathingExercise> kGuidedBreathingExercises = [
         type: BreathPhaseType.inhale,
         durationSeconds: 2,
         instruction: 'Burnunuzdan sakin ve derin nefes alın',
+        instructionEn: 'Inhale calmly through your nose',
       ),
       BreathPhase(
         type: BreathPhaseType.exhale,
         durationSeconds: 4,
         instruction: 'Dudaklarınızı ıslık çalar gibi büzerek havayı çok yavaşça üfleyin',
+        instructionEn: 'Purse your lips gently and exhale very slowly as if blowing softly',
       ),
     ],
   ),
   const GuidedBreathingExercise(
     id: 'diaphragmatic',
     title: 'Diyafram (Karın) Nefesi',
+    titleEn: 'Diaphragmatic (Belly) Breathing',
     badge: 'Akciğer Tabanı Güçlendirme',
+    badgeEn: 'Lower Lung Expansion',
     purpose: 'Göğüs kafesi yerine diyafram kasını aktive ederek akciğer alt loblarını havalandırır.',
+    purposeEn: 'Activates the diaphragm rather than shallow chest breathing to ventilate lower lung lobes.',
     clinicalBenefit: 'Solunum iş yükünü azaltır, alveol ventilasyonunu ve vital akciğer kapasitesini geliştirir.',
+    clinicalBenefitEn: 'Reduces breathing effort while supporting alveolar ventilation and vital lung capacity.',
     accentColor: Color(0xFF2563EB),
     icon: Icons.accessibility_new_rounded,
     recommendedCycles: 5,
@@ -527,25 +684,32 @@ final List<GuidedBreathingExercise> kGuidedBreathingExercises = [
         type: BreathPhaseType.inhale,
         durationSeconds: 4,
         instruction: 'Burnunuzdan karnınızı bir balon gibi şişirerek derin nefes alın',
+        instructionEn: 'Inhale deeply through your nose, letting your belly expand softly',
       ),
       BreathPhase(
         type: BreathPhaseType.hold,
         durationSeconds: 2,
         instruction: 'Oksijenin akciğer tabanına yayılması için hafifçe tutun',
+        instructionEn: 'Hold gently so air reaches lower lungs',
       ),
       BreathPhase(
         type: BreathPhaseType.exhale,
         durationSeconds: 6,
         instruction: 'Ağzınızdan karnınız inerken havayı yavaş ve pürüzsüzce boşaltın',
+        instructionEn: 'Exhale smoothly through pursed lips as your belly falls gently',
       ),
     ],
   ),
   const GuidedBreathingExercise(
     id: 'box_breathing',
     title: 'Kutu Nefesi (4-4-4-4)',
+    titleEn: 'Box Breathing (4-4-4-4)',
     badge: 'CO₂ Toleransı & Odak',
+    badgeEn: 'CO₂ Tolerance & Focus',
     purpose: 'Kolluk kuvvetleri ve sporcular tarafından kullanılan otonom sinir sistemi dengeleyicisi.',
+    purposeEn: 'Autonomic nervous system pacing technique used by athletes and focus practitioners.',
     clinicalBenefit: 'Kandaki karbondioksit duyarlılığını normalize eder ve kalp atım hızı değişkenliğini (HRV) artırır.',
+    clinicalBenefitEn: 'Balances CO₂ sensitivity and supports calm heart rate variability (HRV).',
     accentColor: Color(0xFF7C3AED),
     icon: Icons.crop_square_rounded,
     recommendedCycles: 4,
@@ -554,30 +718,38 @@ final List<GuidedBreathingExercise> kGuidedBreathingExercises = [
         type: BreathPhaseType.inhale,
         durationSeconds: 4,
         instruction: '4 saniye boyunca burnunuzdan pürüzsüzce nefes alın',
+        instructionEn: 'Inhale smoothly through your nose for 4 seconds',
       ),
       BreathPhase(
         type: BreathPhaseType.hold,
         durationSeconds: 4,
         instruction: '4 saniye boyunca akciğerler dolu halde nefesinizi tutun',
+        instructionEn: 'Hold comfortably with full lungs for 4 seconds',
       ),
       BreathPhase(
         type: BreathPhaseType.exhale,
         durationSeconds: 4,
         instruction: '4 saniye boyunca ağzınızdan kontrollü şekilde nefes verin',
+        instructionEn: 'Exhale calmly and evenly for 4 seconds',
       ),
       BreathPhase(
         type: BreathPhaseType.rest,
         durationSeconds: 4,
         instruction: '4 saniye boyunca akciğerler boşta sakin bir şekilde bekleyin',
+        instructionEn: 'Rest gently at the bottom for 4 seconds',
       ),
     ],
   ),
   const GuidedBreathingExercise(
     id: 'relax_478',
     title: '4-7-8 Derin Rahatlama Nefesi',
+    titleEn: '4-7-8 Deep Calm Breath',
     badge: 'Stres & Uyku Desteği',
+    badgeEn: 'Stress & Sleep Support',
     purpose: 'Dr. Andrew Weil tarafından geliştirilen doğal sinir sistemi gevşetme ve gevşeme protokolü.',
+    purposeEn: 'Gentle vagal relaxation cadence popularized by Dr. Andrew Weil for calm recovery.',
     clinicalBenefit: 'Vagus sinirini güçlü şekilde uyararak kalp hızını yavaşlatır ve parasempatik aktivasyonu başlatır.',
+    clinicalBenefitEn: 'Activates parasympathetic relaxation and slows heart rate.',
     accentColor: Color(0xFFDB2777),
     icon: Icons.nightlight_round,
     recommendedCycles: 4,
@@ -586,16 +758,19 @@ final List<GuidedBreathingExercise> kGuidedBreathingExercises = [
         type: BreathPhaseType.inhale,
         durationSeconds: 4,
         instruction: 'Burnunuzdan sessizce 4 saniye nefes alın',
+        instructionEn: 'Inhale quietly through your nose for 4 seconds',
       ),
       BreathPhase(
         type: BreathPhaseType.hold,
         durationSeconds: 7,
         instruction: '7 saniye boyunca nefesinizi rahatça tutun',
+        instructionEn: 'Hold gently without straining for 7 seconds',
       ),
       BreathPhase(
         type: BreathPhaseType.exhale,
         durationSeconds: 8,
         instruction: 'Dudaklarınızı büzerek 8 saniye boyunca "vuuş" sesiyle verin',
+        instructionEn: 'Exhale steadily with a soft whoosh sound for 8 seconds',
       ),
     ],
   ),

@@ -8,6 +8,9 @@ enum ChildGender {
 extension ChildGenderX on ChildGender {
   String get label => this == ChildGender.girl ? 'Kız' : 'Erkek';
 
+  String localizedLabel(bool isTr) =>
+      isTr ? label : (this == ChildGender.girl ? 'Girl' : 'Boy');
+
   static ChildGender fromName(String name) {
     return name == 'girl' ? ChildGender.girl : ChildGender.boy;
   }
@@ -40,6 +43,24 @@ extension BmiCategoryX on BmiCategory {
     }
   }
 
+  String localizedLabel(bool isTr) {
+    if (isTr) return label;
+    switch (this) {
+      case BmiCategory.underweight:
+        return 'Underweight';
+      case BmiCategory.normal:
+        return 'Normal (Healthy)';
+      case BmiCategory.overweight:
+        return 'Overweight';
+      case BmiCategory.obese1:
+        return 'Obesity (Class I)';
+      case BmiCategory.obese2:
+        return 'Obesity (Class II)';
+      case BmiCategory.obese3:
+        return 'Obesity (Class III)';
+    }
+  }
+
   String get advice {
     switch (this) {
       case BmiCategory.underweight:
@@ -53,6 +74,23 @@ extension BmiCategoryX on BmiCategory {
       case BmiCategory.obese2:
       case BmiCategory.obese3:
         return 'Yüksek VKİ tansiyon, şeker ve eklem sağlığını etkileyebilir. Kişiselleştirilmiş tıbbi takip için dahiliye/endokrinoloji uzmanına danışmanız önerilir.';
+    }
+  }
+
+  String localizedAdvice(bool isTr) {
+    if (isTr) return advice;
+    switch (this) {
+      case BmiCategory.underweight:
+        return 'Your BMI is below the typical healthy range. Balanced protein/calorie intake and guidance from a dietitian or physician may help.';
+      case BmiCategory.normal:
+        return 'Your BMI falls within the World Health Organization (WHO) healthy adult range (18.5 – 24.9). Keep maintaining your balanced routine.';
+      case BmiCategory.overweight:
+        return 'Slightly above the ideal range. Regular walking, balanced portions, and consistent sleep help support a healthy weight.';
+      case BmiCategory.obese1:
+        return 'Weight management is important for cardiometabolic health; a sustainable nutrition and exercise plan with clinical support is recommended.';
+      case BmiCategory.obese2:
+      case BmiCategory.obese3:
+        return 'Elevated BMI can affect blood pressure, blood sugar, and joint health. Consulting an internal medicine or endocrinology specialist for personalized care is recommended.';
     }
   }
 
@@ -94,6 +132,22 @@ extension PercentileBandX on PercentileBand {
         return 'P85 – P97 • Üst Sınır';
       case PercentileBand.veryHigh:
         return '> P97 • Belirgin Yüksek';
+    }
+  }
+
+  String localizedLabel(bool isTr) {
+    if (isTr) return label;
+    switch (this) {
+      case PercentileBand.veryLow:
+        return '< P3 • Very Low';
+      case PercentileBand.lowNormal:
+        return 'P3 – P15 • Low Normal';
+      case PercentileBand.normal:
+        return 'P15 – P85 • Normal Growth';
+      case PercentileBand.highNormal:
+        return 'P85 – P97 • Upper Normal';
+      case PercentileBand.veryHigh:
+        return '> P97 • Markedly High';
     }
   }
 
@@ -170,14 +224,17 @@ class ChildProfile {
     return months.clamp(0, 216);
   }
 
-  String formattedAgeAt(DateTime date) {
+  String formattedAgeAt(DateTime date, {bool isTr = true}) {
     final totalMonths = ageInMonthsAt(date);
     if (totalMonths < 24) {
-      return '$totalMonths aylık';
+      return isTr ? '$totalMonths aylık' : '$totalMonths mo';
     }
     final years = totalMonths ~/ 12;
     final remMonths = totalMonths % 12;
-    return remMonths == 0 ? '$years yaş' : '$years yaş $remMonths ay';
+    if (isTr) {
+      return remMonths == 0 ? '$years yaş' : '$years yaş $remMonths ay';
+    }
+    return remMonths == 0 ? '$years yr' : '$years yr $remMonths mo';
   }
 
   Map<String, dynamic> toJson() => {

@@ -69,6 +69,46 @@ extension CeapStageX on CeapStage {
     }
   }
 
+  String localizedTitle(bool isTr) {
+    if (isTr) return title;
+    switch (this) {
+      case CeapStage.c0:
+        return 'C0 — No Visible Veins (Early Symptoms)';
+      case CeapStage.c1:
+        return 'C1 — Spider / Reticular Veins (Telangiectasias)';
+      case CeapStage.c2:
+        return 'C2 — Varicose Veins (≥ 3 mm)';
+      case CeapStage.c3:
+        return 'C3 — Leg & Ankle Venous Edema (Swelling)';
+      case CeapStage.c4:
+        return 'C4 — Skin Pigmentation & Stasis Dermatitis';
+      case CeapStage.c5:
+        return 'C5 — Healed Venous Ulcer';
+      case CeapStage.c6:
+        return 'C6 — Active Venous Ulcer';
+    }
+  }
+
+  String localizedDescription(bool isTr) {
+    if (isTr) return shortDescription;
+    switch (this) {
+      case CeapStage.c0:
+        return 'No visible veins on skin, though legs may feel heavy, tired, or mildly warm in the evening.';
+      case CeapStage.c1:
+        return 'Fine red, purple, or bluish web-like capillary spider veins near the skin surface (< 3 mm).';
+      case CeapStage.c2:
+        return 'Visible bulging, twisted blue-green subcutaneous varicose veins (≥ 3 mm).';
+      case CeapStage.c3:
+        return 'Noticeable venous ankle or lower-leg swelling (edema), typically worse after standing or by evening.';
+      case CeapStage.c4:
+        return 'Brown hemosiderin skin darkening, itchy eczema/stasis dermatitis, or firm thickened skin tissue.';
+      case CeapStage.c5:
+        return 'Previously open venous ulcer that has healed, leaving visible scar tissue.';
+      case CeapStage.c6:
+        return 'Active open venous ulcer on the ankle or calf requiring prompt vascular medical care.';
+    }
+  }
+
   Color get color {
     switch (this) {
       case CeapStage.c0:
@@ -172,65 +212,96 @@ VeinHealthEvaluation evaluateVeinHealth({
   required CeapStage stage,
   required VeinSymptomAssessment symptoms,
   String? notes,
+  bool isTr = true,
 }) {
   final score = symptoms.riskScore;
 
   String riskLevel;
   if (stage.index >= CeapStage.c4.index || score >= 65) {
-    riskLevel = 'Yüksek Venöz Risk / İleri Evre';
+    riskLevel = isTr
+        ? 'Yüksek Venöz Risk / İleri Evre'
+        : 'High Venous Risk / Advanced Stage';
   } else if (stage.index >= CeapStage.c2.index || score >= 35) {
-    riskLevel = 'Orta Düzey Venöz Yetmezlik Riski';
+    riskLevel = isTr
+        ? 'Orta Düzey Venöz Yetmezlik Riski'
+        : 'Moderate Venous Insufficiency Risk';
   } else if (stage == CeapStage.c1 || score > 0) {
-    riskLevel = 'Hafif / Erken Evre (Koruyucu Dönem)';
+    riskLevel = isTr
+        ? 'Hafif / Erken Evre (Koruyucu Dönem)'
+        : 'Mild / Early Stage (Preventive)';
   } else {
-    riskLevel = 'Düşük Risk / Sağlıklı Damar Yapısı';
+    riskLevel = isTr
+        ? 'Düşük Risk / Sağlıklı Damar Yapısı'
+        : 'Low Risk / Healthy Venous Appearance';
   }
 
   final bool isDvt = symptoms.hasSuddenPainOrAsymmetricSwelling;
   final String? dvtNotice = isDvt
-      ? 'ACİL TIBBİ UYARI: Tek bacakta aniden gelişen şiddetli baldır ağrısı, belirgin şişlik, ısı artışı ve kızarıklık Derin Ven Trombozu (DVT - pıhtı) şüphesi doğurabilir. Vakit kaybetmeden en yakın acil servise veya Kalp ve Damar Cerrahisi (KDC) uzmanına başvurunuz.'
+      ? (isTr
+          ? 'ACİL TIBBİ UYARI: Tek bacakta aniden gelişen şiddetli baldır ağrısı, belirgin şişlik, ısı artışı ve kızarıklık Derin Ven Trombozu (DVT - pıhtı) şüphesi doğurabilir. Vakit kaybetmeden en yakın acil servise veya Kalp ve Damar Cerrahisi (KDC) uzmanına başvurunuz.'
+          : 'URGENT MEDICAL WARNING: Sudden severe pain, noticeable asymmetric swelling, warmth, or redness in one leg may suggest Deep Vein Thrombosis (DVT). Seek immediate emergency care or vascular evaluation.')
       : null;
 
   final recommendations = <String>[];
 
-  // Specific clinical advice
-  recommendations.add(
-    'Baldır Kası Pompası Egzersizi: Gün içinde saat başı parmak ucunda 15-20 kez yükselip inerek bacak kaslarının kirli kanı yukarı pompalamasını sağlayın.',
-  );
-  recommendations.add(
-    'Bacak Elevasyonu (Yükseltme): Akşamları dinlenirken bacaklarınızı kalp seviyesinin 15-20 cm üzerine kaldırarak 15-20 dakika yer çekimi desteğiyle venöz drenajı rahatlatın.',
-  );
-
-  if (stage.index >= CeapStage.c2.index || symptoms.hasAnkleSwelling) {
+  if (isTr) {
     recommendations.add(
-      'Kademeli Basınçlı Varis Çorabı: Doktor önerisiyle (örneğin diz altı CCL1 veya CCL2) basınçlı çorap kullanımı kan göllenmesini ve ödemi belirgin şekilde önler.',
+      'Baldır Kası Pompası Egzersizi: Gün içinde saat başı parmak ucunda 15-20 kez yükselip inerek bacak kaslarının kirli kanı yukarı pompalamasını sağlayın.',
     );
+    recommendations.add(
+      'Bacak Elevasyonu (Yükseltme): Akşamları dinlenirken bacaklarınızı kalp seviyesinin 15-20 cm üzerine kaldırarak 15-20 dakika yer çekimi desteğiyle venöz drenajı rahatlatın.',
+    );
+    if (stage.index >= CeapStage.c2.index || symptoms.hasAnkleSwelling) {
+      recommendations.add(
+        'Kademeli Basınçlı Varis Çorabı: Doktor önerisiyle (örneğin diz altı CCL1 veya CCL2) basınçlı çorap kullanımı kan göllenmesini ve ödemi belirgin şekilde önler.',
+      );
+    }
+    recommendations.add(
+      'Sıcak Uygulamalardan Kaçının: Sıcak banyo, sauna, kaplıca ve direkt güneşlenme damarları genişleterek varis şikayetlerini artırır; duş bitiminde bacaklara soğuk su tutmak damar tonusunu artırır.',
+    );
+    if (symptoms.standsOrSitsLongHours) {
+      recommendations.add(
+        'Hareketsizliği Kırın: 45 dakikadan uzun süre sabit ayakta durmaktan veya bacak bacak üstüne atarak oturmaktan kaçının.',
+      );
+    }
+  } else {
+    recommendations.add(
+      'Calf Pump Exercise: Rise onto tiptoes 15–20 times every hour to help calf muscles pump venous blood back toward the heart.',
+    );
+    recommendations.add(
+      'Leg Elevation: Raise your legs 15–20 cm above heart level for 15–20 minutes in the evening to ease venous pressure.',
+    );
+    if (stage.index >= CeapStage.c2.index || symptoms.hasAnkleSwelling) {
+      recommendations.add(
+        'Graduated Compression Socks: Under physician guidance, knee-high CCL1/CCL2 compression stockings help reduce pooling and swelling.',
+      );
+    }
+    recommendations.add(
+      'Avoid Excess Heat: Very hot baths, saunas, and prolonged sun dilate veins; finishing showers with cool water on legs supports venous tone.',
+    );
+    if (symptoms.standsOrSitsLongHours) {
+      recommendations.add(
+        'Break Static Posture: Avoid standing still or sitting with crossed legs for longer than 45 minutes without moving.',
+      );
+    }
   }
 
-  recommendations.add(
-    'Sıcak Uygulamalardan Kaçının: Sıcak banyo, sauna, kaplıca ve direkt güneşlenme damarları genişleterek varis şikayetlerini artırır; duş bitiminde bacaklara soğuk su tutmak damar tonusunu artırır.',
-  );
-
-  if (symptoms.standsOrSitsLongHours) {
-    recommendations.add(
-      'Hareketsizliği Kırın: 45 dakikadan uzun süre sabit ayakta durmaktan veya bacak bacak üstüne atarak oturmaktan kaçının.',
-    );
-  }
-
-  const medicalDisclaimer =
-      'VisualCheckUp Damar & Varis Analizi genel farkındalık ve evreleme bilgilendirmesi amaçlıdır; Doppler Ultrasonografi (RDUS) muayenesinin yerini tutmaz.';
+  final medicalDisclaimer = isTr
+      ? 'VisualCheckUp Damar & Varis Analizi genel farkındalık ve evreleme bilgilendirmesi amaçlıdır; Doppler Ultrasonografi (RDUS) muayenesinin yerini tutmaz.'
+      : 'VisualCheckUp Vein & Varicose Screening is for general awareness only and does not replace Doppler ultrasound evaluation.';
 
   return VeinHealthEvaluation(
     stage: stage,
     symptomScore: score,
     riskLevel: riskLevel,
-    headline: '${stage.code} — ${stage.title}',
-    clinicalSummary: stage.shortDescription,
+    headline: '${stage.code} — ${stage.localizedTitle(isTr)}',
+    clinicalSummary: stage.localizedDescription(isTr),
     recommendations: recommendations,
     isDvtWarning: isDvt,
     dvtEmergencyNotice: dvtNotice,
-    recommendedSpecialty:
-        'Kalp ve Damar Cerrahisi (KDC) veya Girişimsel Radyoloji',
+    recommendedSpecialty: isTr
+        ? 'Kalp ve Damar Cerrahisi (KDC) veya Girişimsel Radyoloji'
+        : 'Vascular Surgery or Interventional Radiology',
     medicalDisclaimer: medicalDisclaimer,
   );
 }
@@ -243,6 +314,10 @@ class VeinExercise {
     required this.subtitle,
     required this.instruction,
     required this.benefit,
+    this.titleEn,
+    this.subtitleEn,
+    this.instructionEn,
+    this.benefitEn,
     required this.durationSec,
     required this.icon,
   });
@@ -252,41 +327,71 @@ class VeinExercise {
   final String subtitle;
   final String instruction;
   final String benefit;
+  final String? titleEn;
+  final String? subtitleEn;
+  final String? instructionEn;
+  final String? benefitEn;
   final int durationSec;
   final IconData icon;
+
+  String localizedTitle(bool isTr) => isTr ? title : (titleEn ?? title);
+  String localizedSubtitle(bool isTr) =>
+      isTr ? subtitle : (subtitleEn ?? subtitle);
+  String localizedInstruction(bool isTr) =>
+      isTr ? instruction : (instructionEn ?? instruction);
+  String localizedBenefit(bool isTr) =>
+      isTr ? benefit : (benefitEn ?? benefit);
 }
 
 final List<VeinExercise> kVeinExercises = [
   const VeinExercise(
     id: 'calf_pump',
     title: 'Baldır Kası Pompası (Parmak Ucu Yükselme)',
+    titleEn: 'Calf Muscle Pump (Heel Raises)',
     subtitle: 'Venöz dolaşımın ikinci kalbi',
+    subtitleEn: 'The second heart of venous return',
     instruction:
         'Ayakta dik durun. Parmak uçlarınızda yavaşça yükselin, 2 saniye tepe noktada bekleyin ve topuklarınızı yere indirin. 20 tekrar yapın.',
+    instructionEn:
+        'Stand tall. Slowly rise onto your tiptoes, pause for 2 seconds at the top, and lower heels back down. Repeat 20 times.',
     benefit:
         'Gastroknemius ve soleus kasları kasılarak bacak derin venlerindeki kanı yer çekimine karşı kalbe pompalar.',
+    benefitEn:
+        'Calf contraction compresses deep leg veins, pumping blood upward against gravity.',
     durationSec: 60,
     icon: Icons.directions_walk_rounded,
   ),
   const VeinExercise(
     id: 'ankle_circles',
     title: 'Ayak Bileği Çemberi & Pedallama',
+    titleEn: 'Ankle Circles & Pumps',
     subtitle: 'Masa başı ve otururken venöz akış',
+    subtitleEn: 'Seated desk venous circulation boost',
     instruction:
         'Otururken bir ayağınızı havaya kaldırın. Ayak bileğinizi saat yönünde 10 kez, tersine 10 kez dairesel döndürün. Ardından pedala basar gibi öne-arkaya esnetin.',
+    instructionEn:
+        'While seated, lift one foot slightly. Rotate your ankle 10 times clockwise and 10 times counterclockwise, then flex toes forward and back.',
     benefit:
         'Ayak bileği eklem hareket açıklığını korur ve kanın bilek çevresinde göllenmesini engeller.',
+    benefitEn:
+        'Maintains ankle mobility and prevents blood pooling around the lower leg.',
     durationSec: 60,
     icon: Icons.replay_circle_filled_rounded,
   ),
   const VeinExercise(
     id: 'leg_elevation',
     title: 'Bacak Elevasyonu (90° Duvar Desteği)',
+    titleEn: 'Leg Elevation (Wall Support)',
     subtitle: 'Günün yorgunluğunu ve ödemi boşaltma',
+    subtitleEn: 'Relieving end-of-day leg heaviness & swelling',
     instruction:
         'Sırt üstü yere veya yatağa uzanın. Bacaklarınızı duvara yaslayarak yukarı kaldırın. Derin ve sakin nefesler alarak 5-10 dakika bekleyin.',
+    instructionEn:
+        'Lie flat on a mat or bed with your legs resting gently upward against a wall. Breathe calmly for 5–10 minutes.',
     benefit:
         'Yer çekimi bacaklardaki kan ve lenf sıvısının kalbe geri dönüşünü hızlandırır, şişlik ve ağırlık hissini anında yatıştırır.',
+    benefitEn:
+        'Gravity assists venous and lymphatic drainage back toward the core, easing heaviness and swelling.',
     durationSec: 180,
     icon: Icons.airline_seat_legroom_extra_rounded,
   ),

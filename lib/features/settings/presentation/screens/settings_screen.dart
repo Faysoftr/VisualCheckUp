@@ -827,12 +827,16 @@ class _SettingsScreenState extends State<SettingsScreen>
                         Icons.family_restroom_outlined,
                         color: colorScheme.primary,
                       ),
-                      title: const Text(
-                        'Aile Profilleri',
-                        style: TextStyle(fontWeight: FontWeight.w600),
+                      title: Text(
+                        context.l10n.localeName == 'tr'
+                            ? 'Aile Profilleri'
+                            : 'Family Profiles',
+                        style: const TextStyle(fontWeight: FontWeight.w600),
                       ),
                       subtitle: Text(
-                        'Aktif profil: ${activeProfile.name} (${activeProfile.relation})',
+                        context.l10n.localeName == 'tr'
+                            ? 'Aktif profil: ${activeProfile.name} (${activeProfile.relation})'
+                            : 'Active profile: ${activeProfile.name} (${activeProfile.relation})',
                       ),
                       trailing: const Icon(Icons.chevron_right_rounded),
                       onTap: () => FamilyProfileSheet.show(

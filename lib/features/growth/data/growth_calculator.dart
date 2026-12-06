@@ -27,6 +27,7 @@ class GrowthCalculator {
   static ChildGrowthEvaluation evaluateChild({
     required ChildProfile child,
     required ChildGrowthMeasurement measurement,
+    bool isTr = true,
   }) {
     final ageMonths = child.ageInMonthsAt(measurement.recordedAt);
     final isBoy = child.gender == ChildGender.boy;
@@ -45,24 +46,28 @@ class GrowthCalculator {
     if (hRes.band == PercentileBand.veryLow ||
         wRes.band == PercentileBand.veryLow ||
         bRes.band == PercentileBand.veryLow) {
-      summary =
-          'En az bir büyüme ölçümü 3. persentilin altında görünüyor. Büyüme eğrisinin düzenli izlenmesi için çocuk doktorunuza (Pediatri) danışmanız önerilir.';
+      summary = isTr
+          ? 'En az bir büyüme ölçümü 3. persentilin altında görünüyor. Büyüme eğrisinin düzenli izlenmesi için çocuk doktorunuza (Pediatri) danışmanız önerilir.'
+          : 'At least one measurement is below the 3rd percentile. Consulting your pediatrician for ongoing growth curve follow-up is recommended.';
     } else if (wRes.band == PercentileBand.veryHigh ||
         bRes.band == PercentileBand.veryHigh) {
-      summary =
-          'Kilo veya yaşa göre VKİ 97. persentilin üzerinde. Dengeli beslenme ve fiziksel aktivite planı için çocuk doktoru değerlendirmesi faydalı olur.';
+      summary = isTr
+          ? 'Kilo veya yaşa göre VKİ 97. persentilin üzerinde. Dengeli beslenme ve fiziksel aktivite planı için çocuk doktoru değerlendirmesi faydalı olur.'
+          : 'Weight or BMI-for-age is above the 97th percentile. A pediatrician visit can help tailor a balanced nutrition and activity plan.';
     } else if (hRes.band == PercentileBand.normal &&
         wRes.band == PercentileBand.normal &&
         bRes.band == PercentileBand.normal) {
-      summary =
-          'Boy, kilo ve yaşa göre VKİ değerlerinin tamamı WHO sağlıklı gelişim aralığında (P15 – P85) görünüyor.';
+      summary = isTr
+          ? 'Boy, kilo ve yaşa göre VKİ değerlerinin tamamı WHO sağlıklı gelişim aralığında (P15 – P85) görünüyor.'
+          : 'Height, weight, and BMI-for-age all appear within the WHO healthy growth band (P15 – P85).';
     } else {
-      summary =
-          'Gelişim değerleri genel sınırlar içinde ancak bir parametre alt/üst sınır bandında. Düzenli aralıklarla ölçüm ekleyerek büyüme eğrisini takip edebilirsiniz.';
+      summary = isTr
+          ? 'Gelişim değerleri genel sınırlar içinde ancak bir parametre alt/üst sınır bandında. Düzenli aralıklarla ölçüm ekleyerek büyüme eğrisini takip edebilirsiniz.'
+          : 'Growth values are broadly in range, with one parameter near a lower or upper band. Continue logging measurements periodically to track the curve.';
     }
 
     return ChildGrowthEvaluation(
-      ageLabel: child.formattedAgeAt(measurement.recordedAt),
+      ageLabel: child.formattedAgeAt(measurement.recordedAt, isTr: isTr),
       heightPercentile: hRes,
       weightPercentile: wRes,
       bmiPercentile: bRes,

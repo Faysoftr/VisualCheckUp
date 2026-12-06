@@ -231,7 +231,9 @@ class _DietHubScreenState extends State<DietHubScreen>
                         const SizedBox(width: 8),
                         Flexible(
                           child: Text(
-                            'Pro\'ya Yükselt (Günde ${UserSubscriptionState.proDailyPlateCalorieLimit} Hak)',
+                            sheetCtx.l10n.localeName == 'tr'
+                                ? 'Pro\'ya Yükselt (Günde ${UserSubscriptionState.proDailyPlateCalorieLimit} Hak)'
+                                : 'Upgrade to Pro (${UserSubscriptionState.proDailyPlateCalorieLimit}/Day)',
                             textAlign: TextAlign.center,
                             style: const TextStyle(fontWeight: FontWeight.w700),
                           ),
@@ -246,7 +248,9 @@ class _DietHubScreenState extends State<DietHubScreen>
                 width: double.infinity,
                 child: TextButton(
                   onPressed: () => Navigator.of(sheetCtx).pop(),
-                  child: const Text('Anladım'),
+                  child: Text(
+                    sheetCtx.l10n.localeName == 'tr' ? 'Anladım' : 'Got It',
+                  ),
                 ),
               ),
             ],
@@ -2326,7 +2330,9 @@ class _DietHubScreenState extends State<DietHubScreen>
                             Expanded(
                               flex: 3,
                               child: Text(
-                                'Porsiyon',
+                                context.l10n.localeName == 'tr'
+                                    ? 'Porsiyon'
+                                    : 'Portion',
                                 style: theme.textTheme.labelSmall?.copyWith(
                                   fontWeight: FontWeight.w800,
                                   color: colorScheme.onSurfaceVariant,
@@ -2336,7 +2342,9 @@ class _DietHubScreenState extends State<DietHubScreen>
                             Expanded(
                               flex: 2,
                               child: Text(
-                                'Kalori',
+                                context.l10n.localeName == 'tr'
+                                    ? 'Kalori'
+                                    : 'Calories',
                                 textAlign: TextAlign.end,
                                 style: theme.textTheme.labelSmall?.copyWith(
                                   fontWeight: FontWeight.w800,

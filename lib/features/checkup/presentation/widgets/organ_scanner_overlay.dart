@@ -88,7 +88,9 @@ class _OrganScannerOverlayState extends State<OrganScannerOverlay>
     final badgeTitle = widget.isTurkish
         ? widget.isolatedOrgan.organLabelTr
         : widget.isolatedOrgan.organLabelEn;
-    final zoomText = '${widget.isolatedOrgan.zoomFactor.toStringAsFixed(1)}x Makro';
+    final zoomText = widget.isTurkish
+        ? '${widget.isolatedOrgan.zoomFactor.toStringAsFixed(1)}x Makro'
+        : '${widget.isolatedOrgan.zoomFactor.toStringAsFixed(1)}x Macro';
 
     return ColoredBox(
       key: const Key('organ_scanner_overlay'),

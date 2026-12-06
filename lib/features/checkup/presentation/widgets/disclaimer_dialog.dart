@@ -48,6 +48,7 @@ class _DisclaimerDialogState extends State<DisclaimerDialog> {
     final colorScheme = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
     final l10n = context.l10n;
+    final isTr = l10n.localeName == 'tr';
 
     return PopScope(
       canPop: false,
@@ -85,7 +86,9 @@ class _DisclaimerDialogState extends State<DisclaimerDialog> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Tıbbi Bilgilendirme & Kullanım',
+                            isTr
+                                ? 'Tıbbi Bilgilendirme & Kullanım'
+                                : 'Medical Notice & Terms',
                             style: theme.textTheme.titleMedium?.copyWith(
                               fontWeight: FontWeight.w900,
                               fontSize: 16.5,
@@ -93,7 +96,9 @@ class _DisclaimerDialogState extends State<DisclaimerDialog> {
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            'Gizlilik, Güvenlik ve Yasal Sorumluluk',
+                            isTr
+                                ? 'Gizlilik, Güvenlik ve Yasal Sorumluluk'
+                                : 'Privacy, Security & Legal Responsibility',
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: colorScheme.onSurfaceVariant,
                               fontSize: 12,
@@ -118,36 +123,48 @@ class _DisclaimerDialogState extends State<DisclaimerDialog> {
                           context,
                           icon: Icons.medical_services_outlined,
                           accentColor: const Color(0xFFEF4444),
-                          title: '1. Tıbbi Sorumluluk Reddi',
-                          body:
-                              'VisualCheckUp, kamera ve tahlil verileri üzerinden ön farkındalık sunan bir sağlık asistanıdır. Kesinlikle tıbbi bir cihaz, tanı veya tedavi aracı değildir; uzman doktor muayenesi yerine geçmez.\n\n• Ortam aydınlatması, kamera sensörü ve ekran kalibrasyonu renk algısını doğrudan etkileyebilir.\n• Şiddetli göğüs/karın ağrısı, ani görme kaybı, yüksek ateş, nefes darlığı veya bilinç bulanıklığı gibi acil durumlarda derhal 112 Acil Servis’e başvurun.',
+                          title: isTr
+                              ? '1. Tıbbi Sorumluluk Reddi'
+                              : '1. Medical Disclaimer',
+                          body: isTr
+                              ? 'VisualCheckUp, kamera ve tahlil verileri üzerinden ön farkındalık sunan bir sağlık asistanıdır. Kesinlikle tıbbi bir cihaz, tanı veya tedavi aracı değildir; uzman doktor muayenesi yerine geçmez.\n\n• Ortam aydınlatması, kamera sensörü ve ekran kalibrasyonu renk algısını doğrudan etkileyebilir.\n• Şiddetli göğüs/karın ağrısı, ani görme kaybı, yüksek ateş, nefes darlığı veya bilinç bulanıklığı gibi acil durumlarda derhal 112 Acil Servis’e başvurun.'
+                              : 'VisualCheckUp is a wellness companion offering pre-awareness from camera and lab inputs. It is strictly not a medical device, diagnostic tool, or substitute for a licensed physician.\n\n• Ambient lighting, camera sensors, and screen calibration affect color perception.\n• Seek urgent medical care immediately for severe chest or abdominal pain, sudden vision loss, high fever, breathing trouble, or confusion.',
                         ),
                         const SizedBox(height: 10),
                         _buildSectionCard(
                           context,
                           icon: Icons.privacy_tip_outlined,
                           accentColor: AppTheme.primaryTeal,
-                          title: '2. Gizlilik & KVKK / GDPR (Cihaz İçi Saklama)',
-                          body:
-                              'VisualCheckUp gizlilik odaklıdır (Local-First). Çektiğiniz kontrol fotoğrafları, tahlil dökümanları ve tansiyon/şeker geçmişiniz varsayılan olarak yalnızca sizin telefonunuzun yerel güvenli alanında saklanır.\n\n• Verileriniz asla üçüncü taraf reklam verenlerle veya profilleme şirketleriyle paylaşılmaz.\n• Fotoğraflar cihaz genel galerisine otomatik eklenmez.',
+                          title: isTr
+                              ? '2. Gizlilik & KVKK / GDPR (Cihaz İçi Saklama)'
+                              : '2. Privacy & On-Device Storage',
+                          body: isTr
+                              ? 'VisualCheckUp gizlilik odaklıdır (Local-First). Çektiğiniz kontrol fotoğrafları, tahlil dökümanları ve tansiyon/şeker geçmişiniz varsayılan olarak yalnızca sizin telefonunuzun yerel güvenli alanında saklanır.\n\n• Verileriniz asla üçüncü taraf reklam verenlerle veya profilleme şirketleriyle paylaşılmaz.\n• Fotoğraflar cihaz genel galerisine otomatik eklenmez.'
+                              : 'VisualCheckUp is privacy-first (Local-First). Captured photos, lab files, and blood pressure/sugar history stay in your device\'s private app storage by default.\n\n• Your health data is never sold or shared with third-party ad networks or data brokers.\n• Checkup photos are not added to your system gallery automatically.',
                         ),
                         const SizedBox(height: 10),
                         _buildSectionCard(
                           context,
                           icon: Icons.security_rounded,
                           accentColor: const Color(0xFF0284C7),
-                          title: '3. Güvenlik & Veri Kontrolü',
-                          body:
-                              'Tüm yerel oturum ve sağlık girdileriniz şifreli mekanizmalarla korunur. Yan menüdeki "Hesabı Sil" seçeneği ile hem cihazınızdaki hem de (açıksa) buluttaki tüm verilerinizi ve fotoğraflarınızı tek dokunuşla kalıcı olarak silebilirsiniz.',
+                          title: isTr
+                              ? '3. Güvenlik & Veri Kontrolü'
+                              : '3. Security & Data Control',
+                          body: isTr
+                              ? 'Tüm yerel oturum ve sağlık girdileriniz şifreli mekanizmalarla korunur. Yan menüdeki "Hesabı Sil" seçeneği ile hem cihazınızdaki hem de (açıksa) buluttaki tüm verilerinizi ve fotoğraflarınızı tek dokunuşla kalıcı olarak silebilirsiniz.'
+                              : 'All local session and health entries remain under your control. Using "Delete Account" in the side menu permanently erases all local and optional cloud data and photos in one tap.',
                         ),
                         const SizedBox(height: 10),
                         _buildSectionCard(
                           context,
                           icon: Icons.gavel_rounded,
                           accentColor: const Color(0xFF8B5CF6),
-                          title: '4. Kullanım Şartları ve Üye Sorumluluğu',
-                          body:
-                              'VisualCheckUp’ı kullanan her birey, sunulan içeriklerin tavsiye ve farkındalık niteliğinde olduğunu kabul eder. Sağlık Topluluğu alanında diğer üyelerin mahremiyetine ve nezaket kurallarına uyulması zorunludur.',
+                          title: isTr
+                              ? '4. Kullanım Şartları ve Üye Sorumluluğu'
+                              : '4. Terms of Use & Community Respect',
+                          body: isTr
+                              ? 'VisualCheckUp’ı kullanan her birey, sunulan içeriklerin tavsiye ve farkındalık niteliğinde olduğunu kabul eder. Sağlık Topluluğu alanında diğer üyelerin mahremiyetine ve nezaket kurallarına uyulması zorunludur.'
+                              : 'By using VisualCheckUp, you acknowledge that all outputs are informational wellness aids. Respecting fellow members\' privacy and community guidelines is mandatory.',
                         ),
                       ],
                     ),
@@ -183,7 +200,9 @@ class _DisclaimerDialogState extends State<DisclaimerDialog> {
                             child: Padding(
                               padding: const EdgeInsets.only(top: 10),
                               child: Text(
-                                'Tıbbi Bilgilendirme, Gizlilik Politikası, Güvenlik İlkeleri ve Kullanım Şartları\'nı okudum, anladım ve kabul ediyorum.',
+                                isTr
+                                    ? 'Tıbbi Bilgilendirme, Gizlilik Politikası, Güvenlik İlkeleri ve Kullanım Şartları\'nı okudum, anladım ve kabul ediyorum.'
+                                    : 'I have read, understood, and agree to the Medical Notice, Privacy Policy, Security Principles, and Terms of Use.',
                                 style: theme.textTheme.bodySmall?.copyWith(
                                   fontWeight: FontWeight.w700,
                                   fontSize: 12,
