@@ -256,7 +256,7 @@ void main() {
       expect(rewarded.format.isAdNetworkFormat, isTrue);
     });
 
-    testWidgets('hides AdMob/AdSense network ads from Pro users even when showForProUsers is true', (
+    testWidgets('hides AdMob ads from Pro users by default, shows when showForProUsers is enabled', (
       tester,
     ) async {
       final repo = AdminRepository(useFirebase: false);
@@ -266,11 +266,11 @@ void main() {
       await repo.savePromotion(
         HealthPromotion(
           id: 'admob_pro_hidden',
-          title: 'AdMob Banner',
+          title: 'Varsayılan Gizli Banner',
           placement: PromotionPlacement.homeSlot1,
           format: PromotionFormat.adMobBanner,
           adUnitIdAndroid: 'ca-app-pub-3940256099942544/6300978111',
-          showForProUsers: true,
+          showForProUsers: false,
           isActive: true,
           createdAt: DateTime(2026, 12, 6),
         ),
@@ -291,6 +291,91 @@ void main() {
         find.byKey(const Key('dynamic_slot_card_homeSlot1')),
         findsNothing,
       );
+
+      // Explicitly enabling showForProUsers displays it even for Pro users
+      await repo.savePromotion(
+        HealthPromotion(
+          id: 'admob_pro_visible',
+          title: 'Pro Görünür Banner',
+          placement: PromotionPlacement.homeSlot2,
+          format: PromotionFormat.banner,
+          showForProUsers: true,
+          isActive: true,
+          createdAt: DateTime(2026, 12, 6),
+        ),
+      );
+
+      await tester.pumpWidget(
+        _wrap(
+          Column(
+            children: [
+              HealthPromotionBanner(
+                placement: PromotionPlacement.homeSlot2,
+                repository: repo,
+              ),
+              DynamicPromoSlotCard(
+                placement: PromotionPlacement.homeSlot2,
+                repository: repo,
+                subscriptionRepository: subRepo,
+              ),
+            ],
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Pro Görünür Banner'), findsNWidgets(2));
+    });
+
+    testWidgets('AdminPanelScreen allows toggling showForProUsers switch even on AdMob format', (
+      tester,
+    ) async {
+      final repo = AdminRepository(useFirebase: false);
+      await tester.pumpWidget(
+        _wrap(
+          AdminPanelScreen(
+            repository: repo,
+            doctorRepository: DoctorRepository(useFirebase: false),
+            contestRepository: ContestRepository(useFirebase: false),
+            uploadService: MockCommunityImageUploadService(),
+            initialTabIndex: 2,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('admin_add_promo_button')));
+      await tester.pumpAndSettle();
+
+      // Switch format to AdMob Banner (320x50)
+      await tester.tap(find.byKey(const Key('admin_promo_format_dropdown')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('AdMob Banner (320×50)').last);
+      await tester.pumpAndSettle();
+
+      final proSwitchFinder = find.byKey(
+        const Key('admin_promo_show_for_pro_switch'),
+      );
+      await tester.ensureVisible(proSwitchFinder);
+      await tester.pumpAndSettle();
+      final switchWidget = tester.widget<SwitchListTile>(proSwitchFinder);
+      expect(switchWidget.onChanged, isNotNull);
+      expect(switchWidget.value, isFalse);
+
+      await tester.tap(proSwitchFinder);
+      await tester.pumpAndSettle();
+
+      await tester.enterText(
+        find.byKey(const Key('admin_promo_title_field')),
+        'Proya Açık AdMob',
+      );
+      await tester.tap(find.byKey(const Key('admin_promo_save_button')));
+      await tester.pumpAndSettle();
+
+      final saved = await repo.loadPromotions();
+      expect(saved.length, 1);
+      expect(saved.first.format, PromotionFormat.adMobBanner);
+      expect(saved.first.showForProUsers, isTrue);
     });
 
     test('all 26 PromotionPlacement values have unique non-empty Turkish labels', () {

@@ -324,22 +324,17 @@ class _HealthPromotionBannerState extends State<HealthPromotionBanner> {
     final sub = await SubscriptionRepository().loadSubscription();
     final isAdminSession = sub.storeSource == 'admin';
     final adminPreview = isAdminSession && AdPreviewController.instance.isEnabled;
-    if (sub.isPro && !adminPreview) {
-      if (!mounted) return;
-      setState(() {
-        _promo = null;
-        _isAdminPreview = false;
-      });
-      return;
-    }
     final repo = widget.repository ?? AdminRepository();
     final list = await repo.loadPromotions(
       activeOnly: true,
       placement: widget.placement,
     );
+    final visible = list
+        .where((p) => !sub.isPro || adminPreview || p.showForProUsers)
+        .toList();
     if (!mounted) return;
     setState(() {
-      _promo = list.isEmpty ? null : list.first;
+      _promo = visible.isEmpty ? null : visible.first;
       _isAdminPreview = adminPreview;
     });
   }

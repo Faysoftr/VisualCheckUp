@@ -358,7 +358,7 @@ class HealthPromotion {
     this.adCode = '',
     this.frequencyMinutes = 15,
     this.sortOrder = 0,
-    this.showForProUsers = true,
+    this.showForProUsers = false,
     this.isActive = true,
     required this.createdAt,
   });
@@ -570,7 +570,7 @@ class HealthPromotion {
       adCode: (json['adCode'] as String?) ?? '',
       frequencyMinutes: (json['frequencyMinutes'] as num?)?.toInt() ?? 15,
       sortOrder: (json['sortOrder'] as num?)?.toInt() ?? 0,
-      showForProUsers: (json['showForProUsers'] as bool?) ?? true,
+      showForProUsers: (json['showForProUsers'] as bool?) ?? false,
       isActive: (json['isActive'] as bool?) ?? true,
       createdAt: DateTime.tryParse((json['createdAt'] as String?) ?? '') ??
           DateTime.now(),

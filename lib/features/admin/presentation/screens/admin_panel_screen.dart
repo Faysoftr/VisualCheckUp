@@ -2093,9 +2093,8 @@ class _CreatePromotionSheetState extends State<_CreatePromotionSheet> {
             .toSet();
     _format = initial?.format ?? PromotionFormat.banner;
     _isActive = initial?.isActive ?? true;
-    _showForProUsers = _format.isAdNetworkFormat
-        ? false
-        : (initial?.showForProUsers ?? true);
+    _showForProUsers =
+        initial?.showForProUsers ?? !_format.isAdNetworkFormat;
     _uploadedImageUrl = initial?.imageUrl;
     _uploadedImageKey = initial?.imageKey;
   }
@@ -2387,7 +2386,8 @@ class _CreatePromotionSheetState extends State<_CreatePromotionSheet> {
                       if (v != null) {
                         setState(() {
                           _format = v;
-                          if (v.isAdNetworkFormat) {
+                          if (widget.initialPromotion == null &&
+                              v.isAdNetworkFormat) {
                             _showForProUsers = false;
                           }
                           if (v == PromotionFormat.adMobRewarded) {
@@ -2454,6 +2454,7 @@ class _CreatePromotionSheetState extends State<_CreatePromotionSheet> {
               onChanged: (v) => setState(() => _isActive = v),
             ),
             SwitchListTile(
+              key: const Key('admin_promo_show_for_pro_switch'),
               dense: true,
               visualDensity: VisualDensity.compact,
               contentPadding: EdgeInsets.zero,
@@ -2462,15 +2463,13 @@ class _CreatePromotionSheetState extends State<_CreatePromotionSheet> {
                 style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
               ),
               subtitle: Text(
-                _format.isAdNetworkFormat
-                    ? 'AdMob / AdSense reklamları Pro ve Admin hesaplarda her zaman gizlenir'
-                    : 'Özel hastane / bilgilendirme kartları tüm kullanıcılarda görünür',
+                _showForProUsers
+                    ? 'Açık: Pro ve Admin kullanıcılar dahil herkese gösterilir'
+                    : 'Kapalı: Yalnızca ücretsiz kullanıcılara gösterilir (Pro & Admin görmez)',
                 style: const TextStyle(fontSize: 11),
               ),
-              value: _format.isAdNetworkFormat ? false : _showForProUsers,
-              onChanged: _format.isAdNetworkFormat
-                  ? null
-                  : (v) => setState(() => _showForProUsers = v),
+              value: _showForProUsers,
+              onChanged: (v) => setState(() => _showForProUsers = v),
             ),
             const SizedBox(height: 6),
             TextField(
@@ -2680,8 +2679,7 @@ class _CreatePromotionSheetState extends State<_CreatePromotionSheet> {
                 final sortOrder = int.tryParse(_sortOrderCtrl.text.trim()) ?? 0;
                 final frequencyMinutes =
                     int.tryParse(_frequencyCtrl.text.trim()) ?? 15;
-                final effectiveProVisible =
-                    _format.isAdNetworkFormat ? false : _showForProUsers;
+                final effectiveProVisible = _showForProUsers;
                 final orderedPlacements = _orderedSelectedPlacements;
                 final existing = widget.initialPromotion;
                 Navigator.of(context).pop(

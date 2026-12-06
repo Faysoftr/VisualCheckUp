@@ -73,10 +73,7 @@ class _DynamicPromoSlotCardState extends State<DynamicPromoSlotCard> {
     );
     final filtered = all
         .where(
-          (p) =>
-              !sub.isPro ||
-              adminPreview ||
-              (!p.format.isAdNetworkFormat && p.showForProUsers),
+          (p) => !sub.isPro || adminPreview || p.showForProUsers,
         )
         .toList();
     if (!mounted) return;
