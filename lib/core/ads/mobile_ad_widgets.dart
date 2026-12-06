@@ -100,10 +100,13 @@ class _AdMobBannerWidgetState extends State<AdMobBannerWidget> {
             ),
           ),
           const SizedBox(height: 2),
-          SizedBox(
-            width: widget.size.width.toDouble(),
-            height: widget.size.height.toDouble(),
-            child: AdWidget(ad: ad),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: SizedBox(
+              width: widget.size.width.toDouble(),
+              height: widget.size.height.toDouble(),
+              child: AdWidget(ad: ad),
+            ),
           ),
         ],
       ),

@@ -201,19 +201,33 @@ class _LabReportsScreenState extends State<LabReportsScreen> {
               ),
             ),
           ),
-          if (!isPro)
-            TextButton(
-              key: const Key('lab_quota_upgrade_button'),
-              onPressed: () => _openProPaywall(),
-              style: TextButton.styleFrom(
-                visualDensity: VisualDensity.compact,
-                foregroundColor: AppTheme.primaryTeal,
-              ),
-              child: Text(
-                l10n.labUpgradeToProBtn,
-                style: const TextStyle(fontWeight: FontWeight.w800),
+          if (!isPro) ...[
+            const SizedBox(width: 8),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 145),
+              child: TextButton(
+                key: const Key('lab_quota_upgrade_button'),
+                onPressed: () => _openProPaywall(),
+                style: TextButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  foregroundColor: AppTheme.primaryTeal,
+                ),
+                child: Text(
+                  l10n.labUpgradeToProBtn,
+                  textAlign: TextAlign.end,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontWeight: FontWeight.w800),
+                ),
               ),
             ),
+          ],
         ],
       ),
     );
@@ -278,8 +292,8 @@ class _LabReportsScreenState extends State<LabReportsScreen> {
 
     if (_reports.isEmpty) {
       return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(28),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(24, 16, 24, 88),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -406,8 +420,8 @@ class _LabReportsScreenState extends State<LabReportsScreen> {
 
     if (trends.isEmpty) {
       return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(28),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(24, 16, 24, 88),
           child: Text(
             l10n.labTrendsEmptyDesc,
             textAlign: TextAlign.center,
@@ -692,8 +706,10 @@ class _AddLabReportSheetState extends State<_AddLabReportSheet> {
               size: 32,
             ),
             title: const Text('Ödüllü Reklam ile Tahlil AI Okuma'),
-            content: const Text(
-              'PDF/fotoğraftan tahlil değerlerini yapay zeka ile otomatik çıkarmak için kısa bir ödüllü reklam izleyin veya Pro\'ya geçin.',
+            content: const SingleChildScrollView(
+              child: Text(
+                'PDF/fotoğraftan tahlil değerlerini yapay zeka ile otomatik çıkarmak için kısa bir ödüllü reklam izleyin veya Pro\'ya geçin.',
+              ),
             ),
             actions: [
               TextButton(

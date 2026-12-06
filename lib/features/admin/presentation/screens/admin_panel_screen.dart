@@ -601,6 +601,11 @@ class _AdminPanelScreenState extends State<AdminPanelScreen>
                     final annAccent = ann.customColor ?? ann.type.accentColor;
                     return Card(
                       child: ListTile(
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 4,
+                        ),
+                        horizontalTitleGap: 10,
                         leading: CircleAvatar(
                           backgroundColor:
                               annAccent.withValues(alpha: 0.15),
@@ -780,7 +785,8 @@ class _AdminPanelScreenState extends State<AdminPanelScreen>
     final colorScheme = theme.colorScheme;
     final adManager = AppOpenAdManager();
 
-    return Column(
+    return ListView(
+      padding: const EdgeInsets.only(bottom: 24),
       children: [
         // App Open Ad Global Switch & Interval Card (Synchronized from Social Formul Bank)
         Padding(
@@ -828,43 +834,6 @@ class _AdminPanelScreenState extends State<AdminPanelScreen>
                         ],
                       ),
                     ),
-                    FilledButton.tonal(
-                      key: const Key('admin_toggle_app_open_ad_btn'),
-                      style: FilledButton.styleFrom(
-                        visualDensity: VisualDensity.compact,
-                        backgroundColor: adManager.isEnabled
-                            ? const Color(0xFFEF4444).withValues(alpha: 0.15)
-                            : const Color(0xFF10B981).withValues(alpha: 0.15),
-                        foregroundColor: adManager.isEnabled
-                            ? const Color(0xFFEF4444)
-                            : const Color(0xFF10B981),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 4,
-                        ),
-                      ),
-                      onPressed: () async {
-                        final next = !adManager.isEnabled;
-                        await adManager.setEnabled(next);
-                        if (!context.mounted) return;
-                        setState(() {});
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(next
-                                ? '✓ Uygulama açılış reklamı yayına alındı.'
-                                : '⏸️ Açılış reklamı durduruldu (Yayından kaldırıldı).'),
-                            duration: const Duration(seconds: 2),
-                          ),
-                        );
-                      },
-                      child: Text(
-                        adManager.isEnabled ? 'Reklamı Durdur' : 'Yayına Al',
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w800,
-                          fontSize: 11.5,
-                        ),
-                      ),
-                    ),
                     const SizedBox(width: 4),
                     Transform.scale(
                       scale: 0.80,
@@ -901,8 +870,49 @@ class _AdminPanelScreenState extends State<AdminPanelScreen>
                   spacing: 8,
                   runSpacing: 8,
                   children: [
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
+                    FilledButton.tonal(
+                      key: const Key('admin_toggle_app_open_ad_btn'),
+                      style: FilledButton.styleFrom(
+                        visualDensity: VisualDensity.compact,
+                        minimumSize: Size.zero,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        backgroundColor: adManager.isEnabled
+                            ? const Color(0xFFEF4444).withValues(alpha: 0.15)
+                            : const Color(0xFF10B981).withValues(alpha: 0.15),
+                        foregroundColor: adManager.isEnabled
+                            ? const Color(0xFFEF4444)
+                            : const Color(0xFF10B981),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 6,
+                        ),
+                      ),
+                      onPressed: () async {
+                        final next = !adManager.isEnabled;
+                        await adManager.setEnabled(next);
+                        if (!context.mounted) return;
+                        setState(() {});
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(next
+                                ? '✓ Uygulama açılış reklamı yayına alındı.'
+                                : '⏸️ Açılış reklamı durduruldu (Yayından kaldırıldı).'),
+                            duration: const Duration(seconds: 2),
+                          ),
+                        );
+                      },
+                      child: Text(
+                        adManager.isEnabled ? 'Reklamı Durdur' : 'Yayına Al',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 11.5,
+                        ),
+                      ),
+                    ),
+                    Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 8,
+                      runSpacing: 4,
                       children: [
                         Text(
                           'Sıklık Sınırı:',
@@ -910,25 +920,49 @@ class _AdminPanelScreenState extends State<AdminPanelScreen>
                             fontWeight: FontWeight.bold,
                           ),
                         ),
-                        const SizedBox(width: 8),
-                        DropdownButton<int>(
-                          value: adManager.intervalMinutes,
-                          isDense: true,
-                          items: const [
-                            DropdownMenuItem(value: 5, child: Text('5 Dk')),
-                            DropdownMenuItem(
-                              value: 15,
-                              child: Text('15 Dk (Varsayılan)'),
-                            ),
-                            DropdownMenuItem(value: 30, child: Text('30 Dk')),
-                            DropdownMenuItem(value: 60, child: Text('60 Dk')),
-                          ],
-                          onChanged: (newVal) async {
-                            if (newVal != null) {
-                              await adManager.setIntervalMinutes(newVal);
-                              setState(() {});
-                            }
-                          },
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 195),
+                          child: DropdownButton<int>(
+                            value: adManager.intervalMinutes,
+                            isDense: true,
+                            isExpanded: true,
+                            items: const [
+                              DropdownMenuItem(
+                                value: 5,
+                                child: Text(
+                                  '5 Dk',
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              DropdownMenuItem(
+                                value: 15,
+                                child: Text(
+                                  '15 Dk (Varsayılan)',
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              DropdownMenuItem(
+                                value: 30,
+                                child: Text(
+                                  '30 Dk',
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              DropdownMenuItem(
+                                value: 60,
+                                child: Text(
+                                  '60 Dk',
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
+                            onChanged: (newVal) async {
+                              if (newVal != null) {
+                                await adManager.setIntervalMinutes(newVal);
+                                setState(() {});
+                              }
+                            },
+                          ),
                         ),
                       ],
                     ),
@@ -1028,17 +1062,27 @@ class _AdminPanelScreenState extends State<AdminPanelScreen>
             ),
           ),
         ),
-        Expanded(
-          child: _promotions.isEmpty
-              ? Center(child: Text(l10n.adminNoPromotions))
-              : ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-                  itemCount: _promotions.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 10),
-                  itemBuilder: (context, index) {
+        if (_promotions.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 16),
+            child: Center(child: Text(l10n.adminNoPromotions)),
+          )
+        else
+          ListView.separated(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+            itemCount: _promotions.length,
+            separatorBuilder: (_, _) => const SizedBox(height: 10),
+            itemBuilder: (context, index) {
                     final promo = _promotions[index];
                     return Card(
                       child: ListTile(
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 4,
+                        ),
+                        horizontalTitleGap: 10,
                         leading: CircleAvatar(
                           backgroundColor: promo.isActive
                               ? theme.colorScheme.primaryContainer
@@ -1148,6 +1192,8 @@ class _AdminPanelScreenState extends State<AdminPanelScreen>
                               key: Key('admin_stop_promo_btn_${promo.id}'),
                               style: TextButton.styleFrom(
                                 visualDensity: VisualDensity.compact,
+                                minimumSize: Size.zero,
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                                 padding:
                                     const EdgeInsets.symmetric(horizontal: 6),
                                 foregroundColor: promo.isActive
@@ -1219,7 +1265,6 @@ class _AdminPanelScreenState extends State<AdminPanelScreen>
                     );
                   },
                 ),
-        ),
       ],
     );
   }

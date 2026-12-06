@@ -355,12 +355,15 @@ class SfbDailyHealthTipCard extends StatelessWidget {
                         color: Color(0xFF0891B2),
                       ),
                       SizedBox(width: 4),
-                      Text(
-                        'Faydalı Bilgiler Köşesi ➔',
-                        style: TextStyle(
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w800,
-                          color: Color(0xFF0891B2),
+                      Flexible(
+                        child: Text(
+                          'Faydalı Bilgiler Köşesi ➔',
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w800,
+                            color: Color(0xFF0891B2),
+                          ),
                         ),
                       ),
                     ],

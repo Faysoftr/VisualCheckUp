@@ -415,13 +415,15 @@ class _GrowthBmiScreenState extends State<GrowthBmiScreen>
                       ),
                     ),
                     const SizedBox(width: 8),
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 6),
-                      child: Text(
-                        'kg/m²  •  ${latest.heightCm.toStringAsFixed(0)} cm / ${latest.weightKg.toStringAsFixed(1)} kg',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: colorScheme.onSurfaceVariant,
-                          fontWeight: FontWeight.w600,
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.only(bottom: 6),
+                        child: Text(
+                          'kg/m²  •  ${latest.heightCm.toStringAsFixed(0)} cm / ${latest.weightKg.toStringAsFixed(1)} kg',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: colorScheme.onSurfaceVariant,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
                     ),
@@ -530,11 +532,23 @@ class _GrowthBmiScreenState extends State<GrowthBmiScreen>
                   IconButton(
                     key: Key('edit_adult_measurement_${item.id}'),
                     tooltip: 'Düzenle',
+                    visualDensity: VisualDensity.compact,
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(
+                      minWidth: 34,
+                      minHeight: 34,
+                    ),
                     icon: const Icon(Icons.edit_outlined, size: 20),
                     onPressed: () => _openEditAdultMeasurement(item),
                   ),
                   IconButton(
                     tooltip: 'Sil',
+                    visualDensity: VisualDensity.compact,
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(
+                      minWidth: 34,
+                      minHeight: 34,
+                    ),
                     icon: const Icon(Icons.delete_outline_rounded, size: 20),
                     onPressed: () async {
                       await _repo.deleteAdultMeasurement(item.id);
@@ -657,12 +671,16 @@ class _GrowthBmiScreenState extends State<GrowthBmiScreen>
                     children: [
                       Text(
                         child.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.titleSmall?.copyWith(
                           fontWeight: FontWeight.w700,
                         ),
                       ),
                       Text(
                         '${child.gender.label} • Doğum: ${df.format(child.birthDate)}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: colorScheme.onSurfaceVariant,
                         ),
@@ -672,6 +690,12 @@ class _GrowthBmiScreenState extends State<GrowthBmiScreen>
                 ),
                 TextButton.icon(
                   key: const Key('edit_child_button'),
+                  style: TextButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    minimumSize: Size.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
                   onPressed: () => _openEditChild(child),
                   icon: const Icon(Icons.edit_outlined, size: 17),
                   label: const Text('Düzenle'),
@@ -679,6 +703,12 @@ class _GrowthBmiScreenState extends State<GrowthBmiScreen>
                 IconButton(
                   key: const Key('delete_child_button'),
                   tooltip: 'Profili Sil',
+                  visualDensity: VisualDensity.compact,
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(
+                    minWidth: 34,
+                    minHeight: 34,
+                  ),
                   icon: Icon(
                     Icons.delete_outline_rounded,
                     size: 20,
@@ -730,19 +760,24 @@ class _GrowthBmiScreenState extends State<GrowthBmiScreen>
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
-                      Expanded(
-                        child: Text(
-                          '${child.name} • Büyüme Skalası (WHO)',
-                          style: theme.textTheme.titleSmall?.copyWith(
-                            fontWeight: FontWeight.w800,
-                          ),
+                      Text(
+                        '${child.name} • Büyüme Skalası (WHO)',
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w800,
                         ),
                       ),
                       Chip(
                         visualDensity: VisualDensity.compact,
-                        label: Text('${child.gender.label} • ${eval.ageLabel}'),
+                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        label: Text(
+                          '${child.gender.label} • ${eval.ageLabel}',
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
                     ],
                   ),
@@ -840,11 +875,23 @@ class _GrowthBmiScreenState extends State<GrowthBmiScreen>
                     IconButton(
                       key: Key('edit_child_measurement_${m.id}'),
                       tooltip: 'Düzenle',
+                      visualDensity: VisualDensity.compact,
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(
+                        minWidth: 34,
+                        minHeight: 34,
+                      ),
                       icon: const Icon(Icons.edit_outlined, size: 20),
                       onPressed: () => _openEditChildMeasurement(child, m),
                     ),
                     IconButton(
                       tooltip: 'Sil',
+                      visualDensity: VisualDensity.compact,
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(
+                        minWidth: 34,
+                        minHeight: 34,
+                      ),
                       icon: const Icon(Icons.delete_outline_rounded, size: 20),
                       onPressed: () async {
                         await _repo.deleteChildMeasurement(m.id);
@@ -951,12 +998,20 @@ class _PercentileScaleRow extends StatelessWidget {
                 ),
               ),
             ),
-            Text(
-              '${result.value.toStringAsFixed(1)} ${result.unit} (~P${result.estimatedPercentile})',
-              style: TextStyle(
-                fontWeight: FontWeight.w800,
-                color: result.band.color,
-                fontSize: 13,
+            const SizedBox(width: 8),
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: AlignmentDirectional.centerEnd,
+                child: Text(
+                  '${result.value.toStringAsFixed(1)} ${result.unit} (~P${result.estimatedPercentile})',
+                  textAlign: TextAlign.end,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w800,
+                    color: result.band.color,
+                    fontSize: 13,
+                  ),
+                ),
               ),
             ),
           ],
@@ -1012,9 +1067,29 @@ class _PercentileScaleRow extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text('P3: ${result.p3.toStringAsFixed(1)}', style: const TextStyle(fontSize: 10.5)),
-            Text('P50: ${result.p50.toStringAsFixed(1)}', style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700)),
-            Text('P97: ${result.p97.toStringAsFixed(1)}', style: const TextStyle(fontSize: 10.5)),
+            Flexible(
+              child: Text(
+                'P3: ${result.p3.toStringAsFixed(1)}',
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 10.5),
+              ),
+            ),
+            Flexible(
+              child: Text(
+                'P50: ${result.p50.toStringAsFixed(1)}',
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700),
+              ),
+            ),
+            Flexible(
+              child: Text(
+                'P97: ${result.p97.toStringAsFixed(1)}',
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.end,
+                style: const TextStyle(fontSize: 10.5),
+              ),
+            ),
           ],
         ),
       ],

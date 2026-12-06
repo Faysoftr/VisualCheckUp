@@ -162,11 +162,12 @@ class _DietHubScreenState extends State<DietHubScreen>
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
       builder: (sheetCtx) {
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
+        return SingleChildScrollView(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
               Container(
                 width: 64,
                 height: 64,
@@ -203,17 +204,33 @@ class _DietHubScreenState extends State<DietHubScreen>
               if (!isPro) ...[
                 SizedBox(
                   width: double.infinity,
-                  height: 50,
-                  child: FilledButton.icon(
+                  child: FilledButton(
                     key: const Key('diet_upgrade_pro_button'),
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size.fromHeight(48),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 12,
+                      ),
+                    ),
                     onPressed: () {
                       Navigator.of(sheetCtx).pop();
                       _openProPaywall(triggeredByLimit: true);
                     },
-                    icon: const Icon(Icons.workspace_premium_rounded),
-                    label: const Text(
-                      'Pro\'ya Yükselt (Günde ${UserSubscriptionState.proDailyPlateCalorieLimit} Hak)',
-                      style: TextStyle(fontWeight: FontWeight.w700),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(Icons.workspace_premium_rounded, size: 20),
+                        const SizedBox(width: 8),
+                        Flexible(
+                          child: Text(
+                            'Pro\'ya Yükselt (Günde ${UserSubscriptionState.proDailyPlateCalorieLimit} Hak)',
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -227,6 +244,7 @@ class _DietHubScreenState extends State<DietHubScreen>
                 ),
               ),
             ],
+          ),
           ),
         );
       },
@@ -445,11 +463,12 @@ class _DietHubScreenState extends State<DietHubScreen>
           builder: (ctx, setSheetState) {
             final theme = Theme.of(ctx);
             final colorScheme = theme.colorScheme;
-            return Padding(
-              padding: const EdgeInsets.fromLTRB(22, 8, 22, 28),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
+            return SingleChildScrollView(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(22, 8, 22, 28),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
                   Container(
                     width: 60,
                     height: 60,
@@ -483,9 +502,15 @@ class _DietHubScreenState extends State<DietHubScreen>
                   const SizedBox(height: 20),
                   SizedBox(
                     width: double.infinity,
-                    height: 48,
-                    child: FilledButton.icon(
+                    child: FilledButton(
                       key: const Key('diet_watch_rewarded_ad_button'),
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size.fromHeight(48),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 12,
+                        ),
+                      ),
                       onPressed: loadingAd
                           ? null
                           : () async {
@@ -506,38 +531,67 @@ class _DietHubScreenState extends State<DietHubScreen>
                                 );
                               }
                             },
-                      icon: loadingAd
-                          ? const SizedBox(
-                              width: 18,
-                              height: 18,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Colors.white,
-                              ),
-                            )
-                          : const Icon(Icons.play_circle_fill_rounded),
-                      label: Text(
-                        loadingAd
-                            ? 'Reklam Yükleniyor...'
-                            : 'Ödüllü Reklam İzle & AI Analizi Yap',
-                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          loadingAd
+                              ? const SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Colors.white,
+                                  ),
+                                )
+                              : const Icon(
+                                  Icons.play_circle_fill_rounded,
+                                  size: 20,
+                                ),
+                          const SizedBox(width: 8),
+                          Flexible(
+                            child: Text(
+                              loadingAd
+                                  ? 'Reklam Yükleniyor...'
+                                  : 'Ödüllü Reklam İzle & AI Analizi Yap',
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(fontWeight: FontWeight.w700),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
                   const SizedBox(height: 10),
                   SizedBox(
                     width: double.infinity,
-                    height: 46,
-                    child: OutlinedButton.icon(
+                    child: OutlinedButton(
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size.fromHeight(46),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 10,
+                        ),
+                      ),
                       onPressed: loadingAd
                           ? null
                           : () {
                               Navigator.of(sheetCtx).pop(null);
                               _openProPaywall(triggeredByLimit: true);
                             },
-                      icon: const Icon(Icons.workspace_premium_rounded),
-                      label: const Text(
-                        'Pro\'ya Yükselt (Reklamsız, Günde ${UserSubscriptionState.proDailyPlateCalorieLimit} Hak)',
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Icon(Icons.workspace_premium_rounded, size: 19),
+                          const SizedBox(width: 8),
+                          Flexible(
+                            child: Text(
+                              'Pro\'ya Yükselt (Reklamsız, Günde ${UserSubscriptionState.proDailyPlateCalorieLimit} Hak)',
+                              textAlign: TextAlign.center,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
@@ -547,9 +601,13 @@ class _DietHubScreenState extends State<DietHubScreen>
                     onPressed: loadingAd
                         ? null
                         : () => Navigator.of(sheetCtx).pop(false),
-                    child: const Text('Yerel Tahminle Devam Et (Reklamsız)'),
+                    child: const Text(
+                      'Yerel Tahminle Devam Et (Reklamsız)',
+                      textAlign: TextAlign.center,
+                    ),
                   ),
-                ],
+                  ],
+                ),
               ),
             );
           },
@@ -1647,26 +1705,33 @@ class _DietHubScreenState extends State<DietHubScreen>
               ],
             ),
           ),
-          if (!isPro)
-            TextButton(
-              key: const Key('diet_quota_upgrade_chip'),
-              style: TextButton.styleFrom(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                minimumSize: Size.zero,
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                backgroundColor: colorScheme.primary.withValues(alpha: 0.12),
-              ),
-              onPressed: () => _openProPaywall(triggeredByLimit: false),
-              child: Text(
-                'Pro (${UserSubscriptionState.proDailyPlateCalorieLimit}/gün) ↗',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w800,
-                  color: colorScheme.primary,
+          if (!isPro) ...[
+            const SizedBox(width: 6),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 120),
+              child: TextButton(
+                key: const Key('diet_quota_upgrade_chip'),
+                style: TextButton.styleFrom(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  backgroundColor: colorScheme.primary.withValues(alpha: 0.12),
+                ),
+                onPressed: () => _openProPaywall(triggeredByLimit: false),
+                child: Text(
+                  'Pro (${UserSubscriptionState.proDailyPlateCalorieLimit}/gün) ↗',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                    color: colorScheme.primary,
+                  ),
                 ),
               ),
             ),
+          ],
         ],
       ),
     );
@@ -1730,12 +1795,19 @@ class _DietHubScreenState extends State<DietHubScreen>
                       ),
                     ),
                   ),
-                  Text(
-                    '$todayKcal / $targetKcal kcal',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w900,
-                      fontSize: 18,
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: Text(
+                        '$todayKcal / $targetKcal kcal',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w900,
+                          fontSize: 18,
+                        ),
+                      ),
                     ),
                   ),
                 ],
@@ -1845,29 +1917,63 @@ class _DietHubScreenState extends State<DietHubScreen>
                 Row(
                   children: [
                     Expanded(
-                      child: SizedBox(
-                        height: 48,
-                        child: FilledButton.icon(
-                          key: const Key('diet_snap_plate_camera_button'),
-                          onPressed: _analyzingPlate
-                              ? null
-                              : () => _pickAndAnalyzePlate(ImageSource.camera),
-                          icon: const Icon(Icons.photo_camera_rounded),
-                          label: Text(l10n.dietSnapPlateCamera),
+                      child: FilledButton(
+                        key: const Key('diet_snap_plate_camera_button'),
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size(0, 48),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 8,
+                          ),
+                        ),
+                        onPressed: _analyzingPlate
+                            ? null
+                            : () => _pickAndAnalyzePlate(ImageSource.camera),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const Icon(Icons.photo_camera_rounded, size: 18),
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: Text(
+                                l10n.dietSnapPlateCamera,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                textAlign: TextAlign.center,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
-                      child: SizedBox(
-                        height: 48,
-                        child: OutlinedButton.icon(
-                          key: const Key('diet_pick_plate_gallery_button'),
-                          onPressed: _analyzingPlate
-                              ? null
-                              : () => _pickAndAnalyzePlate(ImageSource.gallery),
-                          icon: const Icon(Icons.photo_library_rounded),
-                          label: Text(l10n.dietPickPlateGallery),
+                      child: OutlinedButton(
+                        key: const Key('diet_pick_plate_gallery_button'),
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size(0, 48),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 8,
+                          ),
+                        ),
+                        onPressed: _analyzingPlate
+                            ? null
+                            : () => _pickAndAnalyzePlate(ImageSource.gallery),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const Icon(Icons.photo_library_rounded, size: 18),
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: Text(
+                                l10n.dietPickPlateGallery,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                textAlign: TextAlign.center,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ),
@@ -1966,21 +2072,29 @@ class _DietHubScreenState extends State<DietHubScreen>
                           ),
                         ),
                       ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF16A34A).withValues(alpha: 0.14),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Text(
-                          l10n.dietHealthScore(scaledPreview.healthScore),
-                          style: const TextStyle(
-                            color: Color(0xFF16A34A),
-                            fontWeight: FontWeight.w800,
-                            fontSize: 12,
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: AlignmentDirectional.centerEnd,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF16A34A)
+                                  .withValues(alpha: 0.14),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Text(
+                              l10n.dietHealthScore(scaledPreview.healthScore),
+                              style: const TextStyle(
+                                color: Color(0xFF16A34A),
+                                fontWeight: FontWeight.w800,
+                                fontSize: 12,
+                              ),
+                            ),
                           ),
                         ),
                       ),
@@ -2310,29 +2424,35 @@ class _DietHubScreenState extends State<DietHubScreen>
                               ),
                             ),
                             const SizedBox(width: 8),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 6,
-                              ),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFC8553D),
-                                borderRadius: BorderRadius.circular(14),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: const Color(0xFFC8553D)
-                                        .withValues(alpha: 0.25),
-                                    blurRadius: 8,
-                                    offset: const Offset(0, 2),
+                            Flexible(
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: AlignmentDirectional.centerEnd,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 6,
                                   ),
-                                ],
-                              ),
-                              child: Text(
-                                'Toplam: ${scaledPreview.totalCalories} kcal',
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w900,
-                                  fontSize: 15,
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFC8553D),
+                                    borderRadius: BorderRadius.circular(14),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: const Color(0xFFC8553D)
+                                            .withValues(alpha: 0.25),
+                                        blurRadius: 8,
+                                        offset: const Offset(0, 2),
+                                      ),
+                                    ],
+                                  ),
+                                  child: Text(
+                                    'Toplam: ${scaledPreview.totalCalories} kcal',
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.w900,
+                                      fontSize: 15,
+                                    ),
+                                  ),
                                 ),
                               ),
                             ),
@@ -2346,27 +2466,46 @@ class _DietHubScreenState extends State<DietHubScreen>
                         ),
                         const SizedBox(height: 8),
                         Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceAround,
                           children: [
-                            _MacroItem(
-                              label: l10n.dietProtein,
-                              value: '${scaledPreview.proteinG.round()}g',
-                              color: const Color(0xFF2563EB),
+                            Expanded(
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: _MacroItem(
+                                  label: l10n.dietProtein,
+                                  value: '${scaledPreview.proteinG.round()}g',
+                                  color: const Color(0xFF2563EB),
+                                ),
+                              ),
                             ),
-                            _MacroItem(
-                              label: l10n.dietCarbs,
-                              value: '${scaledPreview.carbsG.round()}g',
-                              color: const Color(0xFFD97706),
+                            Expanded(
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: _MacroItem(
+                                  label: l10n.dietCarbs,
+                                  value: '${scaledPreview.carbsG.round()}g',
+                                  color: const Color(0xFFD97706),
+                                ),
+                              ),
                             ),
-                            _MacroItem(
-                              label: l10n.dietFat,
-                              value: '${scaledPreview.fatG.round()}g',
-                              color: const Color(0xFFDC2626),
+                            Expanded(
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: _MacroItem(
+                                  label: l10n.dietFat,
+                                  value: '${scaledPreview.fatG.round()}g',
+                                  color: const Color(0xFFDC2626),
+                                ),
+                              ),
                             ),
-                            _MacroItem(
-                              label: l10n.dietFiber,
-                              value: '${scaledPreview.fiberG.round()}g',
-                              color: const Color(0xFF16A34A),
+                            Expanded(
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: _MacroItem(
+                                  label: l10n.dietFiber,
+                                  value: '${scaledPreview.fiberG.round()}g',
+                                  color: const Color(0xFF16A34A),
+                                ),
+                              ),
                             ),
                           ],
                         ),
