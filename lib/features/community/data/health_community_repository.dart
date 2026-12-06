@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart' as fb;
 import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:visualcheckup/core/safety/content_safety_service.dart';
 import 'package:visualcheckup/features/admin/domain/admin_models.dart';
@@ -39,6 +40,10 @@ class HealthCommunityRepository {
   final int? _customDailyMessageLimit;
   final SubscriptionRepository? subscriptionRepository;
   final DateTime Function() _clock;
+
+  /// Broadcasts profile updates (e.g., hideRealName toggle or nickname edits)
+  /// so HomeScreen and AppDrawer refresh immediately.
+  static final ValueNotifier<int> profileRevisionNotifier = ValueNotifier<int>(0);
 
   int get dailyMessageLimit =>
       _customDailyMessageLimit ?? UserSubscriptionState.freeDailyMessageLimit;
@@ -474,6 +479,7 @@ class HealthCommunityRepository {
         // Keep local copy even if offline.
       }
     }
+    profileRevisionNotifier.value++;
     return updated;
   }
 
@@ -511,6 +517,7 @@ class HealthCommunityRepository {
         // Ignore offline delete errors.
       }
     }
+    profileRevisionNotifier.value++;
   }
 
   Future<HealthCommunityProfile?> getProfile(String uid) async {

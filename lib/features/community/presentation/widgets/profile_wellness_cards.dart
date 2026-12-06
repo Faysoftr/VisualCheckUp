@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:visualcheckup/core/l10n/l10n_extensions.dart';
 import 'package:visualcheckup/core/theme/app_theme.dart';
 import 'package:visualcheckup/features/community/domain/health_community_models.dart';
 import 'package:visualcheckup/features/pedometer/domain/pedometer_models.dart';
@@ -229,7 +230,8 @@ class ProfileMottoCard extends StatelessWidget {
       isScrollControlled: true,
       showDragHandle: true,
       builder: (ctx) {
-        return Padding(
+                final isTr = ctx.l10n.localeName == 'tr';
+                return Padding(
           padding: EdgeInsets.only(
             left: 20,
             right: 20,
@@ -242,26 +244,31 @@ class ProfileMottoCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Sağlıklı Yaşam Mottonuzu Seçin',
+                  isTr
+                      ? 'Sağlıklı Yaşam Mottonuzu Seçin'
+                      : 'Choose Your Healthy Living Motto',
                   style: Theme.of(ctx).textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.w800,
                       ),
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'Hazır sağlıklı yaşam mottolarından birini seçin veya kendi mottonuzu yazın.',
+                  isTr
+                      ? 'Hazır sağlıklı yaşam mottolarından birini seçin veya kendi mottonuzu yazın.'
+                      : 'Pick a preset wellness motto or write your own below.',
                   style: Theme.of(ctx).textTheme.bodySmall,
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 14),
                 DropdownButtonFormField<String>(
                   key: const Key('motto_preset_dropdown'),
                   isExpanded: true,
-                  decoration: const InputDecoration(
-                    labelText: 'Hazır Sağlıklı Yaşam Mottoları',
-                    prefixIcon: Icon(Icons.auto_awesome_rounded),
+                  decoration: InputDecoration(
+                    labelText: isTr ? 'Hazır Mottolar' : 'Preset Mottos',
+                    floatingLabelBehavior: FloatingLabelBehavior.always,
+                    prefixIcon: const Icon(Icons.auto_awesome_rounded),
                   ),
                   items: [
-                    for (final m in HealthyLivingMottos.presets)
+                    for (final m in HealthyLivingMottos.presetsForLocale(isTr))
                       DropdownMenuItem<String>(
                         value: m,
                         child: Text(
@@ -278,15 +285,19 @@ class ProfileMottoCard extends StatelessWidget {
                     }
                   },
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 14),
                 TextField(
                   key: const Key('motto_custom_text_field'),
                   controller: ctrl,
                   maxLines: 2,
                   maxLength: 160,
-                  decoration: const InputDecoration(
-                    labelText: 'Mottonuz',
-                    hintText: 'Örn: Bugün attığın her adım yarının nefesidir...',
+                  decoration: InputDecoration(
+                    labelText: isTr ? 'Mottonuz' : 'Your Motto',
+                    hintText: isTr
+                        ? 'Örn: Bugün attığın her adım yarının nefesidir...'
+                        : 'e.g. Every step today builds strength for tomorrow...',
+                    floatingLabelBehavior: FloatingLabelBehavior.always,
+                    alignLabelWithHint: true,
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -300,7 +311,7 @@ class ProfileMottoCard extends StatelessWidget {
                       onPickOrEditMotto!(val);
                     },
                     icon: const Icon(Icons.check_rounded),
-                    label: const Text('Mottoyu Kaydet'),
+                    label: Text(isTr ? 'Mottoyu Kaydet' : 'Save Motto'),
                   ),
                 ),
               ],
@@ -343,7 +354,9 @@ class ProfileMottoCard extends StatelessWidget {
                 const SizedBox(width: 7),
                 Expanded(
                   child: Text(
-                    'Sağlıklı Yaşam Mottom',
+                    context.l10n.localeName == 'tr'
+                        ? 'Sağlıklı Yaşam Mottom'
+                        : 'Healthy Living Motto',
                     style: theme.textTheme.titleSmall?.copyWith(
                       fontWeight: FontWeight.w800,
                     ),
@@ -360,9 +373,9 @@ class ProfileMottoCard extends StatelessWidget {
                         color: colorScheme.surfaceContainerHighest,
                         borderRadius: BorderRadius.circular(999),
                       ),
-                      child: const Text(
-                        'Gizli',
-                        style: TextStyle(
+                      child: Text(
+                        context.l10n.localeName == 'tr' ? 'Gizli' : 'Hidden',
+                        style: const TextStyle(
                           fontSize: 10.5,
                           fontWeight: FontWeight.w700,
                         ),
@@ -371,9 +384,13 @@ class ProfileMottoCard extends StatelessWidget {
                   IconButton(
                     key: const Key('profile_motto_visibility_btn'),
                     visualDensity: VisualDensity.compact,
-                    tooltip: profile.showMotto
-                        ? 'Profilde Gizle'
-                        : 'Profilde Göster',
+                    tooltip: context.l10n.localeName == 'tr'
+                        ? (profile.showMotto
+                            ? 'Profilde Gizle'
+                            : 'Profilde Göster')
+                        : (profile.showMotto
+                            ? 'Hide on Profile'
+                            : 'Show on Profile'),
                     onPressed: onToggleVisibility == null
                         ? null
                         : () => onToggleVisibility!(!profile.showMotto),
@@ -388,7 +405,9 @@ class ProfileMottoCard extends StatelessWidget {
                   IconButton(
                     key: const Key('profile_motto_edit_btn'),
                     visualDensity: VisualDensity.compact,
-                    tooltip: 'Mottoyu Değiştir',
+                    tooltip: context.l10n.localeName == 'tr'
+                        ? 'Mottoyu Değiştir'
+                        : 'Change Motto',
                     onPressed: () => _openQuickMottoSheet(context),
                     icon: const Icon(Icons.edit_outlined, size: 18),
                   ),
@@ -487,7 +506,9 @@ class ProfileSobrietyShowcaseCard extends StatelessWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Sigara & Alkolsüz Yaşam',
+                    context.l10n.localeName == 'tr'
+                        ? 'Sigara & Alkolsüz Yaşam'
+                        : 'Smoke & Alcohol Free Life',
                     style: theme.textTheme.titleSmall?.copyWith(
                       fontWeight: FontWeight.w800,
                     ),
@@ -504,9 +525,9 @@ class ProfileSobrietyShowcaseCard extends StatelessWidget {
                         color: colorScheme.surfaceContainerHighest,
                         borderRadius: BorderRadius.circular(999),
                       ),
-                      child: const Text(
-                        'Gizli',
-                        style: TextStyle(
+                      child: Text(
+                        context.l10n.localeName == 'tr' ? 'Gizli' : 'Hidden',
+                        style: const TextStyle(
                           fontSize: 10.5,
                           fontWeight: FontWeight.w700,
                         ),
@@ -516,9 +537,9 @@ class ProfileSobrietyShowcaseCard extends StatelessWidget {
                     IconButton(
                       key: const Key('profile_sobriety_visibility_btn'),
                       visualDensity: VisualDensity.compact,
-                      tooltip: visibleFlag
-                          ? 'Profilde Gizle'
-                          : 'Profilde Göster',
+                      tooltip: context.l10n.localeName == 'tr'
+                          ? (visibleFlag ? 'Profilde Gizle' : 'Profilde Göster')
+                          : (visibleFlag ? 'Hide on Profile' : 'Show on Profile'),
                       onPressed: () => onToggleVisibility!(!visibleFlag),
                       icon: Icon(
                         visibleFlag
@@ -534,7 +555,9 @@ class ProfileSobrietyShowcaseCard extends StatelessWidget {
             const SizedBox(height: 8),
             if (!active)
               Text(
-                'Sigara ve alkolü bırakma sayacını başlatarak gün geçtikçe vücudunuzdaki değişimleri, kazanılan parayı ve kazanılan ömrü takip edin.',
+                context.l10n.localeName == 'tr'
+                    ? 'Sigara ve alkolü bırakma sayacını başlatarak gün geçtikçe vücudunuzdaki değişimleri, kazanılan parayı ve kazanılan ömrü takip edin.'
+                    : 'Start your smoke & alcohol quit tracker to follow daily health recovery, money saved, and life regained.',
                 style: theme.textTheme.bodySmall,
               )
             else ...[
@@ -544,17 +567,23 @@ class ProfileSobrietyShowcaseCard extends StatelessWidget {
                 children: [
                   _BadgeChip(
                     icon: Icons.emoji_events_rounded,
-                    label: 'Gün $maxDay Özgürlük',
+                    label: context.l10n.localeName == 'tr'
+                        ? 'Gün $maxDay Özgürlük'
+                        : 'Day $maxDay Freedom',
                     color: const Color(0xFF16A34A),
                   ),
                   _BadgeChip(
                     icon: Icons.payments_outlined,
-                    label: 'Bugün: $todaySaved • Toplam: $totalSaved',
+                    label: context.l10n.localeName == 'tr'
+                        ? 'Bugün: $todaySaved • Toplam: $totalSaved'
+                        : 'Today: $todaySaved • Total: $totalSaved',
                     color: const Color(0xFF0D9488),
                   ),
                   _BadgeChip(
                     icon: Icons.favorite_rounded,
-                    label: 'Kazanılan Ömür: +$lifeRegained',
+                    label: context.l10n.localeName == 'tr'
+                        ? 'Kazanılan Ömür: +$lifeRegained'
+                        : 'Life Regained: +$lifeRegained',
                     color: const Color(0xFFE11D48),
                   ),
                 ],
@@ -572,7 +601,9 @@ class ProfileSobrietyShowcaseCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        '✨ Gün $maxDay — ${activeMilestone.title}',
+                        context.l10n.localeName == 'tr'
+                            ? '✨ Gün $maxDay — ${activeMilestone.title}'
+                            : '✨ Day $maxDay — ${activeMilestone.title}',
                         style: theme.textTheme.labelMedium?.copyWith(
                           fontWeight: FontWeight.w800,
                           color: const Color(0xFF16A34A),
@@ -612,7 +643,11 @@ class ProfileSobrietyShowcaseCard extends StatelessWidget {
                     active ? Icons.timeline_rounded : Icons.play_arrow_rounded,
                     size: 17,
                   ),
-                  label: Text(active ? 'Detayları Gör' : 'Takibi Başlat'),
+                  label: Text(
+                    context.l10n.localeName == 'tr'
+                        ? (active ? 'Detayları Gör' : 'Takibi Başlat')
+                        : (active ? 'View Details' : 'Start Tracking'),
+                  ),
                 ),
               ),
             ],
@@ -692,7 +727,9 @@ class ProfileStepCounterShowcaseCard extends StatelessWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Adım Sayar & Yürüyüş Özeti',
+                    context.l10n.localeName == 'tr'
+                        ? 'Adım Sayar & Yürüyüş Özeti'
+                        : 'Step Counter & Walking Summary',
                     style: theme.textTheme.titleSmall?.copyWith(
                       fontWeight: FontWeight.w800,
                     ),
@@ -709,9 +746,9 @@ class ProfileStepCounterShowcaseCard extends StatelessWidget {
                         color: colorScheme.surfaceContainerHighest,
                         borderRadius: BorderRadius.circular(999),
                       ),
-                      child: const Text(
-                        'Gizli',
-                        style: TextStyle(
+                      child: Text(
+                        context.l10n.localeName == 'tr' ? 'Gizli' : 'Hidden',
+                        style: const TextStyle(
                           fontSize: 10.5,
                           fontWeight: FontWeight.w700,
                         ),
@@ -721,9 +758,9 @@ class ProfileStepCounterShowcaseCard extends StatelessWidget {
                     IconButton(
                       key: const Key('profile_steps_visibility_btn'),
                       visualDensity: VisualDensity.compact,
-                      tooltip: visibleFlag
-                          ? 'Profilde Gizle'
-                          : 'Profilde Göster',
+                      tooltip: context.l10n.localeName == 'tr'
+                          ? (visibleFlag ? 'Profilde Gizle' : 'Profilde Göster')
+                          : (visibleFlag ? 'Hide on Profile' : 'Show on Profile'),
                       onPressed: () => onToggleVisibility!(!visibleFlag),
                       icon: Icon(
                         visibleFlag
@@ -741,21 +778,25 @@ class ProfileStepCounterShowcaseCard extends StatelessWidget {
               children: [
                 Expanded(
                   child: _MiniStepStat(
-                    label: 'Bugün',
+                    label: context.l10n.localeName == 'tr' ? 'Bugün' : 'Today',
                     value: fmt.format(today),
                   ),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: _MiniStepStat(
-                    label: 'Bu Hafta',
+                    label: context.l10n.localeName == 'tr'
+                        ? 'Bu Hafta'
+                        : 'This Week',
                     value: fmt.format(week),
                   ),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: _MiniStepStat(
-                    label: 'Bu Ay',
+                    label: context.l10n.localeName == 'tr'
+                        ? 'Bu Ay'
+                        : 'This Month',
                     value: fmt.format(month),
                   ),
                 ),
@@ -775,7 +816,9 @@ class ProfileStepCounterShowcaseCard extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    'Günlük Hedef: ${fmt.format(today)} / ${fmt.format(goal)} (%${(ratio * 100).round()})',
+                    context.l10n.localeName == 'tr'
+                        ? 'Günlük Hedef: ${fmt.format(today)} / ${fmt.format(goal)} (%${(ratio * 100).round()})'
+                        : 'Daily Goal: ${fmt.format(today)} / ${fmt.format(goal)} (${(ratio * 100).round()}%)',
                     style: theme.textTheme.labelSmall,
                   ),
                 ),
@@ -788,7 +831,11 @@ class ProfileStepCounterShowcaseCard extends StatelessWidget {
                     ),
                     onPressed: onOpenStepCounter,
                     icon: const Icon(Icons.open_in_new_rounded, size: 15),
-                    label: const Text('Adım Sayarı Aç'),
+                    label: Text(
+                      context.l10n.localeName == 'tr'
+                          ? 'Adım Sayarı Aç'
+                          : 'Open Step Counter',
+                    ),
                   ),
               ],
             ),

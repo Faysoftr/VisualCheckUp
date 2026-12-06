@@ -10,6 +10,7 @@ import 'package:visualcheckup/features/auth/domain/auth_user.dart';
 import 'package:visualcheckup/features/checkup/domain/check_category.dart';
 import 'package:visualcheckup/features/checkup/presentation/widgets/category_icon.dart';
 import 'package:visualcheckup/features/checkup/presentation/widgets/home_social_showcase.dart';
+import 'package:visualcheckup/features/community/domain/health_community_models.dart';
 import 'package:visualcheckup/features/settings/presentation/screens/about_screen.dart';
 import 'package:visualcheckup/features/skin/domain/skin_check_context.dart';
 
@@ -60,9 +61,11 @@ class AppDrawer extends StatefulWidget {
     this.onOpenWaterTracker,
     this.onOpenWidgetsManager,
     this.onOpenContestHistory,
+    this.communityProfile,
   });
 
   final AuthUser currentUser;
+  final HealthCommunityProfile? communityProfile;
   final ThemeController themeController;
   final LocaleController? localeController;
   final FeaturePreferencesController? featurePreferencesController;
@@ -218,6 +221,17 @@ class _AppDrawerState extends State<AppDrawer> {
         : LocaleController.optionForCode(
             localeController!.value!.languageCode,
           ).nativeName;
+    final isTr = context.l10n.localeName == 'tr';
+    final hideReal = widget.communityProfile?.hideRealName == true;
+    final headerDisplayName = hideReal
+        ? widget.communityProfile!.visibleName
+        : currentUser.displayName;
+    final headerInitials = hideReal
+        ? widget.communityProfile!.initials
+        : currentUser.initials;
+    final headerSubtitle = hideReal
+        ? (isTr ? 'Gerçek ad gizli' : 'Real name hidden')
+        : (currentUser.email ?? l10n.localOnlyLabel);
 
     return Drawer(
       clipBehavior: Clip.none,
@@ -259,7 +273,7 @@ class _AppDrawerState extends State<AppDrawer> {
                     child: Row(
                       children: [
                         SfbGradientRingAvatar(
-                          initials: currentUser.initials,
+                          initials: headerInitials,
                           radius: 26,
                           ringWidth: 2.5,
                           isOnline: true,
@@ -273,7 +287,7 @@ class _AppDrawerState extends State<AppDrawer> {
                                 children: [
                                   Flexible(
                                     child: Text(
-                                      currentUser.displayName,
+                                      headerDisplayName,
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: theme.textTheme.titleSmall
@@ -319,7 +333,7 @@ class _AppDrawerState extends State<AppDrawer> {
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                currentUser.email ?? l10n.localOnlyLabel,
+                                headerSubtitle,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: theme.textTheme.bodySmall?.copyWith(

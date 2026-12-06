@@ -589,14 +589,19 @@ class _HealthProfileDetailScreenState extends State<HealthProfileDetailScreen> {
                       if (_profile.isVisibleOnline)
                         _HeaderPill(text: '🟢 ${l10n.commOnlineNow}'),
                       if (_profile.showBirthDate && _profile.age != null)
-                        _HeaderPill(text: '🎂 ${_profile.age} Yaş'),
+                        _HeaderPill(
+                          text: l10n.localeName == 'tr'
+                              ? '🎂 ${_profile.age} Yaş'
+                              : '🎂 ${_profile.age} yrs',
+                        ),
                       if (_profile.showGender &&
                           _profile.localizedGenderLabel != null)
                         _HeaderPill(text: _profile.localizedGenderLabel!),
                       if (_profile.mood != null)
                         _HeaderPill(
-                          text:
-                              '${_profile.mood!.emoji} ${_profile.mood!.localizedLabel(l10n)} hissediyor',
+                          text: l10n.localeName == 'tr'
+                              ? '${_profile.mood!.emoji} ${_profile.mood!.localizedLabel(l10n)} hissediyor'
+                              : '${_profile.mood!.emoji} Feeling ${_profile.mood!.localizedLabel(l10n)}',
                         ),
                       _HeaderPill(
                         text:
@@ -647,7 +652,9 @@ class _HealthProfileDetailScreenState extends State<HealthProfileDetailScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Bugün ${_profile.visibleName}\'in Doğum Günü! 🎉',
+                            l10n.localeName == 'tr'
+                                ? 'Bugün ${_profile.visibleName}\'in Doğum Günü! 🎉'
+                                : 'It\'s ${_profile.visibleName}\'s Birthday Today! 🎉',
                             style: const TextStyle(
                               color: Colors.white,
                               fontWeight: FontWeight.w900,
@@ -655,7 +662,9 @@ class _HealthProfileDetailScreenState extends State<HealthProfileDetailScreen> {
                             ),
                           ),
                           Text(
-                            'Kutlama dileklerini ve sevgilerini ilet!',
+                            l10n.localeName == 'tr'
+                                ? 'Kutlama dileklerini ve sevgilerini ilet!'
+                                : 'Send your warmest birthday wishes!',
                             style: TextStyle(
                               color: Colors.white.withValues(alpha: 0.92),
                               fontSize: 11.5,
@@ -675,7 +684,9 @@ class _HealthProfileDetailScreenState extends State<HealthProfileDetailScreen> {
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
                             content: Text(
-                              '${_profile.visibleName} için doğum günü tebriğin iletildi! 🎂✨',
+                              l10n.localeName == 'tr'
+                                  ? '${_profile.visibleName} için doğum günü tebriğin iletildi! 🎂✨'
+                                  : 'Birthday wishes sent to ${_profile.visibleName}! 🎂✨',
                               style: const TextStyle(
                                 fontWeight: FontWeight.w600,
                               ),

@@ -147,6 +147,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   final Set<String> _dismissedContestIds = {};
   List<ContestModel> _homeResultContests = const [];
   Map<String, List<ContestParticipant>> _homeContestWinners = const {};
+  HealthCommunityProfile? _myCommunityProfile;
   int _bottomTabIndex = 0;
   List<AnalysisResult> _allHistory = const [];
   List<LabReportRecord> _labReports = const [];
@@ -163,6 +164,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   int get _labReportCount => _labReports.length;
   int get _vitalsCount => _bpReadings.length + _sugarReadings.length;
+
+  String get _effectiveDisplayName =>
+      _myCommunityProfile?.hideRealName == true
+          ? _myCommunityProfile!.visibleName
+          : widget.currentUser.displayName;
+
+  String get _effectiveInitials =>
+      _myCommunityProfile?.hideRealName == true
+          ? _myCommunityProfile!.initials
+          : widget.currentUser.initials;
 
   List<MedicationReminder> get _todayMedReminders {
     final weekday = DateTime.now().weekday;
@@ -214,6 +225,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         );
     ContestRepository.revisionNotifier.addListener(_loadContests);
     _loadContests();
+    HealthCommunityRepository.profileRevisionNotifier.addListener(
+      _loadMyCommunityProfile,
+    );
+    _loadMyCommunityProfile();
     unawaited(PedometerService.instance.ensureLoaded());
     unawaited(WaterRepository().consumePendingWidgetWater());
     _bootstrap();
@@ -224,8 +239,23 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
     SobrietyRepository.revisionNotifier.removeListener(_loadSobriety);
     ContestRepository.revisionNotifier.removeListener(_loadContests);
+    HealthCommunityRepository.profileRevisionNotifier.removeListener(
+      _loadMyCommunityProfile,
+    );
     _sobrietyTicker?.cancel();
     super.dispose();
+  }
+
+  Future<void> _loadMyCommunityProfile() async {
+    if (widget.currentUser.id.trim().isEmpty) return;
+    final profile = await HealthCommunityRepository(
+      useFirebase: widget.adminRepository?.useFirebase ?? true,
+    )
+        .loadMyProfile(widget.currentUser.id)
+        .timeout(const Duration(seconds: 6))
+        .catchError((_) => null);
+    if (!mounted) return;
+    setState(() => _myCommunityProfile = profile);
   }
 
   @override
@@ -519,6 +549,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         ),
       ),
     );
+    unawaited(_loadMyCommunityProfile());
   }
 
   Future<void> _openMemberProfile(HealthCommunityProfile member) async {
@@ -546,6 +577,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         ),
       ),
     );
+    unawaited(_loadMyCommunityProfile());
     await _loadDashboardData();
   }
 
@@ -949,6 +981,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     if (widget.currentUser.isGuest) {
       return l10n.guestGreeting;
     }
+    if (_myCommunityProfile?.hideRealName == true) {
+      return l10n.userGreeting(_myCommunityProfile!.visibleName);
+    }
     final firstName = widget.currentUser.displayName.trim().split(' ').first;
     return l10n.userGreeting(firstName);
   }
@@ -1001,6 +1036,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               key: _scaffoldKey,
               drawer: AppDrawer(
                 currentUser: widget.currentUser,
+                communityProfile: _myCommunityProfile,
                 themeController: widget.themeController,
                 localeController: widget.localeController,
                 featurePreferencesController: _featurePrefs,
@@ -1226,7 +1262,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                                 ? const Color(0xFF122323)
                                 : Colors.white,
                             child: Text(
-                              widget.currentUser.initials,
+                              _effectiveInitials,
                               style: TextStyle(
                                 color: isDark
                                     ? const Color(0xFF6CE5DC)
@@ -1492,7 +1528,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                                 ),
                                 // 5a. Birthday Showcase Section
                                 BirthdayCelebrationCard(
-                                  displayName: widget.currentUser.displayName,
+                                  displayName: _effectiveDisplayName,
                                 ),
                                 CommunityBirthdayShowcaseCard(
                                   profiles: _communityMembers,

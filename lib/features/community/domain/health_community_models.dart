@@ -1185,6 +1185,23 @@ class HealthyLivingMottos {
     'Zararlı alışkanlıkları geride bırak, özgür ve zinde bir ömre kucak aç. 🕊️',
     'Hareket berekettir; adımların seni en dinç haline taşısın. 🏃‍♀️🔥',
   ];
+
+  static const List<String> presetsEn = [
+    'Your body is the only home you live in for life; care for it well. 🌿',
+    'Every small step today becomes stronger breath tomorrow. 🚶‍♂️✨',
+    'Health is not a destination, it is a daily choice made with care. 💚',
+    'Good sleep, clean water, movement, and calm: the four best medicines. 💧☀️',
+    'Tomorrow’s energy lives in how kindly you treat yourself today. ⚡',
+    'You do not have to be perfect; just 1% healthier than yesterday. 🌱',
+    'Take a deep breath; a clean body brings a clear mind. 🌬️🧘',
+    'Improve your habits, and your habits will improve your life. 🏆',
+    'Every morning is a fresh chance to make peace with your body. 🌅',
+    'The best investment you ever make is time given to your health. 💎',
+    'Leave harmful habits behind and step into a freer, brighter life. 🕊️',
+    'Movement brings vitality; let your steps carry you to your best self. 🏃‍♀️🔥',
+  ];
+
+  static List<String> presetsForLocale(bool isTr) => isTr ? presets : presetsEn;
 }
 
 /// Approval state for a 1-on-1 community conversation (protects privacy).

@@ -13,6 +13,9 @@ import 'package:visualcheckup/features/auth/domain/auth_user.dart';
 import 'package:visualcheckup/features/checkup/data/history_repository.dart';
 import 'package:visualcheckup/features/checkup/domain/analysis_result.dart';
 import 'package:visualcheckup/features/checkup/domain/check_category.dart';
+import 'package:visualcheckup/features/community/data/health_community_repository.dart';
+import 'package:visualcheckup/features/community/domain/health_community_models.dart';
+import 'package:visualcheckup/features/community/presentation/widgets/social_profile_view.dart';
 import 'package:visualcheckup/features/labs_vitals/data/labs_vitals_repository.dart';
 import 'package:visualcheckup/features/labs_vitals/presentation/screens/lab_reports_screen.dart';
 import 'package:visualcheckup/features/labs_vitals/presentation/screens/vitals_tracker_screen.dart';
@@ -392,5 +395,142 @@ void main() {
 
       localeController.dispose();
     });
+
+    testWidgets(
+      'AppDrawer and HomeScreen show @nickname and hide real name & email when hideRealName is true',
+      (tester) async {
+        tester.view.physicalSize = const Size(430, 932);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+        tester.platformDispatcher.localeTestValue = const Locale('en');
+        addTearDown(tester.platformDispatcher.clearLocaleTestValue);
+        SharedPreferences.setMockInitialValues({
+          'visualcheckup_disclaimer_v1': true,
+        });
+
+        final commRepo = HealthCommunityRepository(useFirebase: false);
+        await commRepo.saveMyProfile(
+          HealthCommunityProfile(
+            uid: 'u_hide_real_1',
+            displayName: 'Fatih Yüksel',
+            nickname: 'health_hero',
+            hideRealName: true,
+            updatedAt: DateTime(2026, 12, 6),
+          ),
+        );
+
+        final localeController = LocaleController();
+        await localeController.setLocale(const Locale('en'));
+
+        await tester.pumpWidget(
+          VisualCheckUpApp(
+            localeController: localeController,
+            initialUser: const AuthUser(
+              id: 'u_hide_real_1',
+              displayName: 'Fatih Yüksel',
+              email: 'fatih.private@example.com',
+              provider: AuthProviderType.google,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // HomeScreen greeting should not expose real name
+        expect(find.textContaining('Hello, Fatih'), findsNothing);
+        expect(find.textContaining('@health_hero'), findsOneWidget);
+
+        // Open AppDrawer and verify @nickname + hidden subtitle
+        await tester.tap(find.byIcon(Icons.menu_rounded));
+        await tester.pumpAndSettle();
+
+        expect(find.text('@health_hero'), findsOneWidget);
+        expect(find.text('Real name hidden'), findsOneWidget);
+        expect(find.text('Fatih Yüksel'), findsNothing);
+        expect(find.text('fatih.private@example.com'), findsNothing);
+
+        localeController.dispose();
+      },
+    );
+
+    testWidgets(
+      'SocialProfileView edit form renders in English with zero overflow on 360x780 screen',
+      (tester) async {
+        final overflowErrors = <FlutterErrorDetails>[];
+        final prevOnError = FlutterError.onError;
+        FlutterError.onError = (details) {
+          if (details.exceptionAsString().contains('overflowed')) {
+            overflowErrors.add(details);
+          } else {
+            prevOnError?.call(details);
+          }
+        };
+        addTearDown(() => FlutterError.onError = prevOnError);
+
+        tester.view.physicalSize = const Size(360, 780);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+        SharedPreferences.setMockInitialValues({});
+
+        final repo = HealthCommunityRepository(useFirebase: false);
+        const user = AuthUser(
+          id: 'u_edit_en_1',
+          displayName: 'Alex Morgan',
+          provider: AuthProviderType.google,
+        );
+
+        await tester.pumpWidget(
+          MaterialApp(
+            locale: const Locale('en'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Scaffold(
+              body: SocialProfileView(currentUser: user, repository: repo),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // Enter profile edit form
+        await tester.tap(find.byKey(const Key('comm_opt_in_button')));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Birth Date & Age'), findsOneWidget);
+        expect(find.text('Gender:'), findsOneWidget);
+        expect(find.text('Doğum Tarihi & Yaş'), findsNothing);
+        expect(find.text('Cinsiyet:'), findsNothing);
+        expect(find.textContaining('Kalan Ad Soyad'), findsNothing);
+
+        final scrollable = find.byType(Scrollable).first;
+        await tester.scrollUntilVisible(
+          find.text('Preset Motto'),
+          250,
+          scrollable: scrollable,
+        );
+        expect(find.text('Preset Motto'), findsOneWidget);
+        expect(find.text('Custom Motto'), findsOneWidget);
+        expect(find.textContaining('Hazır Sağlıklı'), findsNothing);
+
+        await tester.scrollUntilVisible(
+          find.text('Show About Me on Profile'),
+          250,
+          scrollable: scrollable,
+        );
+        expect(find.text('Show About Me on Profile'), findsOneWidget);
+        expect(find.text('Show Birth Date & Age on Profile'), findsOneWidget);
+        expect(find.textContaining('Hakkımda Yazısını'), findsNothing);
+
+        expect(
+          overflowErrors,
+          isEmpty,
+          reason: 'Unexpected overflow errors: $overflowErrors',
+        );
+      },
+    );
   });
 }

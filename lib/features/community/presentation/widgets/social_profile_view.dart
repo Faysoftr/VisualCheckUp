@@ -292,7 +292,9 @@ class _SocialProfileViewState extends State<SocialProfileView> {
       initialDate: initial.isAfter(now) ? now : initial,
       firstDate: DateTime(1920, 1, 1),
       lastDate: now,
-      helpText: 'Doğum Tarihinizi Seçin',
+      helpText: context.l10n.localeName == 'tr'
+          ? 'Doğum Tarihinizi Seçin'
+          : 'Select Your Birth Date',
     );
     if (picked == null || !mounted) return;
     setState(() {
@@ -551,7 +553,9 @@ class _SocialProfileViewState extends State<SocialProfileView> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  'Nasıl Hissediyorsun?',
+                  ctx.l10n.localeName == 'tr'
+                      ? 'Nasıl Hissediyorsun?'
+                      : 'How Are You Feeling?',
                   style: theme.textTheme.titleMedium?.copyWith(
                     color: AppTheme.primaryTeal,
                     fontSize: 18,
@@ -639,9 +643,14 @@ class _SocialProfileViewState extends State<SocialProfileView> {
       _nicknameController.text,
     );
     if (cleanNick.isNotEmpty && cleanNick.length < 3) {
+      final isTr = context.l10n.localeName == 'tr';
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Kullanıcı adı en az 3 karakter olmalıdır.'),
+        SnackBar(
+          content: Text(
+            isTr
+                ? 'Kullanıcı adı en az 3 karakter olmalıdır.'
+                : 'Username must be at least 3 characters.',
+          ),
         ),
       );
       return;
@@ -684,7 +693,9 @@ class _SocialProfileViewState extends State<SocialProfileView> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              'Bu kullanıcı adı (@$cleanNick) başka bir üye tarafından kullanılıyor.',
+              l10n.localeName == 'tr'
+                  ? 'Bu kullanıcı adı (@$cleanNick) başka bir üye tarafından kullanılıyor.'
+                  : 'Username (@$cleanNick) is already taken by another member.',
             ),
           ),
         );
@@ -706,9 +717,14 @@ class _SocialProfileViewState extends State<SocialProfileView> {
         isNameModified &&
         _nameChangeCount >= HealthCommunityProfile.maxNameChanges) {
       if (!mounted) return;
+      final isTr = l10n.localeName == 'tr';
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('🔒 Ad Soyad değiştirme hakkınız (2/2) dolmuştur.'),
+        SnackBar(
+          content: Text(
+            isTr
+                ? '🔒 Ad Soyad değiştirme hakkınız (2/2) dolmuştur.'
+                : '🔒 Your name change limit (2/2) has been reached.',
+          ),
         ),
       );
       return;
@@ -718,10 +734,13 @@ class _SocialProfileViewState extends State<SocialProfileView> {
         isNickModified &&
         _nicknameChangeCount >= HealthCommunityProfile.maxNicknameChanges) {
       if (!mounted) return;
+      final isTr = l10n.localeName == 'tr';
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
-            '🔒 Kullanıcı adı değiştirme hakkınız (3/3) dolmuştur.',
+            isTr
+                ? '🔒 Kullanıcı adı değiştirme hakkınız (3/3) dolmuştur.'
+                : '🔒 Your username change limit (3/3) has been reached.',
           ),
         ),
       );
@@ -738,14 +757,21 @@ class _SocialProfileViewState extends State<SocialProfileView> {
                   (_nicknameChangeCount + 1))
               .clamp(0, HealthCommunityProfile.maxNicknameChanges);
 
+      final isTr = l10n.localeName == 'tr';
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: const Row(
+          title: Row(
             children: [
-              Icon(Icons.shield_outlined, color: AppTheme.primaryTeal),
-              SizedBox(width: 8),
-              Expanded(child: Text('Profil Değişikliği Onayı')),
+              const Icon(Icons.shield_outlined, color: AppTheme.primaryTeal),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  isTr
+                      ? 'Profil Değişikliği Onayı'
+                      : 'Confirm Profile Changes',
+                ),
+              ),
             ],
           ),
           content: Column(
@@ -754,24 +780,32 @@ class _SocialProfileViewState extends State<SocialProfileView> {
             children: [
               if (isNameModified) ...[
                 Text(
-                  'Ad Soyad: "$_initialRealName" → "$name"',
+                  isTr
+                      ? 'Ad Soyad: "$_initialRealName" → "$name"'
+                      : 'Full Name: "$_initialRealName" → "$name"',
                   style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Bu işlemden sonra $remainingNameAfter / ${HealthCommunityProfile.maxNameChanges} ad değiştirme hakkınız kalacaktır.',
+                  isTr
+                      ? 'Bu işlemden sonra $remainingNameAfter / ${HealthCommunityProfile.maxNameChanges} ad değiştirme hakkınız kalacaktır.'
+                      : 'After this change you will have $remainingNameAfter / ${HealthCommunityProfile.maxNameChanges} name changes left.',
                   style: const TextStyle(fontSize: 12.5),
                 ),
                 const SizedBox(height: 10),
               ],
               if (isNickModified) ...[
                 Text(
-                  'Kullanıcı Adı: "@$_initialNickname" → "@$cleanNick"',
+                  isTr
+                      ? 'Kullanıcı Adı: "@$_initialNickname" → "@$cleanNick"'
+                      : 'Username: "@$_initialNickname" → "@$cleanNick"',
                   style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Bu işlemden sonra $remainingNickAfter / ${HealthCommunityProfile.maxNicknameChanges} kullanıcı adı değiştirme hakkınız kalacaktır.',
+                  isTr
+                      ? 'Bu işlemden sonra $remainingNickAfter / ${HealthCommunityProfile.maxNicknameChanges} kullanıcı adı değiştirme hakkınız kalacaktır.'
+                      : 'After this change you will have $remainingNickAfter / ${HealthCommunityProfile.maxNicknameChanges} username changes left.',
                   style: const TextStyle(fontSize: 12.5),
                 ),
               ],
@@ -780,12 +814,12 @@ class _SocialProfileViewState extends State<SocialProfileView> {
           actions: [
             TextButton(
               onPressed: () => Navigator.of(ctx).pop(false),
-              child: const Text('Vazgeç'),
+              child: Text(isTr ? 'Vazgeç' : 'Cancel'),
             ),
             FilledButton(
               key: const Key('confirm_profile_quota_change_btn'),
               onPressed: () => Navigator.of(ctx).pop(true),
-              child: const Text('Onayla ve Kaydet'),
+              child: Text(isTr ? 'Onayla ve Kaydet' : 'Confirm & Save'),
             ),
           ],
         ),
@@ -1606,18 +1640,20 @@ class _SocialProfileViewState extends State<SocialProfileView> {
                                                 .withValues(alpha: 0.30),
                                           ),
                                         ),
-                                        child: const Row(
+                                        child: Row(
                                           mainAxisSize: MainAxisSize.min,
                                           children: [
-                                            Icon(
+                                            const Icon(
                                               Icons.add_reaction_outlined,
                                               size: 13,
                                               color: AppTheme.primaryTeal,
                                             ),
-                                            SizedBox(width: 4),
+                                            const SizedBox(width: 4),
                                             Text(
-                                              'Mod Seç',
-                                              style: TextStyle(
+                                              context.l10n.localeName == 'tr'
+                                                  ? 'Mod Seç'
+                                                  : 'Set Mood',
+                                              style: const TextStyle(
                                                 color: AppTheme.primaryTeal,
                                                 fontSize: 10.5,
                                                 fontWeight: FontWeight.w700,
@@ -1658,7 +1694,9 @@ class _SocialProfileViewState extends State<SocialProfileView> {
                                     ),
                                   ),
                                   child: Text(
-                                    '🎂 ${profile.age} Yaş',
+                                    context.l10n.localeName == 'tr'
+                                        ? '🎂 ${profile.age} Yaş'
+                                        : '🎂 ${profile.age} yrs',
                                     style: const TextStyle(
                                       color: Color(0xFF0284C7),
                                       fontSize: 10.5,
@@ -1896,50 +1934,58 @@ class _SocialProfileViewState extends State<SocialProfileView> {
                         color: colorScheme.surfaceContainerHighest,
                         borderRadius: BorderRadius.circular(999),
                       ),
-                      child: const Text(
-                        'Gizli',
-                        style: TextStyle(
+                      child: Text(
+                        context.l10n.localeName == 'tr' ? 'Gizli' : 'Hidden',
+                        style: const TextStyle(
                           fontSize: 10.5,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
                     ),
-                  IconButton(
-                    visualDensity: VisualDensity.compact,
-                    tooltip: profile.showBio
-                        ? 'Hakkımda Yazısını Gizle'
-                        : 'Hakkımda Yazısını Göster',
-                    onPressed: () => _quickPatchMyProfile(
-                      (c) => c.copyWith(showBio: !c.showBio),
-                    ),
-                    icon: Icon(
-                      profile.showBio
-                          ? Icons.visibility_rounded
-                          : Icons.visibility_off_outlined,
-                      size: 18,
-                      color: colorScheme.primary,
-                    ),
-                  ),
-                  if (profile.bio.trim().isEmpty)
-                    TextButton.icon(
-                      style: TextButton.styleFrom(
-                        visualDensity: VisualDensity.compact,
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                    IconButton(
+                      visualDensity: VisualDensity.compact,
+                      tooltip: context.l10n.localeName == 'tr'
+                          ? (profile.showBio
+                              ? 'Hakkımda Yazısını Gizle'
+                              : 'Hakkımda Yazısını Göster')
+                          : (profile.showBio
+                              ? 'Hide About Me'
+                              : 'Show About Me'),
+                      onPressed: () => _quickPatchMyProfile(
+                        (c) => c.copyWith(showBio: !c.showBio),
                       ),
-                      onPressed: () => setState(() => _editingProfile = true),
-                      icon: const Icon(Icons.edit_note_rounded, size: 16),
-                      label: const Text(
-                        'Biyografi Ekle',
-                        style: TextStyle(fontSize: 12),
+                      icon: Icon(
+                        profile.showBio
+                            ? Icons.visibility_rounded
+                            : Icons.visibility_off_outlined,
+                        size: 18,
+                        color: colorScheme.primary,
                       ),
                     ),
+                    if (profile.bio.trim().isEmpty)
+                      TextButton.icon(
+                        style: TextButton.styleFrom(
+                          visualDensity: VisualDensity.compact,
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                        ),
+                        onPressed: () => setState(() => _editingProfile = true),
+                        icon: const Icon(Icons.edit_note_rounded, size: 16),
+                        label: Text(
+                          context.l10n.localeName == 'tr'
+                              ? 'Biyografi Ekle'
+                              : 'Add Bio',
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                      ),
                 ],
               ),
               const SizedBox(height: 8),
               Text(
                 profile.bio.trim().isNotEmpty
                     ? profile.bio.trim()
-                    : 'Henüz bir biyografi eklemediniz. Kendinizden, sağlık yolculuğunuzdan ve hedeflerinizden bahsedebilirsiniz.',
+                    : (context.l10n.localeName == 'tr'
+                        ? 'Henüz bir biyografi eklemediniz. Kendinizden, sağlık yolculuğunuzdan ve hedeflerinizden bahsedebilirsiniz.'
+                        : 'No bio added yet. Share a little about yourself, your health journey, and your goals.'),
                 style: theme.textTheme.bodyMedium?.copyWith(
                   height: 1.45,
                   fontStyle: profile.bio.trim().isEmpty
@@ -2254,7 +2300,7 @@ class _SocialProfileViewState extends State<SocialProfileView> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Motivasyon Müziği',
+                      context.l10n.commMusicSectionTitle,
                       style: theme.textTheme.titleSmall?.copyWith(
                         fontWeight: FontWeight.w900,
                         fontSize: 15,
@@ -2286,7 +2332,9 @@ class _SocialProfileViewState extends State<SocialProfileView> {
                 ),
                 icon: const Icon(Icons.headphones_rounded, size: 14),
                 label: Text(
-                  'Kimler Dinledi? (${_myMusicListeners.length})',
+                  context.l10n.localeName == 'tr'
+                      ? 'Kimler Dinledi? (${_myMusicListeners.length})'
+                      : '${context.l10n.commMusicListenersTitle} (${_myMusicListeners.length})',
                   style: const TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w800,
@@ -2313,7 +2361,7 @@ class _SocialProfileViewState extends State<SocialProfileView> {
               child: Column(
                 children: [
                   Text(
-                    'Henüz bir motivasyon müziği veya çalma listesi eklemedin.',
+                    context.l10n.commMusicEmpty,
                     textAlign: TextAlign.center,
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: colorScheme.onSurfaceVariant,
@@ -2324,7 +2372,11 @@ class _SocialProfileViewState extends State<SocialProfileView> {
                   FilledButton.tonalIcon(
                     onPressed: () => setState(() => _editingProfile = true),
                     icon: const Icon(Icons.queue_music_rounded, size: 16),
-                    label: const Text('Müzik Ekle 🎵'),
+                    label: Text(
+                      context.l10n.localeName == 'tr'
+                          ? 'Müzik Ekle 🎵'
+                          : 'Add Music 🎵',
+                    ),
                   ),
                 ],
               ),
@@ -2488,7 +2540,9 @@ class _SocialProfileViewState extends State<SocialProfileView> {
                         ),
                         const SizedBox(width: 5),
                         Text(
-                          '${_myMusicListeners.length} Kişi Dinledi',
+                          context.l10n.commMusicUniqueListeners(
+                            _myMusicListeners.length,
+                          ),
                           style: const TextStyle(
                             color: neonPink,
                             fontWeight: FontWeight.w800,
@@ -2524,7 +2578,7 @@ class _SocialProfileViewState extends State<SocialProfileView> {
                         ),
                         const SizedBox(width: 5),
                         Text(
-                          '$totalPlays Kez Dinlendi',
+                          context.l10n.commMusicTotalPlays(totalPlays),
                           style: TextStyle(
                             color: musicAccent,
                             fontWeight: FontWeight.w800,
@@ -2557,7 +2611,7 @@ class _SocialProfileViewState extends State<SocialProfileView> {
                       ),
                       const SizedBox(width: 5),
                       Text(
-                        '${profile.musicLikesCount} Beğeni',
+                        context.l10n.commLikesCount(profile.musicLikesCount),
                         style: const TextStyle(
                           color: Color(0xFFE11D48),
                           fontWeight: FontWeight.w800,
@@ -2615,7 +2669,9 @@ class _SocialProfileViewState extends State<SocialProfileView> {
                 child: Row(
                   children: [
                     Text(
-                      'Arkadaşlarım',
+                      context.l10n.localeName == 'tr'
+                          ? 'Arkadaşlarım'
+                          : 'My Friends',
                       style: theme.textTheme.titleSmall?.copyWith(
                         fontWeight: FontWeight.w900,
                         fontSize: 15,
@@ -2659,9 +2715,12 @@ class _SocialProfileViewState extends State<SocialProfileView> {
                   ),
                 ),
                 icon: const Icon(Icons.people_outline_rounded, size: 15),
-                label: const Text(
-                  'Yönet',
-                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12),
+                label: Text(
+                  context.l10n.localeName == 'tr' ? 'Yönet' : 'Manage',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 12,
+                  ),
                 ),
               ),
             ],
@@ -2697,7 +2756,9 @@ class _SocialProfileViewState extends State<SocialProfileView> {
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        '$pendingIncomingCount yeni arkadaşlık isteği bekliyor!',
+                        context.l10n.localeName == 'tr'
+                            ? '$pendingIncomingCount yeni arkadaşlık isteği bekliyor!'
+                            : '$pendingIncomingCount pending friend request${pendingIncomingCount == 1 ? '' : 's'}!',
                         style: const TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w800,
@@ -2741,7 +2802,9 @@ class _SocialProfileViewState extends State<SocialProfileView> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Henüz hiç sağlık arkadaşın yok.',
+                    context.l10n.localeName == 'tr'
+                        ? 'Henüz hiç sağlık arkadaşın yok.'
+                        : 'You do not have any health friends yet.',
                     textAlign: TextAlign.center,
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: colorScheme.onSurfaceVariant,
@@ -2750,7 +2813,9 @@ class _SocialProfileViewState extends State<SocialProfileView> {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    'Sağlık Topluluğu\'ndan üyeleri keşfedip arkadaş olabilirsin.',
+                    context.l10n.localeName == 'tr'
+                        ? 'Sağlık Topluluğu\'ndan üyeleri keşfedip arkadaş olabilirsin.'
+                        : 'Discover members in the Health Community to connect.',
                     textAlign: TextAlign.center,
                     style: theme.textTheme.labelSmall?.copyWith(
                       color: colorScheme.onSurfaceVariant.withValues(
@@ -2870,6 +2935,7 @@ class _SocialProfileViewState extends State<SocialProfileView> {
 
   Widget _buildEditForm(BuildContext context) {
     final l10n = context.l10n;
+    final isTr = l10n.localeName == 'tr';
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 
@@ -2957,29 +3023,40 @@ class _SocialProfileViewState extends State<SocialProfileView> {
           readOnly: _isRealNameLocked,
           decoration: InputDecoration(
             labelText: l10n.commFieldDisplayName,
+            floatingLabelBehavior: FloatingLabelBehavior.always,
             prefixIcon: Icon(
               _isRealNameLocked
                   ? Icons.lock_outline_rounded
                   : Icons.badge_outlined,
             ),
             suffixIcon: _isRealNameLocked
-                ? const Tooltip(
-                    message: 'Ad Soyad değiştirme hakkınız dolmuştur',
-                    child: Icon(Icons.lock_rounded, size: 18),
+                ? Tooltip(
+                    message: isTr
+                        ? 'Ad Soyad değiştirme hakkınız dolmuştur'
+                        : 'Name change limit reached',
+                    child: const Icon(Icons.lock_rounded, size: 18),
                   )
                 : null,
-            helperText: _isAdmin
-                ? '👑 Yönetici hesabı: Sınırsız değişiklik hakkı'
-                : _isRealNameLocked
-                ? '🔒 Ad Soyad değiştirme hakkınız (2/2) dolmuştur.'
-                : _myProfile == null
-                ? 'İlk kayıt ücretsizdir • Sonrasında toplam ${HealthCommunityProfile.maxNameChanges} değişiklik hakkınız vardır.'
-                : 'Kalan Ad Soyad Değişiklik Hakkı: $_remainingNameChanges / ${HealthCommunityProfile.maxNameChanges}',
-            helperMaxLines: 2,
+            helperText: isTr
+                ? (_isAdmin
+                    ? '👑 Yönetici hesabı: Sınırsız değişiklik hakkı'
+                    : _isRealNameLocked
+                    ? '🔒 Ad Soyad değiştirme hakkınız (2/2) dolmuştur.'
+                    : _myProfile == null
+                    ? 'İlk kayıt ücretsizdir • Sonrasında toplam ${HealthCommunityProfile.maxNameChanges} değişiklik hakkınız vardır.'
+                    : 'Kalan Ad Soyad Değişiklik Hakkı: $_remainingNameChanges / ${HealthCommunityProfile.maxNameChanges}')
+                : (_isAdmin
+                    ? '👑 Admin account: Unlimited changes'
+                    : _isRealNameLocked
+                    ? '🔒 Name change limit (2/2) reached.'
+                    : _myProfile == null
+                    ? 'First save is free • Up to ${HealthCommunityProfile.maxNameChanges} changes afterward.'
+                    : 'Remaining name changes: $_remainingNameChanges / ${HealthCommunityProfile.maxNameChanges}'),
+            helperMaxLines: 3,
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 16),
         TextField(
           key: const Key('comm_profile_nickname_field'),
           controller: _nicknameController,
@@ -2987,6 +3064,7 @@ class _SocialProfileViewState extends State<SocialProfileView> {
           onChanged: _isNicknameLocked ? null : _onNicknameChanged,
           decoration: InputDecoration(
             labelText: l10n.commFieldNickname,
+            floatingLabelBehavior: FloatingLabelBehavior.always,
             prefixText: '@',
             prefixIcon: Icon(
               _isNicknameLocked
@@ -3012,14 +3090,22 @@ class _SocialProfileViewState extends State<SocialProfileView> {
                 : _isNicknameAvailable == false
                 ? Icon(Icons.error_outline_rounded, color: colorScheme.error)
                 : null,
-            helperText: _isAdmin
-                ? '👑 Yönetici hesabı: Sınırsız kullanıcı adı hakkı'
-                : _isNicknameLocked
-                ? '🔒 Kullanıcı adı değiştirme hakkınız (3/3) dolmuştur.'
-                : _myProfile == null
-                ? 'Benzersiz olmalıdır • Sonrasında toplam ${HealthCommunityProfile.maxNicknameChanges} değişiklik hakkınız vardır.'
-                : 'Kalan Kullanıcı Adı Değişiklik Hakkı: $_remainingNicknameChanges / ${HealthCommunityProfile.maxNicknameChanges}',
-            helperMaxLines: 2,
+            helperText: isTr
+                ? (_isAdmin
+                    ? '👑 Yönetici hesabı: Sınırsız kullanıcı adı hakkı'
+                    : _isNicknameLocked
+                    ? '🔒 Kullanıcı adı değiştirme hakkınız (3/3) dolmuştur.'
+                    : _myProfile == null
+                    ? 'Benzersiz olmalıdır • Sonrasında toplam ${HealthCommunityProfile.maxNicknameChanges} değişiklik hakkınız vardır.'
+                    : 'Kalan Kullanıcı Adı Değişiklik Hakkı: $_remainingNicknameChanges / ${HealthCommunityProfile.maxNicknameChanges}')
+                : (_isAdmin
+                    ? '👑 Admin account: Unlimited username changes'
+                    : _isNicknameLocked
+                    ? '🔒 Username change limit (3/3) reached.'
+                    : _myProfile == null
+                    ? 'Must be unique • Up to ${HealthCommunityProfile.maxNicknameChanges} changes afterward.'
+                    : 'Remaining username changes: $_remainingNicknameChanges / ${HealthCommunityProfile.maxNicknameChanges}'),
+            helperMaxLines: 3,
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
           ),
         ),
@@ -3032,7 +3118,9 @@ class _SocialProfileViewState extends State<SocialProfileView> {
               );
               if (_checkingNickname) {
                 return Text(
-                  '⏳ @$clean uygunluğu kontrol ediliyor...',
+                  isTr
+                      ? '⏳ @$clean uygunluğu kontrol ediliyor...'
+                      : '⏳ Checking @$clean availability...',
                   style: theme.textTheme.labelSmall?.copyWith(
                     color: colorScheme.onSurfaceVariant,
                   ),
@@ -3040,7 +3128,9 @@ class _SocialProfileViewState extends State<SocialProfileView> {
               }
               if (clean.length < 3) {
                 return Text(
-                  '⚠️ Kullanıcı adı en az 3 karakter olmalıdır.',
+                  isTr
+                      ? '⚠️ Kullanıcı adı en az 3 karakter olmalıdır.'
+                      : '⚠️ Username must be at least 3 characters.',
                   key: const Key('comm_nickname_status_short'),
                   style: theme.textTheme.labelSmall?.copyWith(
                     color: colorScheme.error,
@@ -3050,7 +3140,9 @@ class _SocialProfileViewState extends State<SocialProfileView> {
               }
               if (_isNicknameAvailable == true) {
                 return Text(
-                  '✅ @$clean kullanıcı adı uygun!',
+                  isTr
+                      ? '✅ @$clean kullanıcı adı uygun!'
+                      : '✅ @$clean is available!',
                   key: const Key('comm_nickname_status_available'),
                   style: theme.textTheme.labelSmall?.copyWith(
                     color: const Color(0xFF16A34A),
@@ -3063,7 +3155,9 @@ class _SocialProfileViewState extends State<SocialProfileView> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '❌ @$clean başka bir üye tarafından alınmış! Önerilenler:',
+                    isTr
+                        ? '❌ @$clean başka bir üye tarafından alınmış! Önerilenler:'
+                        : '❌ @$clean is already taken! Suggestions:',
                     style: theme.textTheme.labelSmall?.copyWith(
                       color: colorScheme.error,
                       fontWeight: FontWeight.w800,
@@ -3102,7 +3196,7 @@ class _SocialProfileViewState extends State<SocialProfileView> {
             },
           ),
         ],
-        const SizedBox(height: 12),
+        const SizedBox(height: 16),
 
         // Birth Date & Live Age + Gender (Login Synced + Manual Editable)
         Row(
@@ -3115,9 +3209,14 @@ class _SocialProfileViewState extends State<SocialProfileView> {
                 readOnly: true,
                 onTap: _pickBirthDate,
                 decoration: InputDecoration(
-                  labelText: 'Doğum Tarihi & Yaş',
-                  hintText: 'GG-AA-YYYY seçin',
+                  labelText: isTr ? 'Doğum Tarihi & Yaş' : 'Birth Date & Age',
+                  hintText: isTr ? 'GG-AA-YYYY seçin' : 'Select DD-MM-YYYY',
+                  floatingLabelBehavior: FloatingLabelBehavior.always,
                   prefixIcon: const Icon(Icons.cake_outlined),
+                  suffixIconConstraints: const BoxConstraints(
+                    minWidth: 0,
+                    minHeight: 0,
+                  ),
                   suffixIcon: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -3126,17 +3225,17 @@ class _SocialProfileViewState extends State<SocialProfileView> {
                           key: const Key('comm_form_live_age_pill'),
                           margin: const EdgeInsets.only(right: 4),
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 4,
+                            horizontal: 7,
+                            vertical: 3,
                           ),
                           decoration: BoxDecoration(
                             color: AppTheme.primaryTeal.withValues(alpha: 0.14),
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: Text(
-                            '$_calculatedAge Yaş',
+                            isTr ? '$_calculatedAge Yaş' : '$_calculatedAge yrs',
                             style: const TextStyle(
-                              fontSize: 11.5,
+                              fontSize: 11,
                               fontWeight: FontWeight.w800,
                               color: AppTheme.primaryTeal,
                             ),
@@ -3145,8 +3244,10 @@ class _SocialProfileViewState extends State<SocialProfileView> {
                       if (_birthDate != null)
                         IconButton(
                           key: const Key('comm_clear_birthdate_btn'),
-                          tooltip: 'Temizle',
+                          tooltip: isTr ? 'Temizle' : 'Clear',
                           visualDensity: VisualDensity.compact,
+                          padding: const EdgeInsets.all(6),
+                          constraints: const BoxConstraints(),
                           icon: const Icon(Icons.close_rounded, size: 18),
                           onPressed: () => setState(() {
                             _birthDate = null;
@@ -3161,10 +3262,14 @@ class _SocialProfileViewState extends State<SocialProfileView> {
                         ),
                     ],
                   ),
-                  helperText: _birthDateFromLogin
-                      ? '✨ Giriş hesabınızdan otomatik çekildi (dokunarak değiştirebilirsiniz)'
-                      : 'Dokunarak doğum tarihinizi seçebilir veya güncelleyebilirsiniz',
-                  helperMaxLines: 2,
+                  helperText: isTr
+                      ? (_birthDateFromLogin
+                          ? '✨ Giriş hesabınızdan otomatik çekildi (dokunarak değiştirebilirsiniz)'
+                          : 'Dokunarak doğum tarihinizi seçebilir veya güncelleyebilirsiniz')
+                      : (_birthDateFromLogin
+                          ? '✨ Auto-filled from your account (tap to change)'
+                          : 'Tap to select or update your birth date'),
+                  helperMaxLines: 3,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
                   ),
@@ -3173,39 +3278,39 @@ class _SocialProfileViewState extends State<SocialProfileView> {
             ),
           ],
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 14),
         Wrap(
           spacing: 8,
           runSpacing: 6,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             Text(
-              'Cinsiyet:',
+              isTr ? 'Cinsiyet:' : 'Gender:',
               style: theme.textTheme.labelMedium?.copyWith(
                 fontWeight: FontWeight.w800,
               ),
             ),
             ChoiceChip(
               key: const Key('comm_gender_chip_male'),
-              label: const Text('Erkek ♂'),
+              label: Text(isTr ? 'Erkek ♂' : 'Male ♂'),
               selected: _gender == 'Male',
               onSelected: (_) => setState(() => _gender = 'Male'),
             ),
             ChoiceChip(
               key: const Key('comm_gender_chip_female'),
-              label: const Text('Kadın ♀'),
+              label: Text(isTr ? 'Kadın ♀' : 'Female ♀'),
               selected: _gender == 'Female',
               onSelected: (_) => setState(() => _gender = 'Female'),
             ),
             ChoiceChip(
               key: const Key('comm_gender_chip_none'),
-              label: const Text('Belirtilmedi'),
+              label: Text(isTr ? 'Belirtilmedi' : 'Unspecified'),
               selected: _gender == null || _gender!.trim().isEmpty,
               onSelected: (_) => setState(() => _gender = null),
             ),
           ],
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 16),
         Row(
           children: [
             Expanded(
@@ -3214,6 +3319,11 @@ class _SocialProfileViewState extends State<SocialProfileView> {
                 isExpanded: true,
                 decoration: InputDecoration(
                   labelText: l10n.commFieldCountry,
+                  floatingLabelBehavior: FloatingLabelBehavior.always,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 14,
+                  ),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
                   ),
@@ -3239,7 +3349,12 @@ class _SocialProfileViewState extends State<SocialProfileView> {
                 initialValue: _languageCode,
                 isExpanded: true,
                 decoration: InputDecoration(
-                  labelText: l10n.commFieldLanguage,
+                  labelText: isTr ? 'Dil' : 'Language',
+                  floatingLabelBehavior: FloatingLabelBehavior.always,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 14,
+                  ),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
                   ),
@@ -3266,6 +3381,7 @@ class _SocialProfileViewState extends State<SocialProfileView> {
           controller: _cityController,
           decoration: InputDecoration(
             labelText: l10n.commFieldCity,
+            floatingLabelBehavior: FloatingLabelBehavior.always,
             prefixIcon: const Icon(Icons.location_city_outlined),
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
           ),
@@ -3308,13 +3424,15 @@ class _SocialProfileViewState extends State<SocialProfileView> {
           controller: _customConditionController,
           maxLength: 80,
           decoration: InputDecoration(
-            labelText: l10n.commFieldCustomCondition,
+            labelText: isTr ? 'Diğer Kronik Durum' : 'Other Condition',
             hintText: l10n.commFieldCustomConditionHint,
+            hintMaxLines: 2,
+            floatingLabelBehavior: FloatingLabelBehavior.always,
             prefixIcon: const Icon(Icons.medical_information_outlined),
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
           ),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 14),
 
         // Health Goals multi-select
         Text(
@@ -3353,11 +3471,12 @@ class _SocialProfileViewState extends State<SocialProfileView> {
           maxLength: 120,
           decoration: InputDecoration(
             labelText: l10n.commFieldDailyFocus,
+            floatingLabelBehavior: FloatingLabelBehavior.always,
             prefixIcon: const Icon(Icons.wb_sunny_outlined),
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
           ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 14),
         TextField(
           key: const Key('comm_profile_bio_field'),
           controller: _bioController,
@@ -3365,12 +3484,13 @@ class _SocialProfileViewState extends State<SocialProfileView> {
           maxLength: 300,
           decoration: InputDecoration(
             labelText: l10n.commFieldBio,
+            floatingLabelBehavior: FloatingLabelBehavior.always,
             alignLabelWithHint: true,
             prefixIcon: const Icon(Icons.format_quote_rounded),
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
           ),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 14),
 
         // Healthy Living Motto Section (ComboBox + Custom Input + Show/Hide)
         Card(
@@ -3383,7 +3503,9 @@ class _SocialProfileViewState extends State<SocialProfileView> {
                   key: const Key('comm_toggle_show_motto'),
                   contentPadding: EdgeInsets.zero,
                   title: Text(
-                    'Sağlıklı Yaşam Mottosu (Profilde Göster)',
+                    isTr
+                        ? 'Sağlıklı Yaşam Mottosu (Profilde Göster)'
+                        : 'Healthy Living Motto (Show on Profile)',
                     style: theme.textTheme.titleSmall?.copyWith(
                       fontWeight: FontWeight.w800,
                       color: const Color(0xFF0D9488),
@@ -3392,34 +3514,33 @@ class _SocialProfileViewState extends State<SocialProfileView> {
                   value: _showMotto,
                   onChanged: (v) => setState(() => _showMotto = v),
                 ),
+                const SizedBox(height: 6),
                 DropdownButtonFormField<String>(
                   key: const Key('comm_profile_motto_dropdown'),
                   isExpanded: true,
-                  hint: const Text(
-                    'Listeden motto seçin...',
+                  hint: Text(
+                    isTr ? 'Listeden motto seçin...' : 'Choose from list...',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 12.5),
+                    style: const TextStyle(fontSize: 12.5),
                   ),
                   decoration: InputDecoration(
-                    labelText: 'Hazır Sağlıklı Yaşam Mottosu Seçin',
+                    labelText: isTr ? 'Hazır Motto' : 'Preset Motto',
+                    floatingLabelBehavior: FloatingLabelBehavior.always,
                     prefixIcon: const Icon(Icons.auto_awesome_rounded),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(14),
                     ),
                   ),
                   items: [
-                    for (final m in HealthyLivingMottos.presets)
+                    for (final m in HealthyLivingMottos.presetsForLocale(isTr))
                       DropdownMenuItem<String>(
                         value: m,
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 260),
-                          child: Text(
-                            m,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 12),
-                          ),
+                        child: Text(
+                          m,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 12),
                         ),
                       ),
                   ],
@@ -3429,16 +3550,20 @@ class _SocialProfileViewState extends State<SocialProfileView> {
                     }
                   },
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 16),
                 TextField(
                   key: const Key('comm_profile_motto_field'),
                   controller: _mottoController,
                   maxLines: 2,
                   maxLength: 160,
                   decoration: InputDecoration(
-                    labelText: 'Özel Mottonuz',
-                    hintText:
-                        'Kendi sağlıklı yaşam mottonuzu yazabilirsiniz...',
+                    labelText: isTr ? 'Özel Mottonuz' : 'Custom Motto',
+                    hintText: isTr
+                        ? 'Kendi sağlıklı yaşam mottonuzu yazabilirsiniz...'
+                        : 'Write your own healthy living motto...',
+                    hintMaxLines: 2,
+                    floatingLabelBehavior: FloatingLabelBehavior.always,
+                    alignLabelWithHint: true,
                     prefixIcon: const Icon(Icons.edit_note_rounded),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(14),
@@ -3449,7 +3574,7 @@ class _SocialProfileViewState extends State<SocialProfileView> {
             ),
           ),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 12),
 
         // Concentration Music Section
         Card(
@@ -3477,27 +3602,33 @@ class _SocialProfileViewState extends State<SocialProfileView> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 12),
                 TextField(
                   key: const Key('comm_profile_music_title_field'),
                   controller: _musicTitleController,
                   maxLength: 100,
                   decoration: InputDecoration(
-                    labelText: l10n.commMusicTitleField,
+                    labelText: isTr ? 'Parça / Liste Adı' : 'Track / Playlist',
+                    hintText: isTr
+                        ? 'İsteğe bağlı (örn. Sabah Yürüyüşü)'
+                        : 'Optional (e.g. Morning Walk)',
+                    floatingLabelBehavior: FloatingLabelBehavior.always,
                     prefixIcon: const Icon(Icons.queue_music_rounded),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(14),
                     ),
                   ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 14),
                 TextField(
                   key: const Key('comm_profile_music_url_field'),
                   controller: _musicUrlController,
                   keyboardType: TextInputType.url,
                   decoration: InputDecoration(
-                    labelText: l10n.commMusicUrlField,
+                    labelText: isTr ? 'Müzik Linki' : 'Music Link',
                     hintText: 'https://www.youtube.com/watch?v=...',
+                    helperText: 'YouTube, Spotify, Apple Music, SoundCloud',
+                    floatingLabelBehavior: FloatingLabelBehavior.always,
                     prefixIcon: const Icon(Icons.link_rounded),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(14),
@@ -3648,34 +3779,58 @@ class _SocialProfileViewState extends State<SocialProfileView> {
                 onChanged: (v) => setState(() => _discoverable = v),
               ),
               SwitchListTile(
-                title: const Text('Hakkımda Yazısını Profilde Göster'),
+                title: Text(
+                  isTr
+                      ? 'Hakkımda Yazısını Profilde Göster'
+                      : 'Show About Me on Profile',
+                ),
                 value: _showBio,
                 onChanged: (v) => setState(() => _showBio = v),
               ),
               SwitchListTile(
-                title: const Text('Sağlıklı Yaşam Mottomu Göster'),
+                title: Text(
+                  isTr
+                      ? 'Sağlıklı Yaşam Mottomu Göster'
+                      : 'Show My Healthy Living Motto',
+                ),
                 value: _showMotto,
                 onChanged: (v) => setState(() => _showMotto = v),
               ),
               SwitchListTile(
-                title: const Text('Sigara & Alkol Bırakma Kartımı Göster'),
+                title: Text(
+                  isTr
+                      ? 'Sigara & Alkol Bırakma Kartımı Göster'
+                      : 'Show Smoking & Alcohol Cessation Card',
+                ),
                 value: _showSobrietyOnProfile,
                 onChanged: (v) => setState(() => _showSobrietyOnProfile = v),
               ),
               SwitchListTile(
-                title: const Text('Adım Sayar Özeti Kartımı Göster'),
+                title: Text(
+                  isTr
+                      ? 'Adım Sayar Özeti Kartımı Göster'
+                      : 'Show Step Counter Summary Card',
+                ),
                 value: _showStepsOnProfile,
                 onChanged: (v) => setState(() => _showStepsOnProfile = v),
               ),
               SwitchListTile(
                 key: const Key('comm_toggle_show_birthdate'),
-                title: const Text('Doğum Tarihi ve Yaşımı Profilde Göster'),
+                title: Text(
+                  isTr
+                      ? 'Doğum Tarihi ve Yaşımı Profilde Göster'
+                      : 'Show Birth Date & Age on Profile',
+                ),
                 value: _showBirthDate,
                 onChanged: (v) => setState(() => _showBirthDate = v),
               ),
               SwitchListTile(
                 key: const Key('comm_toggle_show_gender'),
-                title: const Text('Cinsiyetimi Profilde Göster'),
+                title: Text(
+                  isTr
+                      ? 'Cinsiyetimi Profilde Göster'
+                      : 'Show My Gender on Profile',
+                ),
                 value: _showGender,
                 onChanged: (v) => setState(() => _showGender = v),
               ),
