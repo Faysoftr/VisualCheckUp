@@ -7,16 +7,21 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:visualcheckup/app.dart';
 import 'package:visualcheckup/core/ai/ai_vision_contract.dart';
+import 'package:visualcheckup/core/l10n/l10n_extensions.dart';
 import 'package:visualcheckup/core/l10n/locale_controller.dart';
+import 'package:visualcheckup/core/profile/family_profile_controller.dart';
 import 'package:visualcheckup/core/safety/biometric_guard.dart';
 import 'package:visualcheckup/features/auth/domain/auth_user.dart';
 import 'package:visualcheckup/features/breath_lung/presentation/screens/breath_lung_screen.dart';
 import 'package:visualcheckup/features/checkup/data/history_repository.dart';
+import 'package:visualcheckup/features/checkup/data/module_reference_catalog.dart';
 import 'package:visualcheckup/features/checkup/domain/analysis_result.dart';
 import 'package:visualcheckup/features/checkup/domain/check_category.dart';
+import 'package:visualcheckup/features/checkup/domain/quick_color_swatch.dart';
 import 'package:visualcheckup/features/community/data/health_community_repository.dart';
 import 'package:visualcheckup/features/community/domain/health_community_models.dart';
 import 'package:visualcheckup/features/community/presentation/widgets/social_profile_view.dart';
+import 'package:visualcheckup/features/diet/data/diet_template_catalog.dart';
 import 'package:visualcheckup/features/growth/presentation/screens/growth_bmi_screen.dart';
 import 'package:visualcheckup/features/labs_vitals/data/labs_vitals_repository.dart';
 import 'package:visualcheckup/features/labs_vitals/presentation/screens/lab_reports_screen.dart';
@@ -30,6 +35,7 @@ import 'package:visualcheckup/features/vein_varicose/presentation/screens/vein_a
 import 'package:visualcheckup/features/water_tracker/presentation/screens/water_tracker_screen.dart';
 import 'package:visualcheckup/features/widgets_hub/presentation/screens/widgets_manager_screen.dart';
 import 'package:visualcheckup/l10n/generated/app_localizations.dart';
+import 'package:visualcheckup/l10n/generated/app_localizations_en.dart';
 
 void main() {
   group('LocaleController, SettingsScreen & 15-language support', () {
@@ -575,6 +581,8 @@ void main() {
 
         expect(find.text('Feeling Energetic'), findsOneWidget);
         expect(find.textContaining('hissediyor'), findsNothing);
+        expect(find.text('🎧 0 Plays'), findsOneWidget);
+        expect(find.textContaining('Dinleme'), findsNothing);
       },
     );
 
@@ -655,6 +663,226 @@ void main() {
         await pumpEn(const PrivacyPolicyScreen());
         expect(find.text('Privacy Policy & Data Protection'), findsOneWidget);
         expect(find.textContaining('Gizlilik Politikası'), findsNothing);
+      },
+    );
+
+    test(
+      'DietTemplateCatalog, ModuleReferenceCatalog, QuickColorCardCatalog, and AnalysisResultL10n have zero Turkish diacritics in English mode',
+      () {
+        final trChars = RegExp(r'[çğıöşüÇĞİÖŞÜ]');
+
+        final dietEn = DietTemplateCatalog.templatesFor(isTr: false);
+        expect(dietEn.length, equals(6));
+        expect(dietEn.first.title, equals('Mediterranean Diet'));
+        for (final tpl in dietEn) {
+          expect(trChars.hasMatch(tpl.title), isFalse, reason: tpl.title);
+          expect(trChars.hasMatch(tpl.subtitle), isFalse, reason: tpl.subtitle);
+          for (final t in tpl.tags) {
+            expect(trChars.hasMatch(t), isFalse, reason: t);
+          }
+          for (final r in tpl.rules) {
+            expect(trChars.hasMatch(r), isFalse, reason: r);
+          }
+          for (final day in tpl.days) {
+            expect(
+              trChars.hasMatch(day.dailyTip),
+              isFalse,
+              reason: day.dailyTip,
+            );
+            for (final meal in day.meals) {
+              expect(trChars.hasMatch(meal.title), isFalse, reason: meal.title);
+              expect(
+                trChars.hasMatch(meal.portion),
+                isFalse,
+                reason: meal.portion,
+              );
+              expect(
+                trChars.hasMatch(meal.alternatives),
+                isFalse,
+                reason: meal.alternatives,
+              );
+            }
+          }
+        }
+
+        for (final cat in CheckCategory.values) {
+          final spec = ModuleReferenceCatalog.forCategory(cat, isTr: false);
+          if (spec.clinicalMethodSummary != null) {
+            expect(
+              trChars.hasMatch(spec.clinicalMethodSummary!),
+              isFalse,
+              reason: spec.clinicalMethodSummary!,
+            );
+          }
+          expect(
+            trChars.hasMatch(spec.healthySummary),
+            isFalse,
+            reason: spec.healthySummary,
+          );
+          for (final c in spec.captureQualityChecklist) {
+            expect(trChars.hasMatch(c), isFalse, reason: c);
+          }
+          for (final t in spec.selfTests) {
+            expect(trChars.hasMatch(t.title), isFalse, reason: t.title);
+            expect(trChars.hasMatch(t.purpose), isFalse, reason: t.purpose);
+            for (final s in t.steps) {
+              expect(trChars.hasMatch(s), isFalse, reason: s);
+            }
+            expect(
+              trChars.hasMatch(t.normalResult),
+              isFalse,
+              reason: t.normalResult,
+            );
+            expect(
+              trChars.hasMatch(t.warningResult),
+              isFalse,
+              reason: t.warningResult,
+            );
+          }
+          for (final f in spec.findings) {
+            expect(trChars.hasMatch(f.title), isFalse, reason: f.title);
+            expect(
+              trChars.hasMatch(f.visualSignature),
+              isFalse,
+              reason: f.visualSignature,
+            );
+            expect(
+              trChars.hasMatch(f.possibleAssociations),
+              isFalse,
+              reason: f.possibleAssociations,
+            );
+            if (f.redFlagNote != null) {
+              expect(
+                trChars.hasMatch(f.redFlagNote!),
+                isFalse,
+                reason: f.redFlagNote!,
+              );
+            }
+          }
+        }
+
+        for (final cat in [CheckCategory.urine, CheckCategory.stool]) {
+          for (final s
+              in QuickColorCardCatalog.swatchesFor(cat, isTr: false)) {
+            expect(trChars.hasMatch(s.title), isFalse, reason: s.title);
+            expect(trChars.hasMatch(s.subtitle), isFalse, reason: s.subtitle);
+            expect(
+              trChars.hasMatch(s.summaryDetail),
+              isFalse,
+              reason: s.summaryDetail,
+            );
+            for (final o in s.observations) {
+              expect(trChars.hasMatch(o), isFalse, reason: o);
+            }
+            for (final r in s.recommendations) {
+              expect(trChars.hasMatch(r), isFalse, reason: r);
+            }
+            for (final w in s.warningFlags) {
+              expect(trChars.hasMatch(w), isFalse, reason: w);
+            }
+          }
+          for (final opt
+              in QuickColorCardCatalog.contextOptionsFor(cat, isTr: false)) {
+            expect(trChars.hasMatch(opt.label), isFalse, reason: opt.label);
+            expect(trChars.hasMatch(opt.note), isFalse, reason: opt.note);
+          }
+        }
+        for (final b in QuickColorCardCatalog.bristolScaleFor(isTr: false)) {
+          expect(trChars.hasMatch(b.title), isFalse, reason: b.title);
+          expect(trChars.hasMatch(b.detail), isFalse, reason: b.detail);
+          expect(
+            trChars.hasMatch(b.clinicalCue),
+            isFalse,
+            reason: b.clinicalCue,
+          );
+        }
+
+        final l10nEn = AppLocalizationsEn();
+        final savedTurkishTongue = AnalysisResult(
+          id: 'tr_tongue_legacy',
+          category: CheckCategory.tongue,
+          riskLevel: RiskLevel.normal,
+          summaryTitle: 'Dil • Olağan Görünüm',
+          summaryDetail:
+              'Dil yüzeyinde belirgin beyaz/sarı/yeşil kaplama, morarma veya aşırı kızarıklık saptanmadı.',
+          dominantColorValue: 0xFFDC8D96,
+          observations: const [
+            'Sıcak (sarı) ortam ışığı algılandı; renk tonu olduğundan daha sarı görünebilir.',
+            'Beyaz referans kutusu ile cihaz ve ortam ışığı dengelendi.',
+          ],
+          recommendations: const [
+            'Günlük su tüketiminizi sürdürün ve gerekirse diş hekimine danışın.',
+          ],
+          warningFlags: const [
+            '2 haftadan uzun süren değişikliklerde KBB uzmanına başvurun.',
+          ],
+          lightingNote:
+              'Sıcak (sarı) ortam ışığı algılandı; renk tonu olduğundan daha sarı görünebilir.',
+          confidence: 0.72,
+          createdAt: DateTime(2026, 12, 5),
+        );
+
+        expect(
+          trChars.hasMatch(savedTurkishTongue.localizedSummaryTitle(l10nEn)),
+          isFalse,
+        );
+        expect(
+          trChars.hasMatch(savedTurkishTongue.localizedSummaryDetail(l10nEn)),
+          isFalse,
+        );
+        expect(
+          trChars.hasMatch(
+            savedTurkishTongue.localizedLightingNote(l10nEn)!,
+          ),
+          isFalse,
+        );
+        for (final o in savedTurkishTongue.localizedObservations(l10nEn)) {
+          expect(trChars.hasMatch(o), isFalse, reason: o);
+        }
+        for (final r in savedTurkishTongue.localizedRecommendations(l10nEn)) {
+          expect(trChars.hasMatch(r), isFalse, reason: r);
+        }
+        for (final w in savedTurkishTongue.localizedWarningFlags(l10nEn)) {
+          expect(trChars.hasMatch(w), isFalse, reason: w);
+        }
+      },
+    );
+
+    testWidgets(
+      'FamilyProfileSheet renders in English without Turkish profile strings',
+      (tester) async {
+        SharedPreferences.setMockInitialValues({});
+        final controller = FamilyProfileController();
+        await controller.load();
+
+        await tester.pumpWidget(
+          MaterialApp(
+            locale: const Locale('en'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Scaffold(
+              body: Builder(
+                builder: (ctx) => ElevatedButton(
+                  onPressed: () => FamilyProfileSheet.show(
+                    ctx,
+                    controller: controller,
+                  ),
+                  child: const Text('Open Family Profiles'),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.tap(find.text('Open Family Profiles'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Family Profiles'), findsOneWidget);
+        expect(find.text('Add Family Member'), findsOneWidget);
+        expect(find.text('Mother'), findsOneWidget);
+        expect(find.textContaining('Aile Profilleri'), findsNothing);
+        expect(find.textContaining('Yeni Aile Üyesi'), findsNothing);
+
+        controller.dispose();
       },
     );
   });

@@ -169,8 +169,9 @@ class _VeinAnalysisScreenState extends State<VeinAnalysisScreen>
       _activePhotoRecordId = null;
     });
 
+    final isTr = context.l10n.localeName == 'tr';
     final scanResult = await Future.wait([
-      _visualAnalyzer.analyzePhoto(bytes),
+      _visualAnalyzer.analyzePhoto(bytes, isTr: isTr),
       Future<void>.delayed(const Duration(milliseconds: 1200)),
     ]).then((values) => values.first as VeinVisualScanResult);
     if (!mounted) return;

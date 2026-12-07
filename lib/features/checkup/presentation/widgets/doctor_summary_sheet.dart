@@ -55,7 +55,11 @@ class _DoctorSummaryBody extends StatelessWidget {
 
   Future<void> _copyReport(BuildContext context) async {
     final l10n = context.l10n;
-    await Clipboard.setData(ClipboardData(text: report.toShareableText()));
+    await Clipboard.setData(
+      ClipboardData(
+        text: report.toShareableText(isTr: l10n.localeName == 'tr'),
+      ),
+    );
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -186,13 +190,13 @@ class _DoctorSummaryBody extends StatelessWidget {
                 ),
                 const SizedBox(height: 10),
                 Text(
-                  result.summaryDetail,
+                  result.localizedSummaryDetail(l10n),
                   style: theme.textTheme.bodyMedium?.copyWith(height: 1.4),
                 ),
                 if (result.baselineComparisonNote != null) ...[
                   const SizedBox(height: 10),
                   Text(
-                    '${l10n.yourBaselineLabel}: ${result.baselineComparisonNote}',
+                    '${l10n.yourBaselineLabel}: ${result.localizedBaselineComparisonNote(l10n)!}',
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: colorScheme.primary,
                       fontWeight: FontWeight.w600,
@@ -340,6 +344,7 @@ class _DoctorSummaryBody extends StatelessWidget {
                   report.currentResult,
                   ...report.previousCategoryResults,
                 ],
+                isTr: l10n.localeName == 'tr',
               );
             } catch (e) {
               if (context.mounted) {

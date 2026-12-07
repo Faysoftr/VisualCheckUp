@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:visualcheckup/core/l10n/locale_controller.dart';
 import 'package:visualcheckup/features/labs_vitals/data/lab_document_picker.dart';
 import 'package:visualcheckup/features/labs_vitals/data/lab_report_analyzer.dart';
 import 'package:visualcheckup/features/labs_vitals/domain/lab_models.dart';
@@ -46,7 +47,9 @@ class GeminiLabReportExtractor implements LabDocumentAiExtractor {
   ) async {
     if (!isAvailable) {
       throw StateError(
-        'Lab belgesi analizi için güvenli bulut bağlantısı yapılandırılmamış.',
+        LocaleController.isActiveTurkish
+            ? 'Lab belgesi analizi için güvenli bulut bağlantısı yapılandırılmamış.'
+            : 'Secure cloud connection for lab document analysis is not configured.',
       );
     }
 
@@ -61,7 +64,11 @@ class GeminiLabReportExtractor implements LabDocumentAiExtractor {
     });
     final text = result.data['text']?.toString();
     if (text == null || text.trim().isEmpty) {
-      throw StateError('Güvenli laboratuvar analizi boş sonuç döndürdü.');
+      throw StateError(
+        LocaleController.isActiveTurkish
+            ? 'Güvenli laboratuvar analizi boş sonuç döndürdü.'
+            : 'Secure lab analysis returned an empty result.',
+      );
     }
     return parseAiJson(text);
   }

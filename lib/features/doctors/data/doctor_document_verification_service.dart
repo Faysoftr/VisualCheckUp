@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:visualcheckup/core/l10n/locale_controller.dart';
 
 /// Result of AI-based verification of doctor credentials (diploma, license).
 class DoctorDocumentVerificationResult {
@@ -31,12 +32,13 @@ class DoctorDocumentVerificationService {
     Uint8List bytes, {
     String? fileName,
   }) async {
+    final isTr = LocaleController.isActiveTurkish;
     if (bytes.isEmpty) {
-      return const DoctorDocumentVerificationResult(
+      return DoctorDocumentVerificationResult(
         isSuspiciousAi: false,
         status: 'unverified',
         confidence: 0.0,
-        notes: 'Belge verisi okunamadı.',
+        notes: isTr ? 'Belge verisi okunamadı.' : 'Could not read document data.',
       );
     }
 
@@ -47,7 +49,9 @@ class DoctorDocumentVerificationService {
     if (bytes.length < 15 * 1024) {
       riskScore += 0.35;
       flaggedReasons.add(
-        'Belge dosya boyutu resmi diploma standardı için şüpheli derecede küçük (<15 KB).',
+        isTr
+            ? 'Belge dosya boyutu resmi diploma standardı için şüpheli derecede küçük (<15 KB).'
+            : 'Document file size is suspiciously small for an official certificate (<15 KB).',
       );
     }
 
@@ -64,7 +68,9 @@ class DoctorDocumentVerificationService {
         headerStr.contains('comfyui')) {
       riskScore += 0.85;
       flaggedReasons.add(
-        'Görsel meta verilerinde yapay zeka difüzyon modeli imzası tespit edildi.',
+        isTr
+            ? 'Görsel meta verilerinde yapay zeka difüzyon modeli imzası tespit edildi.'
+            : 'AI diffusion model signature detected in image metadata.',
       );
     }
 
@@ -80,7 +86,9 @@ class DoctorDocumentVerificationService {
     if (repetitionCount > 180) {
       riskScore += 0.25;
       flaggedReasons.add(
-        'Belge arka plan dokusunda sentetik tekrar eden piksel örüntüleri algılandı.',
+        isTr
+            ? 'Belge arka plan dokusunda sentetik tekrar eden piksel örüntüleri algılandı.'
+            : 'Synthetic repeating pixel patterns detected in document background texture.',
       );
     }
 
@@ -92,7 +100,11 @@ class DoctorDocumentVerificationService {
           lowerName.contains('fake') ||
           lowerName.contains('ai_doc')) {
         riskScore += 0.40;
-        flaggedReasons.add('Dosya adı şüpheli sentetik anahtar kelimeler içeriyor.');
+        flaggedReasons.add(
+          isTr
+              ? 'Dosya adı şüpheli sentetik anahtar kelimeler içeriyor.'
+              : 'Filename contains suspicious synthetic keywords.',
+        );
       }
     }
 
@@ -102,8 +114,12 @@ class DoctorDocumentVerificationService {
         : (0.92 - (riskScore * 0.3)).clamp(0.80, 0.96);
 
     final notes = isSuspicious
-        ? 'DİKKAT: Yapay Zeka / Sahte Belge Şüphesi! Belgede sentetik görsel/yapay doku veya AI model izi tespit edildi. Yönetici tarafından manuel inceleme önerilir.'
-        : 'AI Belge Doğrulama: Belge orijinal görünüyor. T.C. Sağlık Bakanlığı / Tıp Fakültesi tescil yerleşimi ve mühür dokusuyla uyumlu.';
+        ? (isTr
+            ? 'DİKKAT: Yapay Zeka / Sahte Belge Şüphesi! Belgede sentetik görsel/yapay doku veya AI model izi tespit edildi. Yönetici tarafından manuel inceleme önerilir.'
+            : 'WARNING: Possible AI-Generated / Forged Document! Synthetic texture or AI tool signature detected. Manual admin review recommended.')
+        : (isTr
+            ? 'AI Belge Doğrulama: Belge orijinal görünüyor. T.C. Sağlık Bakanlığı / Tıp Fakültesi tescil yerleşimi ve mühür dokusuyla uyumlu.'
+            : 'AI Document Verification: Document appears authentic and consistent with official medical license layout and seal texture.');
 
     debugPrint(
       '[DoctorVerification] Result: suspicious=$isSuspicious, score=$riskScore, conf=$confidence',

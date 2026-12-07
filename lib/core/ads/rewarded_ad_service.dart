@@ -7,6 +7,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:visualcheckup/core/ads/ad_ids.dart';
+import 'package:visualcheckup/core/l10n/locale_controller.dart';
 import 'package:visualcheckup/features/admin/data/admin_repository.dart';
 import 'package:visualcheckup/features/admin/domain/admin_models.dart';
 
@@ -111,17 +112,20 @@ class RewardedAiUnlockService {
       }
     } catch (e) {
       debugPrint('RewardedAiUnlockService ad error: $e');
-      return const RewardedUnlockResult(
+      return RewardedUnlockResult(
         unlocked: false,
-        message: 'Ödüllü reklam yüklenemedi. Lütfen tekrar deneyin.',
+        message: LocaleController.isActiveTurkish
+            ? 'Ödüllü reklam yüklenemedi. Lütfen tekrar deneyin.'
+            : 'Could not load rewarded ad. Please try again.',
       );
     }
 
     if (!earnedReward) {
-      return const RewardedUnlockResult(
+      return RewardedUnlockResult(
         unlocked: false,
-        message:
-            'AI hakkını açmak için ödüllü reklamı sonuna kadar izlemeniz gerekir.',
+        message: LocaleController.isActiveTurkish
+            ? 'AI hakkını açmak için ödüllü reklamı sonuna kadar izlemeniz gerekir.'
+            : 'Please watch the rewarded ad completely to unlock the AI scan.',
       );
     }
 
@@ -130,19 +134,21 @@ class RewardedAiUnlockService {
           ? await _creditClaimer(purpose, adUnitId)
           : await _claimServerCredit(purpose: purpose, adUnitId: adUnitId);
       if (!claimed) {
-        return const RewardedUnlockResult(
+        return RewardedUnlockResult(
           unlocked: false,
-          message:
-              'Ödül kredisi doğrulanamadı. Kısa süre sonra tekrar deneyin veya Pro\'ya geçin.',
+          message: LocaleController.isActiveTurkish
+              ? 'Ödül kredisi doğrulanamadı. Kısa süre sonra tekrar deneyin veya Pro\'ya geçin.'
+              : 'Could not verify reward credit. Try again shortly or upgrade to Pro.',
         );
       }
       return const RewardedUnlockResult(unlocked: true);
     } catch (e) {
       debugPrint('RewardedAiUnlockService claim error: $e');
-      return const RewardedUnlockResult(
+      return RewardedUnlockResult(
         unlocked: false,
-        message:
-            'Sunucu kredi doğrulaması başarısız oldu. İnternet bağlantınızı ve hesabınızı kontrol edin.',
+        message: LocaleController.isActiveTurkish
+            ? 'Sunucu kredi doğrulaması başarısız oldu. İnternet bağlantınızı ve hesabınızı kontrol edin.'
+            : 'Server credit verification failed. Please check your connection and account.',
       );
     }
   }

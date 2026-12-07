@@ -83,6 +83,54 @@ extension SkinConcernTypeX on SkinConcernType {
     }
   }
 
+  String localizedShortSubtitle(bool isTr) {
+    if (isTr) return shortCardSubtitle;
+    switch (this) {
+      case SkinConcernType.skinCancerRisk:
+        return 'ABCDE, changing/new mole & non-healing sore pre-check';
+      case SkinConcernType.wart:
+        return 'Rough papule & pinpoint black dot cues';
+      case SkinConcernType.bruise:
+        return 'Color stages & spontaneous bruise alerts';
+      case SkinConcernType.facialSpot:
+        return 'Sun spot, melasma & pigment tracking';
+      case SkinConcernType.rashRedness:
+        return 'Eczema, allergy & irritation cues';
+      case SkinConcernType.molePigment:
+        return 'Pigment & symmetry tracking';
+      case SkinConcernType.scalyDry:
+        return 'Dryness, psoriasis & fungal ring cues';
+      case SkinConcernType.blisterPustule:
+        return 'Acne, folliculitis & blister cues';
+      case SkinConcernType.general:
+        return 'General skin tone & texture scan';
+    }
+  }
+
+  String localizedHelperText(bool isTr) {
+    if (isTr) return helperText;
+    switch (this) {
+      case SkinConcernType.skinCancerRisk:
+        return 'Provides visual pre-awareness for ABCDE criteria, new/unusual moles, and non-healing sores; photos cannot diagnose and suspicious spots must be evaluated by a Dermatologist.';
+      case SkinConcernType.wart:
+        return 'Evaluates rough/firm texture and pinpoint dark capillary cues; a Dermatology exam is needed to distinguish warts from calluses or other growths.';
+      case SkinConcernType.bruise:
+        return 'Tracks bruise color stages (fresh red-purple, mid blue, healing green-yellow) and advises medical review for unexplained bruising.';
+      case SkinConcernType.facialSpot:
+        return 'Compares facial sun spots, melasma, post-acne marks, or asymmetric pigment patches against surrounding skin tone.';
+      case SkinConcernType.rashRedness:
+        return 'Visual pre-awareness for eczema, contact dermatitis, hives, or skin irritation.';
+      case SkinConcernType.molePigment:
+        return 'Pre-check for ABCDE symmetry, borders, color, and change; photos cannot rule out atypical moles.';
+      case SkinConcernType.scalyDry:
+        return 'Visual check for dryness, silvery scaling, or ring-shaped superficial fungal cues.';
+      case SkinConcernType.blisterPustule:
+        return 'Visual check for acne, folliculitis, blisters, or secondary irritation cues.';
+      case SkinConcernType.general:
+        return 'Scans overall skin surface redness, spots, or pigment variation.';
+    }
+  }
+
   IconData get icon {
     switch (this) {
       case SkinConcernType.skinCancerRisk:

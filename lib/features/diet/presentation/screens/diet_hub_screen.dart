@@ -1439,7 +1439,10 @@ class _DietHubScreenState extends State<DietHubScreen>
             ),
           ),
         ),
-        for (final tpl in DietTemplateCatalog.templates) buildTemplateCard(tpl),
+        for (final tpl in DietTemplateCatalog.templatesFor(
+          isTr: l10n.localeName == 'tr',
+        ))
+          buildTemplateCard(tpl),
       ],
     );
   }

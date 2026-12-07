@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:visualcheckup/core/l10n/locale_controller.dart';
 import 'package:visualcheckup/features/auth/domain/auth_user.dart';
 
 /// Thrown when the user closes or cancels the native Google/Apple account
@@ -9,7 +10,9 @@ class AuthCancelledException implements Exception {
   const AuthCancelledException();
 
   @override
-  String toString() => 'Oturum açma iptal edildi.';
+  String toString() => LocaleController.isActiveTurkish
+      ? 'Oturum açma iptal edildi.'
+      : 'Sign-in was canceled.';
 }
 
 /// Optional adapter interface for plugging in real `google_sign_in`,
@@ -62,10 +65,14 @@ class LocalAuthService implements AuthService {
       }
       user = result;
     } else {
-      user = const AuthUser(
+      user = AuthUser(
         id: 'google_local_demo',
-        displayName: 'Google Kullanıcısı',
-        email: 'kullanici@gmail.com',
+        displayName: LocaleController.isActiveTurkish
+            ? 'Google Kullanıcısı'
+            : 'Google User',
+        email: LocaleController.isActiveTurkish
+            ? 'kullanici@gmail.com'
+            : 'user@gmail.com',
         provider: AuthProviderType.google,
       );
     }
@@ -84,10 +91,14 @@ class LocalAuthService implements AuthService {
       }
       user = result;
     } else {
-      user = const AuthUser(
+      user = AuthUser(
         id: 'apple_local_demo',
-        displayName: 'Apple Kullanıcısı',
-        email: 'kullanici@icloud.com',
+        displayName: LocaleController.isActiveTurkish
+            ? 'Apple Kullanıcısı'
+            : 'Apple User',
+        email: LocaleController.isActiveTurkish
+            ? 'kullanici@icloud.com'
+            : 'user@icloud.com',
         provider: AuthProviderType.apple,
       );
     }
@@ -97,9 +108,11 @@ class LocalAuthService implements AuthService {
 
   @override
   Future<AuthUser> continueAsGuest() async {
-    const guest = AuthUser(
+    final guest = AuthUser(
       id: 'guest_local',
-      displayName: 'Misafir Kullanıcı',
+      displayName: LocaleController.isActiveTurkish
+          ? 'Misafir Kullanıcı'
+          : 'Guest User',
       provider: AuthProviderType.guest,
     );
     await _persistUser(guest);

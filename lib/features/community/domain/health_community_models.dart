@@ -643,10 +643,14 @@ class HealthCommunityProfile {
 
   int? get age => ageAt(DateTime.now());
 
-  String? get localizedGenderLabel {
+  String? get localizedGenderLabel => genderLabelFor(true);
+
+  String? genderLabelFor(bool isTr) {
     final g = gender?.trim().toLowerCase();
-    if (g == 'male' || g == 'erkek') return 'Erkek ♂';
-    if (g == 'female' || g == 'kadın' || g == 'kadin') return 'Kadın ♀';
+    if (g == 'male' || g == 'erkek') return isTr ? 'Erkek ♂' : 'Male ♂';
+    if (g == 'female' || g == 'kadın' || g == 'kadin') {
+      return isTr ? 'Kadın ♀' : 'Female ♀';
+    }
     return null;
   }
 

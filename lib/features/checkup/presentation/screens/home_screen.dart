@@ -1102,10 +1102,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 surfaceTintColor: Colors.transparent,
                 elevation: 0,
                 scrolledUnderElevation: 0,
-                leadingWidth: 96,
-                titleSpacing: 6,
+                leadingWidth: 90,
+                titleSpacing: 4,
                 leading: Padding(
-                  padding: const EdgeInsetsDirectional.only(start: 10),
+                  padding: const EdgeInsetsDirectional.only(start: 8),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -1114,10 +1114,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                         child: IconButton(
                           padding: EdgeInsets.zero,
                           constraints: const BoxConstraints.tightFor(
-                            width: 38,
-                            height: 38,
+                            width: 34,
+                            height: 34,
                           ),
-                          icon: const Icon(Icons.menu_rounded, size: 21),
+                          icon: const Icon(Icons.menu_rounded, size: 19),
                           tooltip: MaterialLocalizations.of(
                             context,
                           ).openAppDrawerTooltip,
@@ -1126,19 +1126,19 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                         ),
                       ),
                       if (!kIsWeb && !Platform.isIOS) ...[
-                        const SizedBox(width: 6),
+                        const SizedBox(width: 4),
                         _FrostedCircleAction(
                           isDark: isDark,
                           child: IconButton(
                             key: const Key('home_donate_appbar_button'),
                             padding: EdgeInsets.zero,
                             constraints: const BoxConstraints.tightFor(
-                              width: 38,
-                              height: 38,
+                              width: 34,
+                              height: 34,
                             ),
                             icon: const Icon(
                               Icons.volunteer_activism_rounded,
-                              size: 20,
+                              size: 18,
                               color: Color(0xFFE11D48),
                             ),
                             tooltip: l10n.donateTooltip,
@@ -1166,26 +1166,29 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       ),
                       child: Image.asset(
                         'assets/images/app_logo.png',
-                        width: 28,
-                        height: 28,
+                        width: 24,
+                        height: 24,
                         cacheWidth: 96,
                         cacheHeight: 96,
                         fit: BoxFit.contain,
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 6),
                     Flexible(
-                      child: Text(
-                        l10n.appTitle,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: -0.5,
-                          color: isDark
-                              ? Colors.white
-                              : const Color(0xFF0E2929),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Text(
+                          l10n.appTitle,
+                          maxLines: 1,
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.5,
+                            color: isDark
+                                ? Colors.white
+                                : const Color(0xFF0E2929),
+                          ),
                         ),
                       ),
                     ),
@@ -1201,19 +1204,19 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                         key: const Key('home_med_alarm_appbar_button'),
                         padding: EdgeInsets.zero,
                         constraints: const BoxConstraints.tightFor(
-                          width: 38,
-                          height: 38,
+                          width: 34,
+                          height: 34,
                         ),
                         onPressed: _openMedicationReminders,
                         tooltip: l10n.medMenuTitle,
                         icon: const Icon(
                           Icons.alarm_on_rounded,
-                          size: 20,
+                          size: 18,
                           color: Color(0xFFC8553D),
                         ),
                       ),
                     ),
-                    const SizedBox(width: 6),
+                    const SizedBox(width: 4),
                   ],
                   if (_featurePrefs.isEnabled(
                     PersonalHealthFeature.communitySocial,
@@ -1224,27 +1227,27 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                         key: const Key('home_messages_appbar_button'),
                         padding: EdgeInsets.zero,
                         constraints: const BoxConstraints.tightFor(
-                          width: 38,
-                          height: 38,
-                      ),
+                          width: 34,
+                          height: 34,
+                        ),
                         onPressed: () =>
                             _openHealthCommunity(initialTabIndex: 3),
                         tooltip: l10n.sfbMyMessages,
-                        icon: const Icon(Icons.mail_outline_rounded, size: 20),
+                        icon: const Icon(Icons.mail_outline_rounded, size: 18),
                       ),
                     ),
-                    const SizedBox(width: 6),
+                    const SizedBox(width: 4),
                   ],
                   Padding(
-                    padding: const EdgeInsetsDirectional.only(end: 14),
+                    padding: const EdgeInsetsDirectional.only(end: 10),
                     child: Tooltip(
                       message: l10n.tooltipAccountMenu,
                       child: InkWell(
                         borderRadius: BorderRadius.circular(20),
                         onTap: () => _scaffoldKey.currentState?.openDrawer(),
                         child: Container(
-                          width: 38,
-                          height: 38,
+                          width: 34,
+                          height: 34,
                           padding: const EdgeInsets.all(2),
                           decoration: const BoxDecoration(
                             shape: BoxShape.circle,

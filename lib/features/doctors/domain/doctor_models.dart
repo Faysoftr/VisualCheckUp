@@ -217,6 +217,22 @@ class DoctorProfile {
   String get displayTitleName =>
       title.trim().isEmpty ? fullName.trim() : '${title.trim()} ${fullName.trim()}';
 
+  String localizedTitle(bool isTr) {
+    final t = title.trim();
+    if (isTr || t.isEmpty) return t;
+    return switch (t) {
+      'Uzm. Dr.' => 'Spec. Dr.',
+      'Doç. Dr.' => 'Assoc. Prof. Dr.',
+      'Prof. Dr.' => 'Prof. Dr.',
+      _ => t,
+    };
+  }
+
+  String localizedDisplayTitleName(bool isTr) {
+    final t = localizedTitle(isTr);
+    return t.isEmpty ? fullName.trim() : '$t ${fullName.trim()}';
+  }
+
   CommunityCountryOption get country => CommunityCountryOption.byCode(countryCode);
 
   String get initials {

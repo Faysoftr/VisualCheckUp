@@ -595,8 +595,13 @@ class _HealthProfileDetailScreenState extends State<HealthProfileDetailScreen> {
                               : '🎂 ${_profile.age} yrs',
                         ),
                       if (_profile.showGender &&
-                          _profile.localizedGenderLabel != null)
-                        _HeaderPill(text: _profile.localizedGenderLabel!),
+                          _profile.genderLabelFor(l10n.localeName == 'tr') !=
+                              null)
+                        _HeaderPill(
+                          text: _profile.genderLabelFor(
+                            l10n.localeName == 'tr',
+                          )!,
+                        ),
                       if (_profile.mood != null)
                         _HeaderPill(
                           text: l10n.localeName == 'tr'

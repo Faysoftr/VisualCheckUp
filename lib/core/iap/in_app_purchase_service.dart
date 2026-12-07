@@ -4,6 +4,7 @@ import 'package:firebase_auth/firebase_auth.dart' as fb;
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
+import 'package:visualcheckup/core/l10n/locale_controller.dart';
 import 'package:visualcheckup/features/doctors/data/doctor_repository.dart';
 import 'package:visualcheckup/features/subscription/data/subscription_repository.dart';
 import 'package:visualcheckup/features/subscription/domain/subscription_models.dart';
@@ -147,7 +148,9 @@ class HealthInAppPurchaseService {
     }
     if (!_isAvailable) {
       onPurchaseStatus?.call(
-        'Mağaza şu anda kullanılamıyor. Ödeme doğrulanmadan abonelik etkinleştirilemez.',
+        LocaleController.isActiveTurkish
+            ? 'Mağaza şu anda kullanılamıyor. Ödeme doğrulanmadan abonelik etkinleştirilemez.'
+            : 'Store is currently unavailable. Subscription cannot be activated without payment verification.',
         isError: true,
       );
       return false;
@@ -161,7 +164,9 @@ class HealthInAppPurchaseService {
 
     if (targetProduct == null) {
       onPurchaseStatus?.call(
-        'Ürün bilgisi mağazadan alınamadı. Lütfen internet bağlantınızı kontrol edin.',
+        LocaleController.isActiveTurkish
+            ? 'Ürün bilgisi mağazadan alınamadı. Lütfen internet bağlantınızı kontrol edin.'
+            : 'Could not retrieve product details from the store. Please check your internet connection.',
         isError: true,
       );
       return false;
@@ -172,7 +177,12 @@ class HealthInAppPurchaseService {
       return await _iap.buyNonConsumable(purchaseParam: purchaseParam);
     } catch (e) {
       debugPrint('[IAP] buyNonConsumable error: $e');
-      onPurchaseStatus?.call('Satın alma başlatılamadı: $e', isError: true);
+      onPurchaseStatus?.call(
+        LocaleController.isActiveTurkish
+            ? 'Satın alma başlatılamadı: $e'
+            : 'Could not start purchase: $e',
+        isError: true,
+      );
       return false;
     }
   }
@@ -189,7 +199,9 @@ class HealthInAppPurchaseService {
 
     if (!_isAvailable) {
       onPurchaseStatus?.call(
-        'Mağaza şu anda kullanılamıyor. Doktor paketi ödeme doğrulanmadan etkinleştirilemez.',
+        LocaleController.isActiveTurkish
+            ? 'Mağaza şu anda kullanılamıyor. Doktor paketi ödeme doğrulanmadan etkinleştirilemez.'
+            : 'Store is currently unavailable. Doctor package cannot be activated without payment verification.',
         isError: true,
       );
       _onDoctorPurchaseCallback?.call(false);
@@ -205,7 +217,9 @@ class HealthInAppPurchaseService {
 
     if (targetProduct == null) {
       onPurchaseStatus?.call(
-        'Doktor başvuru paketi mağazada bulunamadı.',
+        LocaleController.isActiveTurkish
+            ? 'Doktor başvuru paketi mağazada bulunamadı.'
+            : 'Doctor application package was not found in the store.',
         isError: true,
       );
       _onDoctorPurchaseCallback?.call(false);

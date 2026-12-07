@@ -174,6 +174,7 @@ class _CategoryHubScreenState extends State<CategoryHubScreen> {
     final report = DoctorReportBuilder.build(
       currentResult: _history.first,
       allHistory: _history,
+      isTr: context.l10n.localeName == 'tr',
     );
     DoctorSummarySheet.show(context, report: report);
   }
@@ -227,7 +228,10 @@ class _CategoryHubScreenState extends State<CategoryHubScreen> {
     final l10n = context.l10n;
     final accent = widget.category.accentColor;
     final filtered = _filteredHistory;
-    final spec = ModuleReferenceCatalog.forCategory(widget.category);
+    final spec = ModuleReferenceCatalog.forCategory(
+      widget.category,
+      isTr: l10n.localeName == 'tr',
+    );
 
     return Scaffold(
       appBar: AppBar(
@@ -406,7 +410,10 @@ class _CategoryHubScreenState extends State<CategoryHubScreen> {
     Color accent,
   ) {
     final l10n = context.l10n;
-    final spec = ModuleReferenceCatalog.forCategory(widget.category);
+    final spec = ModuleReferenceCatalog.forCategory(
+      widget.category,
+      isTr: l10n.localeName == 'tr',
+    );
     final isDark = theme.brightness == Brightness.dark;
 
     return Card(
@@ -973,7 +980,7 @@ class _CategoryHubScreenState extends State<CategoryHubScreen> {
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: Text(
-                        '${localizedClinicalMetricKey(firstMetric.key, l10n)}: ${firstMetric.value}',
+                        '${localizedClinicalMetricKey(firstMetric.key, l10n)}: ${localizedClinicalMetricValue(firstMetric.value, l10n)}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.labelSmall?.copyWith(

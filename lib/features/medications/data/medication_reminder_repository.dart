@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:visualcheckup/core/l10n/locale_controller.dart';
 import 'package:visualcheckup/core/storage/checkup_photo_storage.dart';
 import 'package:visualcheckup/features/medications/domain/medication_reminder.dart';
 import 'package:visualcheckup/features/medications/domain/medication_usage.dart';
@@ -160,12 +161,15 @@ class MedicationReminderRepository {
         .length;
     final totalCount = scheduledToday.length;
 
+    final isTr = LocaleController.isActiveTurkish;
     final alarmText = nextAlarm != null
         ? '${nextAlarm.formattedTime} • ${nextAlarm.title}'
-        : 'Aktif alarm yok';
+        : (isTr ? 'Aktif alarm yok' : 'No active alarm');
     final progressText = totalCount > 0
-        ? 'Bugün: $takenCount/$totalCount doz alındı'
-        : 'Bugün için planlı doz yok';
+        ? (isTr
+            ? 'Bugün: $takenCount/$totalCount doz alındı'
+            : 'Today: $takenCount/$totalCount doses taken')
+        : (isTr ? 'Bugün için planlı doz yok' : 'No scheduled doses today');
 
     await p.setString(_widgetAlarmSummaryKey, alarmText);
     await p.setString(_widgetAlarmProgressKey, progressText);

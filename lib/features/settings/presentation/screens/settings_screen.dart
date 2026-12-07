@@ -132,6 +132,7 @@ class _SettingsScreenState extends State<SettingsScreen>
   }
 
   Future<void> _exportHolisticDoctorFile() async {
+    final isTr = context.l10n.localeName == 'tr';
     try {
       final labsRepo = _effectiveLabsVitalsRepository;
       final labs = await labsRepo.loadLabReports();
@@ -146,10 +147,10 @@ class _SettingsScreenState extends State<SettingsScreen>
         sugarReadings: sugar,
         visualChecks: visuals,
         adultBodyLogs: adultBody,
+        isTr: isTr,
       );
     } catch (e) {
       if (!mounted) return;
-      final isTr = context.l10n.localeName == 'tr';
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(

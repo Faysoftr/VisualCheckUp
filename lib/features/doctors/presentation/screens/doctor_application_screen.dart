@@ -596,8 +596,12 @@ class _DoctorApplicationScreenState extends State<DoctorApplicationScreen> {
             ),
             label: Text(
               _isPaid
-                  ? '✓ ${(!kIsWeb && Platform.isIOS) ? "App Store" : "Google Play"} ile Satın Alındı (${_doctorStoreProduct?.price ?? _selectedPlan.localizedPrice(langCode)})'
-                  : '${(!kIsWeb && Platform.isIOS) ? "App Store" : "Google Play"} ile Satın Al (${_doctorStoreProduct?.price ?? _selectedPlan.localizedPrice(langCode)})',
+                  ? (l10n.localeName == 'tr'
+                      ? '✓ ${(!kIsWeb && Platform.isIOS) ? "App Store" : "Google Play"} ile Satın Alındı (${_doctorStoreProduct?.price ?? _selectedPlan.localizedPrice(langCode)})'
+                      : '✓ Purchased via ${(!kIsWeb && Platform.isIOS) ? "App Store" : "Google Play"} (${_doctorStoreProduct?.price ?? _selectedPlan.localizedPrice(langCode)})')
+                  : (l10n.localeName == 'tr'
+                      ? '${(!kIsWeb && Platform.isIOS) ? "App Store" : "Google Play"} ile Satın Al (${_doctorStoreProduct?.price ?? _selectedPlan.localizedPrice(langCode)})'
+                      : 'Purchase via ${(!kIsWeb && Platform.isIOS) ? "App Store" : "Google Play"} (${_doctorStoreProduct?.price ?? _selectedPlan.localizedPrice(langCode)})'),
               style: TextStyle(
                 fontWeight: FontWeight.w700,
                 color: _isPaid ? const Color(0xFF16A34A) : null,

@@ -5,6 +5,9 @@ import 'package:visualcheckup/features/diet/domain/diet_models.dart';
 class DietTemplateCatalog {
   DietTemplateCatalog._();
 
+  static List<DietTemplate> templatesFor({required bool isTr}) =>
+      isTr ? templates : templatesEn;
+
   static const List<DietTemplate> templates = [
     // 1. Akdeniz Diyeti (Mediterranean)
     DietTemplate(
@@ -642,10 +645,657 @@ class DietTemplateCatalog {
     ),
   ];
 
-  static DietTemplate? findById(String id) {
-    for (final tpl in templates) {
+  static DietTemplate? findById(String id, {bool isTr = true}) {
+    for (final tpl in templatesFor(isTr: isTr)) {
       if (tpl.id == id) return tpl;
     }
     return null;
   }
+
+  static const List<DietTemplate> templatesEn = [
+    // 1. Mediterranean Diet
+    DietTemplate(
+      id: 'tpl_mediterranean',
+      title: 'Mediterranean Diet',
+      subtitle:
+          'Heart-friendly balanced nutrition rich in olive oil, vegetables, fish, and whole grains',
+      goalType: DietGoalType.mediterranean,
+      recommendedDays: 21,
+      dailyTargetCalories: 1650,
+      tags: ['Heart-Friendly', 'Anti-Inflammatory', 'Senior-Friendly'],
+      rules: [
+        'Use extra-virgin olive oil as your main cooking and dressing fat.',
+        'Eat grilled or baked fish at least twice a week.',
+        'Choose whole-wheat or sourdough bread over refined white bread.',
+        'Drink at least 2 L of water daily and finish dinner 3 hours before bed.',
+      ],
+      days: [
+        DietDayPlan(
+          dayIndex: 1,
+          waterLiters: 2.2,
+          dailyTip:
+              'Add lemon and 1 tsp olive oil to fresh greens at breakfast.',
+          meals: [
+            DietMealItem(
+              slot: MealSlot.breakfast,
+              title: 'Boiled Eggs, Curd Cheese, 5 Olives & Whole-Wheat Bread',
+              portion: '2 eggs, 2 tbsp curd cheese, 1 slice bread, tomato & cucumber',
+              calories: 410,
+              proteinG: 22,
+              carbsG: 32,
+              fatG: 20,
+              alternatives: '1 slice low-salt white cheese instead of curd',
+            ),
+            DietMealItem(
+              slot: MealSlot.lunch,
+              title: 'Olive-Oil Green Beans, Bulgur Pilaf & Tzatziki',
+              portion: '1 serving veggies, 4 tbsp bulgur, 1 bowl yogurt-cucumber',
+              calories: 490,
+              proteinG: 16,
+              carbsG: 62,
+              fatG: 18,
+              alternatives: 'Olive-oil zucchini or pinto beans instead of green beans',
+            ),
+            DietMealItem(
+              slot: MealSlot.afternoonSnack,
+              title: '1 Medium Apple & 8 Raw Almonds',
+              portion: '1 apple + 10 g raw almonds',
+              calories: 165,
+              proteinG: 3,
+              carbsG: 22,
+              fatG: 7,
+              alternatives: '1 pear + 2 whole walnuts',
+            ),
+            DietMealItem(
+              slot: MealSlot.dinner,
+              title: 'Baked Salmon or Sea Bass & Fresh Arugula Salad',
+              portion: '150 g fish, generous salad with lemon & olive oil',
+              calories: 520,
+              proteinG: 36,
+              carbsG: 14,
+              fatG: 34,
+              alternatives: 'Grilled chicken breast + 1 bowl plain yogurt',
+            ),
+          ],
+        ),
+        DietDayPlan(
+          dayIndex: 2,
+          waterLiters: 2.2,
+          dailyTip:
+              'Legume meals raise blood sugar gradually and keep you full longer.',
+          meals: [
+            DietMealItem(
+              slot: MealSlot.breakfast,
+              title: 'Veggie Scrambled Eggs & 1 Slice Whole-Grain Bread',
+              portion: '2-egg scramble with tomato/pepper, 1 slice bread, parsley',
+              calories: 390,
+              proteinG: 19,
+              carbsG: 34,
+              fatG: 19,
+              alternatives: 'Oatmeal with cinnamon + walnuts',
+            ),
+            DietMealItem(
+              slot: MealSlot.lunch,
+              title: 'Red Lentil Soup, Grilled Chicken & Seasonal Salad',
+              portion: '1 bowl soup, 120 g chicken, 1 bowl salad',
+              calories: 510,
+              proteinG: 38,
+              carbsG: 44,
+              fatG: 18,
+              alternatives: '4 homemade grilled meatballs instead of chicken',
+            ),
+            DietMealItem(
+              slot: MealSlot.afternoonSnack,
+              title: '1 Bowl Plain Yogurt & 1 tsp Chia / Flax Seeds',
+              portion: '150 g yogurt + 1 tsp seeds',
+              calories: 150,
+              proteinG: 8,
+              carbsG: 11,
+              fatG: 8,
+              alternatives: '1 cup plain kefir + 5 hazelnuts',
+            ),
+            DietMealItem(
+              slot: MealSlot.dinner,
+              title: 'Olive-Oil Braised Artichoke / Zucchini & Yogurt',
+              portion: '1 plate veggies, 4 tbsp yogurt, 1 slice whole-wheat bread',
+              calories: 480,
+              proteinG: 15,
+              carbsG: 56,
+              fatG: 20,
+              alternatives: 'Olive-oil leeks or spinach dish',
+            ),
+          ],
+        ),
+        DietDayPlan(
+          dayIndex: 3,
+          waterLiters: 2.2,
+          dailyTip: 'A gentle 20-minute walk after dinner supports digestion.',
+          meals: [
+            DietMealItem(
+              slot: MealSlot.breakfast,
+              title: 'Oats, Yogurt, Walnuts & Seasonal Fruit Bowl',
+              portion: '4 tbsp oats, 4 tbsp yogurt, 2 walnuts, half banana or 6 strawberries',
+              calories: 400,
+              proteinG: 14,
+              carbsG: 50,
+              fatG: 16,
+              alternatives: 'Cheese omelet + 1 slice whole-wheat bread',
+            ),
+            DietMealItem(
+              slot: MealSlot.lunch,
+              title: 'Chickpea Stew, 3 tbsp Bulgur & Salad',
+              portion: '7 tbsp chickpeas, 3 tbsp bulgur, chopped salad',
+              calories: 530,
+              proteinG: 20,
+              carbsG: 72,
+              fatG: 16,
+              alternatives: 'White beans + cucumber yogurt',
+            ),
+            DietMealItem(
+              slot: MealSlot.afternoonSnack,
+              title: '2 Dried Apricots & 2 Whole Walnuts',
+              portion: '2 apricots + 2 walnuts',
+              calories: 145,
+              proteinG: 3,
+              carbsG: 18,
+              fatG: 7,
+              alternatives: '1 handful blueberries + 6 almonds',
+            ),
+            DietMealItem(
+              slot: MealSlot.dinner,
+              title: 'Baked Veggie Turkey or Chicken Sauté & Salad',
+              portion: '140 g turkey/chicken, colorful peppers-mushrooms, salad',
+              calories: 495,
+              proteinG: 38,
+              carbsG: 24,
+              fatG: 26,
+              alternatives: 'Grilled sea bream / anchovies + arugula',
+            ),
+          ],
+        ),
+      ],
+    ),
+
+    // 2. Diabetes-Friendly Low-Glycemic Diet
+    DietTemplate(
+      id: 'tpl_diabetes',
+      title: 'Diabetes-Friendly Diet (Low-GI)',
+      subtitle:
+          'Sugar-free, high-fiber meal plan with steady snacks to keep blood glucose balanced',
+      goalType: DietGoalType.diabetesFriendly,
+      recommendedDays: 30,
+      dailyTargetCalories: 1550,
+      tags: ['Low Glycemic', 'Sugar-Free', 'High Fiber'],
+      rules: [
+        'Avoid refined sugar, honey, jam, fruit juice, and white-flour foods.',
+        'Always pair fruit with yogurt, kefir, or raw nuts rather than eating it alone.',
+        'Fill half your plate with non-starchy vegetables (salad, broccoli, zucchini) at main meals.',
+        'Keep meal times consistent if you use glucose-lowering medicine or insulin.',
+      ],
+      days: [
+        DietDayPlan(
+          dayIndex: 1,
+          waterLiters: 2.3,
+          dailyTip:
+              'Starting meals with salad or vegetables helps soften post-meal glucose spikes.',
+          meals: [
+            DietMealItem(
+              slot: MealSlot.breakfast,
+              title: '2 Boiled Eggs, Low-Fat White Cheese & Plenty of Greens',
+              portion: '2 eggs, 1 slice cheese, 5 olives, 1 thin slice rye bread',
+              calories: 380,
+              proteinG: 23,
+              carbsG: 22,
+              fatG: 22,
+              alternatives: '2-egg omelet with curd cheese and parsley',
+            ),
+            DietMealItem(
+              slot: MealSlot.morningSnack,
+              title: '1 Glass Plain Kefir or Ayran',
+              portion: '200 ml unsweetened kefir',
+              calories: 110,
+              proteinG: 7,
+              carbsG: 9,
+              fatG: 5,
+              alternatives: '3 tbsp plain yogurt + cinnamon',
+            ),
+            DietMealItem(
+              slot: MealSlot.lunch,
+              title: 'Grilled Lean Meatballs, Steamed Broccoli & Buckwheat',
+              portion: '4 lean meatballs, generous broccoli, 3 tbsp buckwheat, ayran',
+              calories: 480,
+              proteinG: 32,
+              carbsG: 38,
+              fatG: 21,
+              alternatives: 'Grilled chicken + lentil salad',
+            ),
+            DietMealItem(
+              slot: MealSlot.afternoonSnack,
+              title: '1 Small Green Apple & 10 Raw Almonds',
+              portion: '1 green apple + cinnamon + 10 almonds',
+              calories: 160,
+              proteinG: 4,
+              carbsG: 18,
+              fatG: 8,
+              alternatives: '1 bowl plain yogurt + 2 walnuts',
+            ),
+            DietMealItem(
+              slot: MealSlot.dinner,
+              title: 'Sautéed Zucchini or Spinach with Lean Beef & Tzatziki',
+              portion: '1 plate veggies, 1 bowl yogurt-cucumber, fresh salad',
+              calories: 410,
+              proteinG: 24,
+              carbsG: 26,
+              fatG: 22,
+              alternatives: 'Baked grilled fish + arugula salad',
+            ),
+          ],
+        ),
+        DietDayPlan(
+          dayIndex: 2,
+          waterLiters: 2.3,
+          dailyTip:
+              'Cinnamon and vinegar/lemon dressings help support a smoother glycemic response.',
+          meals: [
+            DietMealItem(
+              slot: MealSlot.breakfast,
+              title: 'Avocado & Cheese Omelet + Cherry Tomatoes',
+              portion: '2 eggs, 1/4 avocado, 1 slice cheese, 1 slice whole-grain bread',
+              calories: 400,
+              proteinG: 21,
+              carbsG: 24,
+              fatG: 24,
+              alternatives: '2 boiled eggs + 2 walnuts + fresh greens',
+            ),
+            DietMealItem(
+              slot: MealSlot.lunch,
+              title: 'Green Lentil Stew, Yogurt & Chopped Salad',
+              portion: '7 tbsp green lentils, 4 tbsp yogurt, generous salad',
+              calories: 470,
+              proteinG: 24,
+              carbsG: 54,
+              fatG: 16,
+              alternatives: 'Chicken & chickpea salad',
+            ),
+            DietMealItem(
+              slot: MealSlot.afternoonSnack,
+              title: 'Handful of Pumpkin Seeds & Cinnamon Milk',
+              portion: '15 g pumpkin seeds + 1 cup low-fat milk',
+              calories: 165,
+              proteinG: 9,
+              carbsG: 12,
+              fatG: 9,
+              alternatives: '1 slice white cheese + 2 walnuts',
+            ),
+            DietMealItem(
+              slot: MealSlot.dinner,
+              title: 'Grilled Chicken Breast, Roasted Cauliflower & Purslane Salad',
+              portion: '140 g chicken, roasted cauliflower, yogurt purslane salad',
+              calories: 460,
+              proteinG: 40,
+              carbsG: 22,
+              fatG: 22,
+              alternatives: 'Tuna with large green salad',
+            ),
+          ],
+        ),
+      ],
+    ),
+
+    // 3. Heart & Blood Pressure DASH Diet
+    DietTemplate(
+      id: 'tpl_dash',
+      title: 'DASH Heart & Blood Pressure Diet',
+      subtitle:
+          'Sodium-conscious, potassium- and magnesium-rich program for cardiovascular support',
+      goalType: DietGoalType.heartDash,
+      recommendedDays: 21,
+      dailyTargetCalories: 1600,
+      tags: ['Low Sodium', 'Potassium-Rich', 'BP Friendly'],
+      rules: [
+        'Remove the salt shaker from the table; flavor dishes with lemon, thyme, mint, sumac, and garlic.',
+        'Avoid pickles, brined olives, instant soups, processed meats, and salty packaged snacks.',
+        'Include 4–5 servings of fresh vegetables and fruit daily for potassium intake.',
+        'Log blood pressure readings morning and evening to track your response.',
+      ],
+      days: [
+        DietDayPlan(
+          dayIndex: 1,
+          waterLiters: 2.2,
+          dailyTip:
+              'Soaking olives and cheese in water overnight cuts excess sodium significantly.',
+          meals: [
+            DietMealItem(
+              slot: MealSlot.breakfast,
+              title: 'Unsalted Curd Cheese, 1 Boiled Egg & Oat-Yogurt',
+              portion: '3 tbsp unsalted curd, 1 egg, 3 tbsp oats, cucumber-peppers',
+              calories: 380,
+              proteinG: 22,
+              carbsG: 38,
+              fatG: 14,
+              alternatives: 'Milk cinnamon oatmeal + 1 small banana',
+            ),
+            DietMealItem(
+              slot: MealSlot.lunch,
+              title: 'Low-Salt Vegetable Soup, Grilled Turkey & Bulgur Salad',
+              portion: '1 bowl soup, 130 g turkey, 4 tbsp bulgur green salad',
+              calories: 510,
+              proteinG: 35,
+              carbsG: 54,
+              fatG: 16,
+              alternatives: 'Baked skinless chicken + plain yogurt',
+            ),
+            DietMealItem(
+              slot: MealSlot.afternoonSnack,
+              title: '1 Small Banana & 10 Unsalted Hazelnuts',
+              portion: '1 small banana + 12 g unsalted hazelnuts',
+              calories: 175,
+              proteinG: 3,
+              carbsG: 26,
+              fatG: 7,
+              alternatives: '1 orange + 8 raw almonds',
+            ),
+            DietMealItem(
+              slot: MealSlot.dinner,
+              title: 'Baked Grilled Fish & Steamed Spinach-Carrots',
+              portion: '150 g fish, lemon steamed veggies, 1 bowl low-fat yogurt',
+              calories: 495,
+              proteinG: 38,
+              carbsG: 24,
+              fatG: 26,
+              alternatives: 'Olive-oil pinto beans + unsalted cucumber yogurt',
+            ),
+          ],
+        ),
+        DietDayPlan(
+          dayIndex: 2,
+          waterLiters: 2.2,
+          dailyTip:
+              'Garlic, dill, and lemon add rich natural flavor to low-sodium meals.',
+          meals: [
+            DietMealItem(
+              slot: MealSlot.breakfast,
+              title: 'Cinnamon Oatmeal, Banana Slices & 2 Walnuts',
+              portion: '4 tbsp oats, 1 cup low-fat milk, half banana, 2 walnuts',
+              calories: 390,
+              proteinG: 14,
+              carbsG: 54,
+              fatG: 13,
+              alternatives: 'Unsalted cheese veggie omelet + 1 slice whole-wheat bread',
+            ),
+            DietMealItem(
+              slot: MealSlot.lunch,
+              title: 'Low-Salt White Bean Stew, 3 tbsp Bulgur & Salad',
+              portion: '7 tbsp beans, 3 tbsp bulgur, generous lemon salad',
+              calories: 520,
+              proteinG: 22,
+              carbsG: 74,
+              fatG: 14,
+              alternatives: 'Lentil stew + yogurt',
+            ),
+            DietMealItem(
+              slot: MealSlot.afternoonSnack,
+              title: '1 Bowl Plain Yogurt & 1 Kiwi / Mandarin',
+              portion: '150 g yogurt + 1 kiwi',
+              calories: 145,
+              proteinG: 7,
+              carbsG: 19,
+              fatG: 4,
+              alternatives: '1 cup kefir + 1 small apple',
+            ),
+            DietMealItem(
+              slot: MealSlot.dinner,
+              title: 'Baked Zucchini Fritters (Parchment) & Tzatziki',
+              portion: '3 baked fritters, 1 bowl mint cucumber yogurt, salad',
+              calories: 470,
+              proteinG: 20,
+              carbsG: 48,
+              fatG: 20,
+              alternatives: 'Grilled chicken breast + steamed broccoli',
+            ),
+          ],
+        ),
+      ],
+    ),
+
+    // 4. Balanced Weight Loss (1400 kcal)
+    DietTemplate(
+      id: 'tpl_weight_loss',
+      title: 'Balanced Weight Loss (1400 kcal)',
+      subtitle:
+          'Targets sustainable 0.5–0.8 kg/week fat loss without hunger or muscle loss',
+      goalType: DietGoalType.weightLoss,
+      recommendedDays: 30,
+      dailyTargetCalories: 1400,
+      tags: ['Weight Loss', 'High Satiety', 'Portion-Controlled'],
+      rules: [
+        'Chew slowly and take at least 20 minutes per main meal.',
+        'Drink 1 tall glass of water 15 minutes before each meal.',
+        'Eliminate sugary drinks, sodas, and late-night snacks.',
+        'Log your morning weight once a week on the same scale.',
+      ],
+      days: [
+        DietDayPlan(
+          dayIndex: 1,
+          waterLiters: 2.5,
+          dailyTip:
+              'Getting enough protein at breakfast noticeably reduces afternoon sweet cravings.',
+          meals: [
+            DietMealItem(
+              slot: MealSlot.breakfast,
+              title: '2-Egg Parsley Omelet & Tomato-Cucumber',
+              portion: '2 eggs, 1 tsp olive oil, fresh greens, 1 slice whole-wheat bread',
+              calories: 340,
+              proteinG: 18,
+              carbsG: 24,
+              fatG: 19,
+              alternatives: '1 boiled egg + 2 tbsp curd cheese + 5 olives',
+            ),
+            DietMealItem(
+              slot: MealSlot.lunch,
+              title: 'Grilled Chicken Mediterranean Salad & Ayran',
+              portion: '130 g grilled chicken, greens, 3 tbsp chickpeas, 1 glass ayran',
+              calories: 430,
+              proteinG: 36,
+              carbsG: 28,
+              fatG: 18,
+              alternatives: 'Tuna green salad + 1 slice whole-wheat bread',
+            ),
+            DietMealItem(
+              slot: MealSlot.afternoonSnack,
+              title: 'Unsweetened Coffee or Green Tea + 8 Almonds',
+              portion: '1 cup drink + 10 g raw almonds + 1 dried apricot',
+              calories: 115,
+              proteinG: 3,
+              carbsG: 11,
+              fatG: 6,
+              alternatives: '1 bowl cinnamon yogurt',
+            ),
+            DietMealItem(
+              slot: MealSlot.dinner,
+              title: 'Olive-Oil Zucchini / Purslane Stew & 4 tbsp Yogurt',
+              portion: '1 plate veggies, 4 tbsp yogurt, 1 bowl lentil soup',
+              calories: 470,
+              proteinG: 20,
+              carbsG: 56,
+              fatG: 17,
+              alternatives: '140 g grilled fish + arugula salad',
+            ),
+          ],
+        ),
+        DietDayPlan(
+          dayIndex: 2,
+          waterLiters: 2.5,
+          dailyTip:
+              'A light vegetable + yogurt dinner helps you sleep comfortably and wake refreshed.',
+          meals: [
+            DietMealItem(
+              slot: MealSlot.breakfast,
+              title: 'Yogurt Oats & Grated Green Apple Bowl',
+              portion: '3 tbsp oats, 4 tbsp yogurt, half grated apple, cinnamon, 1 walnut',
+              calories: 320,
+              proteinG: 12,
+              carbsG: 42,
+              fatG: 11,
+              alternatives: '2 boiled eggs + 1 slice white cheese',
+            ),
+            DietMealItem(
+              slot: MealSlot.lunch,
+              title: '4 Homemade Grilled Meatballs, Roasted Peppers & Tzatziki',
+              portion: '120 g lean meatballs, roasted veggies, 1 bowl yogurt-cucumber',
+              calories: 450,
+              proteinG: 32,
+              carbsG: 22,
+              fatG: 25,
+              alternatives: 'Grilled turkey breast + 3 tbsp bulgur',
+            ),
+            DietMealItem(
+              slot: MealSlot.afternoonSnack,
+              title: '1 Glass Kefir & 1 Small Mandarin',
+              portion: '200 ml kefir + 1 mandarin',
+              calories: 145,
+              proteinG: 7,
+              carbsG: 18,
+              fatG: 5,
+              alternatives: '10 raw hazelnuts + herbal tea',
+            ),
+            DietMealItem(
+              slot: MealSlot.dinner,
+              title: 'Sautéed Mushroom-Peppers & 1 Bowl Lentil Soup',
+              portion: '1 plate mushroom sauté, 1 bowl soup, 3 tbsp yogurt',
+              calories: 440,
+              proteinG: 20,
+              carbsG: 52,
+              fatG: 16,
+              alternatives: 'Baked sea bass + green salad',
+            ),
+          ],
+        ),
+      ],
+    ),
+
+    // 5. Intermittent Fasting (16:8)
+    DietTemplate(
+      id: 'tpl_if_16_8',
+      title: 'Intermittent Fasting (16:8)',
+      subtitle:
+          '12:00–20:00 eating window with 2 satisfying main meals and 1 balanced snack',
+      goalType: DietGoalType.intermittentFasting,
+      recommendedDays: 14,
+      dailyTargetCalories: 1500,
+      tags: ['16:8 Window', '2 Main Meals', 'Insulin Balance'],
+      rules: [
+        'Drink only water, plain sparkling water, unsweetened tea, or black coffee between 20:00 and 12:00.',
+        'Break your fast at 12:00 with high protein and healthy fats.',
+        'Consult your doctor first if you take diabetes, insulin, or blood pressure medications.',
+      ],
+      days: [
+        DietDayPlan(
+          dayIndex: 1,
+          waterLiters: 2.5,
+          dailyTip:
+              'A bottle of plain mineral water during fasting hours helps maintain electrolyte balance.',
+          meals: [
+            DietMealItem(
+              slot: MealSlot.lunch,
+              title: '12:00 First Meal: 2 Eggs, Avocado, Cheese, Walnuts & Greens',
+              portion: '2 eggs, 1/2 avocado, 2 slices cheese, 3 walnuts, 1 slice sourdough',
+              calories: 610,
+              proteinG: 29,
+              carbsG: 32,
+              fatG: 40,
+              alternatives: 'Large grilled chicken + chickpea salad bowl',
+            ),
+            DietMealItem(
+              slot: MealSlot.afternoonSnack,
+              title: '16:00 Snack: Greek Yogurt, Blueberries & 8 Almonds',
+              portion: '150 g strained yogurt, 1 handful berries, 8 raw almonds',
+              calories: 230,
+              proteinG: 12,
+              carbsG: 20,
+              fatG: 11,
+              alternatives: '1 apple + 1 tbsp unsweetened peanut butter',
+            ),
+            DietMealItem(
+              slot: MealSlot.dinner,
+              title: '19:30 Dinner: Grilled Salmon / Chicken, Roasted Veggies & Bulgur',
+              portion: '160 g salmon or chicken, roasted zucchini-broccoli, 4 tbsp bulgur',
+              calories: 630,
+              proteinG: 42,
+              carbsG: 44,
+              fatG: 30,
+              alternatives: 'Stewed beef vegetables + 1 bowl cucumber yogurt',
+            ),
+          ],
+        ),
+      ],
+    ),
+
+    // 6. High Protein & Muscle Support
+    DietTemplate(
+      id: 'tpl_high_protein',
+      title: 'High Protein & Muscle Protection',
+      subtitle:
+          'Easily digestible protein-balanced plan to preserve muscle mass and bone health',
+      goalType: DietGoalType.highProtein,
+      recommendedDays: 21,
+      dailyTargetCalories: 1750,
+      tags: ['Muscle Support', 'Bone Health', 'High Protein'],
+      rules: [
+        'Include 25–30 g of quality protein (eggs, yogurt, fish, poultry, legumes) at every main meal.',
+        'Have 2 daily servings of yogurt, kefir, or cheese to support calcium and vitamin D.',
+        'Add 25 minutes of brisk walking or light resistance training 3 days per week.',
+      ],
+      days: [
+        DietDayPlan(
+          dayIndex: 1,
+          waterLiters: 2.3,
+          dailyTip:
+              'Getting adequate protein at breakfast is especially important after age 50 to protect muscle mass.',
+          meals: [
+            DietMealItem(
+              slot: MealSlot.breakfast,
+              title: 'Curd Cheese 2-Egg Omelet, 1 Glass Milk & Whole-Grain Bread',
+              portion: '2 eggs, 3 tbsp curd cheese, 1 cup milk/kefir, 1 slice bread',
+              calories: 470,
+              proteinG: 32,
+              carbsG: 34,
+              fatG: 22,
+              alternatives: '2 boiled eggs + aged cheese + plain yogurt',
+            ),
+            DietMealItem(
+              slot: MealSlot.lunch,
+              title: 'Grilled Chicken Breast, Red Lentil Soup & Yogurt',
+              portion: '160 g grilled chicken, 1 bowl soup, 4 tbsp yogurt, salad',
+              calories: 560,
+              proteinG: 48,
+              carbsG: 42,
+              fatG: 20,
+              alternatives: 'Baked meatballs + bulgur pilaf + ayran',
+            ),
+            DietMealItem(
+              slot: MealSlot.afternoonSnack,
+              title: 'Strained Yogurt, 2 Walnuts & Half Banana',
+              portion: '150 g Greek yogurt, 2 walnuts, 1/2 banana',
+              calories: 215,
+              proteinG: 12,
+              carbsG: 18,
+              fatG: 10,
+              alternatives: '1 glass kefir + 10 raw almonds',
+            ),
+            DietMealItem(
+              slot: MealSlot.dinner,
+              title: 'Baked Sea Bass / Salmon, Sautéed Spinach & Whole-Wheat Bread',
+              portion: '170 g fish, 1 serving spinach, 1 slice whole-wheat bread',
+              calories: 520,
+              proteinG: 40,
+              carbsG: 28,
+              fatG: 27,
+              alternatives: 'Turkey sauté + boiled buckwheat + salad',
+            ),
+          ],
+        ),
+      ],
+    ),
+  ];
 }

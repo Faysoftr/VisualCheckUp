@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:visualcheckup/core/l10n/locale_controller.dart';
 import 'package:visualcheckup/features/admin/domain/admin_models.dart';
 import 'package:visualcheckup/features/auth/domain/auth_user.dart';
+import 'package:visualcheckup/features/checkup/data/module_reference_catalog.dart';
 import 'package:visualcheckup/features/checkup/domain/analysis_result.dart';
 import 'package:visualcheckup/features/checkup/domain/check_category.dart';
 import 'package:visualcheckup/features/checkup/domain/follow_up_plan.dart';
@@ -62,6 +63,14 @@ extension AnalysisResultL10n on AnalysisResult {
     if (l10n.localeName == 'tr') {
       return summaryTitle;
     }
+    if (matchedFindingIds.isNotEmpty) {
+      final f = ModuleReferenceCatalog.findById(
+        matchedFindingIds.first,
+        category: category,
+        isTr: false,
+      );
+      if (f != null) return f.title;
+    }
     if (summaryTitle.trim().isEmpty || _turkishPattern.hasMatch(summaryTitle)) {
       return l10n.recentSummaryFallback(
         category.localizedTitle(l10n),
@@ -69,6 +78,157 @@ extension AnalysisResultL10n on AnalysisResult {
       );
     }
     return summaryTitle;
+  }
+
+  static String _translateCheckupLine(
+    String raw,
+    CheckCategory category,
+    RiskLevel riskLevel,
+    AppLocalizations l10n,
+  ) {
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) return raw;
+    if (l10n.localeName == 'tr' || !AnalysisResultL10n._turkishPattern.hasMatch(trimmed)) {
+      return raw;
+    }
+
+    const exactMap = <String, String>{
+      'Beyaz referans kutusu ile cihaz ve ortam ışığı dengelendi.':
+          'Camera white balance and ambient light were calibrated using the White Reference target.',
+      'Islak/parlak yüzey yansıması otomatik filtrelenerek ölçüldü.':
+          'Specular highlights and surface glare were filtered automatically before sampling.',
+      'Sıcak (sarı) ortam ışığı algılandı; renk tonu olduğundan daha sarı görünebilir.':
+          'Warm (yellow) ambient lighting detected; sampled tones may appear warmer/yellower than true daylight.',
+      'Soğuk (mavi) ortam ışığı algılandı; renk tonu olduğundan daha mavi görünebilir.':
+          'Cool (blue) ambient lighting detected; sampled tones may appear cooler/bluer than true daylight.',
+      'Düşük ışık düzeyi algılandı; daha iyi sonuç için doğal gün ışığında tekrarlayın.':
+          'Low ambient light detected; retake in bright natural daylight for higher accuracy.',
+      'Fotoğraf çekmeden standart renk kartı üzerinden doğrudan kullanıcı seçimiyle kaydedildi.':
+          'Logged directly via the standard color chart without taking a photo.',
+      'Dil yüzeyinde belirgin beyaz/sarı/yeşil kaplama, morarma veya aşırı kızarıklık saptanmadı.':
+          'No pronounced white/yellow/green tongue coating, cyanosis, or excessive redness was detected.',
+      'Kişisel normal kaydınızla belirgin bir renk sapması bulunmadı.':
+          'No significant color shift compared with your saved personal baseline.',
+    };
+    if (exactMap.containsKey(trimmed)) {
+      return exactMap[trimmed]!;
+    }
+
+    if (trimmed.startsWith('Beyaz referans')) {
+      return 'White-reference color calibration applied for lighting accuracy.';
+    }
+    if (trimmed.startsWith('Sıcak (sarı)')) {
+      return 'Warm (yellow) ambient light detected; tones may appear more yellow than daylight.';
+    }
+    if (trimmed.startsWith('Soğuk (mavi)')) {
+      return 'Cool (blue) ambient light detected; tones may appear slightly bluer.';
+    }
+    if (trimmed.contains('ortam ışığı') || trimmed.contains('ışık')) {
+      return 'Ambient lighting variance detected; verify in neutral natural daylight.';
+    }
+    if (trimmed.contains('Bazal') || trimmed.contains('bazal') || trimmed.contains('Kişisel normal')) {
+      return 'Compared against your saved personal healthy baseline.';
+    }
+    if (trimmed.contains('doktor') || trimmed.contains('hekim') || trimmed.contains('uzman')) {
+      return 'If symptoms persist or worsen, share this observation with a healthcare specialist.';
+    }
+    return '${category.localizedTitle(l10n)}: ${riskLevel.localizedLabel(l10n)}. Review matched visual references in natural daylight.';
+  }
+
+  String localizedSummaryDetail(AppLocalizations l10n) {
+    if (l10n.localeName == 'tr') return summaryDetail;
+    if (!AnalysisResultL10n._turkishPattern.hasMatch(summaryDetail)) {
+      return summaryDetail;
+    }
+    if (matchedFindingIds.isNotEmpty) {
+      final f = ModuleReferenceCatalog.findById(
+        matchedFindingIds.first,
+        category: category,
+        isTr: false,
+      );
+      if (f != null) {
+        return '${f.visualSignature} ${f.possibleAssociations}'.trim();
+      }
+    }
+    return AnalysisResultL10n._translateCheckupLine(
+      summaryDetail,
+      category,
+      riskLevel,
+      l10n,
+    );
+  }
+
+  String? localizedLightingNote(AppLocalizations l10n) {
+    final note = lightingNote;
+    if (note == null) return null;
+    if (l10n.localeName == 'tr') return note;
+    return AnalysisResultL10n._translateCheckupLine(
+      note,
+      category,
+      riskLevel,
+      l10n,
+    );
+  }
+
+  String? localizedBaselineComparisonNote(AppLocalizations l10n) {
+    final note = baselineComparisonNote;
+    if (note == null) return null;
+    if (l10n.localeName == 'tr') return note;
+    return AnalysisResultL10n._translateCheckupLine(
+      note,
+      category,
+      riskLevel,
+      l10n,
+    );
+  }
+
+  List<String> localizedObservations(AppLocalizations l10n) {
+    if (l10n.localeName == 'tr') return observations;
+    final out = <String>{};
+    for (final item in observations) {
+      out.add(
+        AnalysisResultL10n._translateCheckupLine(item, category, riskLevel, l10n),
+      );
+    }
+    return out.toList();
+  }
+
+  List<String> localizedRecommendations(AppLocalizations l10n) {
+    if (l10n.localeName == 'tr') return recommendations;
+    final out = <String>{};
+    for (final item in recommendations) {
+      if (!AnalysisResultL10n._turkishPattern.hasMatch(item)) {
+        out.add(item);
+      } else {
+        out.add(
+          'Consult a ${category.localizedRecommendedSpecialty(l10n)} specialist if findings persist or new symptoms develop.',
+        );
+      }
+    }
+    return out.toList();
+  }
+
+  List<String> localizedWarningFlags(AppLocalizations l10n) {
+    if (l10n.localeName == 'tr') return warningFlags;
+    final out = <String>{};
+    for (final flag in warningFlags) {
+      if (!AnalysisResultL10n._turkishPattern.hasMatch(flag)) {
+        out.add(flag);
+      } else {
+        final ref = matchedFindingIds.isNotEmpty
+            ? ModuleReferenceCatalog.findById(
+                matchedFindingIds.first,
+                category: category,
+                isTr: false,
+              )
+            : null;
+        out.add(
+          ref?.redFlagNote ??
+              'Warning cue observed — monitor closely and consult a healthcare professional promptly if symptoms continue.',
+        );
+      }
+    }
+    return out.toList();
   }
 }
 
@@ -545,11 +705,44 @@ String localizedClinicalMetricKey(String rawKey, AppLocalizations l10n) {
       return l10n.metricGeographicTongue;
     case 'Sarı Pas Oranı':
       return l10n.metricYellowCoating;
+    case 'Yöntem':
+      return l10n.localeName == 'tr' ? 'Yöntem' : 'Method';
+    case 'Bristol Kıvamı':
+      return l10n.localeName == 'tr' ? 'Bristol Kıvamı' : 'Bristol Consistency';
     case 'Bristol Skalası':
       return l10n.metricBristolScale;
     default:
       return rawKey;
   }
+}
+
+String localizedClinicalMetricValue(String rawValue, AppLocalizations l10n) {
+  if (l10n.localeName == 'tr') return rawValue;
+  const exactValues = <String, String>{
+    'Standart Renk Kartı': 'Standard Color Card',
+    'Olağan': 'Normal',
+    'Normal': 'Normal',
+    'Yok': 'None',
+    'Yok / Olağan': 'None / Normal',
+    'Hafif': 'Mild',
+    'Belirgin': 'Marked',
+    'Yüksek': 'High',
+    'Orta': 'Moderate',
+    'Üstün': 'High',
+  };
+  if (exactValues.containsKey(rawValue)) return exactValues[rawValue]!;
+  if (AnalysisResultL10n._turkishPattern.hasMatch(rawValue)) {
+    return rawValue
+        .replaceAll('Üç Bölge', '3-Zone')
+        .replaceAll('Üç bölgeli', '3-Zone')
+        .replaceAll('Beyaz', 'White')
+        .replaceAll('Sarı', 'Yellow')
+        .replaceAll('Koyu', 'Dark')
+        .replaceAll('Açık', 'Light')
+        .replaceAll('Normal', 'Normal')
+        .replaceAll('Tip ', 'Type ');
+  }
+  return rawValue;
 }
 
 extension MedicationCategoryL10n on MedicationCategory {

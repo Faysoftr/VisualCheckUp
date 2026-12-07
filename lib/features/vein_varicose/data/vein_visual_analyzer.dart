@@ -52,17 +52,37 @@ class VeinVisualAnalyzer {
         'Bu karede belirgin renk/kontrast ipucu seçilemedi; bu, damar hastalığını dışlamaz.',
   };
 
-  Future<VeinVisualScanResult> analyzePhoto(Uint8List imageBytes) async {
+  static const Map<String, String> _visualCueCopyEn = {
+    'fine_red_purple_lines':
+        'Fine red-purple linear color contrast may be visible.',
+    'prominent_blue_green_lines':
+        'Blue-green linear vein contrast may be visible.',
+    'brown_skin_discoloration':
+        'Localized brownish skin discoloration differing from nearby skin may be visible.',
+    'visible_skin_break':
+        'A possible open skin break or sore is visible; consult a healthcare specialist.',
+    'no_clear_visual_cue':
+        'No prominent linear vein or skin color cue stood out in this frame; this does not rule out venous conditions.',
+  };
+
+  static String _cueCopy(String id, bool isTr) =>
+      (isTr ? _visualCueCopy[id] : _visualCueCopyEn[id]) ??
+      _visualCueCopy[id]!;
+
+  Future<VeinVisualScanResult> analyzePhoto(
+    Uint8List imageBytes, {
+    bool isTr = true,
+  }) async {
     final decoded = img.decodeImage(imageBytes);
-    if (decoded == null) return _unreadableResult();
+    if (decoded == null) return _unreadableResult(isTr: isTr);
 
     final preprocessed = ImagePreprocessor.prepare(
       decoded: decoded,
       category: CheckCategory.skinCondition,
     );
-    final local = analyzeOnDevice(imageBytes);
+    final local = analyzeOnDevice(imageBytes, isTr: isTr);
     if (!preprocessed.passesQualityGate) {
-      return _qualityFailure(local, usedCloudAi: false);
+      return _qualityFailure(local, usedCloudAi: false, isTr: isTr);
     }
 
     final client = _aiClient;
@@ -106,7 +126,7 @@ class VeinVisualAnalyzer {
       final rawJson = await client.analyzeWithVisionAi(request);
       final parsed = jsonDecode(rawJson) as Map<String, dynamic>;
       if (parsed['image_quality_ok'] != true) {
-        return _qualityFailure(local, usedCloudAi: true);
+        return _qualityFailure(local, usedCloudAi: true, isTr: isTr);
       }
       final cueIds = (parsed['visible_cue_ids'] as List<dynamic>? ?? const [])
           .whereType<String>()
@@ -114,19 +134,24 @@ class VeinVisualAnalyzer {
           .toSet();
       final findings = <String>{
         ...local.visualFindings.where(
-          (finding) => !_visualCueCopy.containsValue(finding),
+          (finding) =>
+              !_visualCueCopy.containsValue(finding) &&
+              !_visualCueCopyEn.containsValue(finding),
         ),
-        ...cueIds.map((id) => _visualCueCopy[id]!),
+        ...cueIds.map((id) => _cueCopy(id, isTr)),
       };
       if (findings.isEmpty) {
-        findings.add(_visualCueCopy['no_clear_visual_cue']!);
+        findings.add(_cueCopy('no_clear_visual_cue', isTr));
       }
 
       return VeinVisualScanResult(
-        summaryTitle: 'Fotoğraftaki Görsel İpuçları',
-        summaryDetail:
-            'Bu piksel tabanlı ipuçları CEAP evresi veya tanı değildir. '
-            'Damar yakınmaları sürüyorsa sağlık uzmanına başvurun.',
+        summaryTitle: isTr
+            ? 'Fotoğraftaki Görsel İpuçları'
+            : 'Visual Cues Detected in Photo',
+        summaryDetail: isTr
+            ? 'Bu piksel tabanlı ipuçları CEAP evresi veya tanı değildir. '
+                'Damar yakınmaları sürüyorsa sağlık uzmanına başvurun.'
+            : 'These pixel-based visual cues are neither a CEAP stage nor a medical diagnosis. Consult a physician if leg symptoms persist.',
         visualFindings: findings.toList(),
         capillaryDensityPercent: local.capillaryDensityPercent,
         prominentVeinContrastPercent: local.prominentVeinContrastPercent,
@@ -144,13 +169,17 @@ class VeinVisualAnalyzer {
   VeinVisualScanResult _qualityFailure(
     VeinVisualScanResult local, {
     required bool usedCloudAi,
+    bool isTr = true,
   }) {
     return VeinVisualScanResult(
-      summaryTitle: 'Görüntü Kalitesi Yetersiz',
-      summaryDetail:
-          'Fotoğraftan güvenilir görsel ipucu alınamadı. Bu sonuç damar hastalığını dışlamaz.',
-      visualFindings: const [
-        'Flaşı kapatıp bacağı doğal, eşit ışıkta ve net şekilde yeniden çekin.',
+      summaryTitle: isTr ? 'Görüntü Kalitesi Yetersiz' : 'Insufficient Image Quality',
+      summaryDetail: isTr
+          ? 'Fotoğraftan güvenilir görsel ipucu alınamadı. Bu sonuç damar hastalığını dışlamaz.'
+          : 'Reliable visual cues could not be extracted from this photo. This result does not exclude venous disease.',
+      visualFindings: [
+        isTr
+            ? 'Flaşı kapatıp bacağı doğal, eşit ışıkta ve net şekilde yeniden çekin.'
+            : 'Turn off flash and retake a sharp photo of the leg in even natural light.',
       ],
       capillaryDensityPercent: local.capillaryDensityPercent,
       prominentVeinContrastPercent: local.prominentVeinContrastPercent,
@@ -161,10 +190,13 @@ class VeinVisualAnalyzer {
   }
 
   /// Deterministic on-device pixel chromophore & linear vessel contrast scan.
-  VeinVisualScanResult analyzeOnDevice(Uint8List imageBytes) {
+  VeinVisualScanResult analyzeOnDevice(
+    Uint8List imageBytes, {
+    bool isTr = true,
+  }) {
     final decoded = img.decodeImage(imageBytes);
     if (decoded == null || decoded.width < 16 || decoded.height < 16) {
-      return _unreadableResult();
+      return _unreadableResult(isTr: isTr);
     }
 
     final sample = decoded.width > 240
@@ -198,7 +230,7 @@ class VeinVisualAnalyzer {
     }
 
     if (total == 0) {
-      return _unreadableResult();
+      return _unreadableResult(isTr: isTr);
     }
 
     final meanR = sumR / total;
@@ -207,12 +239,18 @@ class VeinVisualAnalyzer {
     final meanLuma = sumLuma / total;
     final lightingOk = meanLuma >= 38 && meanLuma <= 242;
     if (!lightingOk) {
-      return const VeinVisualScanResult(
-        summaryTitle: 'Görüntü Kalitesi Yetersiz',
-        summaryDetail:
-            'Işık düzeyi renk ve çizgi ipuçlarını güvenilir okumaya uygun değil. '
-            'Bu görüntüden damar hastalığı dışlanamaz.',
-        visualFindings: ['Flaşı kapatıp doğal ve eşit ışıkta yeniden çekin.'],
+      return VeinVisualScanResult(
+        summaryTitle:
+            isTr ? 'Görüntü Kalitesi Yetersiz' : 'Insufficient Image Quality',
+        summaryDetail: isTr
+            ? 'Işık düzeyi renk ve çizgi ipuçlarını güvenilir okumaya uygun değil. '
+                'Bu görüntüden damar hastalığı dışlanamaz.'
+            : 'Lighting is unsuitable for reliable color and vein contrast reading. Venous conditions cannot be ruled out from this image.',
+        visualFindings: [
+          isTr
+              ? 'Flaşı kapatıp doğal ve eşit ışıkta yeniden çekin.'
+              : 'Turn off flash and retake the photo in even natural daylight.',
+        ],
         capillaryDensityPercent: 0,
         prominentVeinContrastPercent: 0,
         pigmentationChangePercent: 0,
@@ -283,23 +321,26 @@ class VeinVisualAnalyzer {
     final findings = <String>[];
 
     if (capPct >= 16) {
-      findings.add(_visualCueCopy['fine_red_purple_lines']!);
+      findings.add(_cueCopy('fine_red_purple_lines', isTr));
     }
     if (veinPct >= 14) {
-      findings.add(_visualCueCopy['prominent_blue_green_lines']!);
+      findings.add(_cueCopy('prominent_blue_green_lines', isTr));
     }
     if (pigPct >= 20) {
-      findings.add(_visualCueCopy['brown_skin_discoloration']!);
+      findings.add(_cueCopy('brown_skin_discoloration', isTr));
     }
     if (findings.isEmpty) {
-      findings.add(_visualCueCopy['no_clear_visual_cue']!);
+      findings.add(_cueCopy('no_clear_visual_cue', isTr));
     }
 
     return VeinVisualScanResult(
-      summaryTitle: 'Fotoğraftaki Görsel İpuçları',
-      summaryDetail:
-          'Bu piksel tabanlı ipuçları CEAP evresi veya tanı değildir. '
-          'Fotoğrafta belirgin ipucu olmaması damar hastalığını dışlamaz.',
+      summaryTitle: isTr
+          ? 'Fotoğraftaki Görsel İpuçları'
+          : 'Visual Cues Detected in Photo',
+      summaryDetail: isTr
+          ? 'Bu piksel tabanlı ipuçları CEAP evresi veya tanı değildir. '
+              'Fotoğrafta belirgin ipucu olmaması damar hastalığını dışlamaz.'
+          : 'These pixel-based cues are not a CEAP stage or diagnosis. Absence of visible cues does not exclude venous disease.',
       visualFindings: findings,
       capillaryDensityPercent: capPct,
       prominentVeinContrastPercent: veinPct,
@@ -309,14 +350,20 @@ class VeinVisualAnalyzer {
     );
   }
 
-  VeinVisualScanResult _unreadableResult({bool usedCloudAi = false}) {
+  VeinVisualScanResult _unreadableResult({
+    bool usedCloudAi = false,
+    bool isTr = true,
+  }) {
     return VeinVisualScanResult(
-      summaryTitle: 'Görüntü Okunamadı',
-      summaryDetail:
-          'Fotoğraf çözümlenemedi veya çok düşük çözünürlüklü; tekrar çekin. '
-          'Bu sonuç damar hastalığını dışlamaz.',
-      visualFindings: const [
-        'Bacak bölgesini doğal ışıkta, net ve tüm hedef alan kadraja girecek şekilde çekin.',
+      summaryTitle: isTr ? 'Görüntü Okunamadı' : 'Could Not Read Image',
+      summaryDetail: isTr
+          ? 'Fotoğraf çözümlenemedi veya çok düşük çözünürlüklü; tekrar çekin. '
+              'Bu sonuç damar hastalığını dışlamaz.'
+          : 'The photo could not be decoded or its resolution is too low; please retake it. This does not rule out venous conditions.',
+      visualFindings: [
+        isTr
+            ? 'Bacak bölgesini doğal ışıkta, net ve tüm hedef alan kadraja girecek şekilde çekin.'
+            : 'Capture the leg area sharply in natural light with the full target region framed.',
       ],
       capillaryDensityPercent: 0,
       prominentVeinContrastPercent: 0,

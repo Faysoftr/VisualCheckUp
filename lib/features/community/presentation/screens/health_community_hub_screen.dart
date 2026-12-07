@@ -754,8 +754,13 @@ class _HealthCommunityHubScreenState extends State<HealthCommunityHubScreen>
                                             ? '${profile.age} Yaş'
                                             : '${profile.age} yrs',
                                       if (profile.showGender &&
-                                          profile.localizedGenderLabel != null)
-                                        profile.localizedGenderLabel!,
+                                          profile.genderLabelFor(
+                                                context.l10n.localeName == 'tr',
+                                              ) !=
+                                              null)
+                                        profile.genderLabelFor(
+                                          context.l10n.localeName == 'tr',
+                                        )!,
                                     ].join(' • '),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,

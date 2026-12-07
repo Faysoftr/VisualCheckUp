@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:visualcheckup/core/storage/secure_health_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:visualcheckup/core/l10n/locale_controller.dart';
 import 'package:visualcheckup/features/labs_vitals/domain/lab_models.dart';
 import 'package:visualcheckup/features/labs_vitals/domain/vital_models.dart';
 
@@ -40,15 +41,18 @@ class LabsVitalsRepository {
       final df = DateFormat('dd.MM HH:mm');
       final bpText = bps.isNotEmpty ? bps.first.formatted : '--/-- mmHg';
       final sugarText = sugars.isNotEmpty ? sugars.first.formatted : '-- mg/dL';
+      final isTr = LocaleController.isActiveTurkish;
       final bpDetail = bps.isNotEmpty
           ? '${bps.first.formatted} • ${df.format(bps.first.recordedAt)}'
-          : 'Henüz tansiyon ölçümü yok';
+          : (isTr ? 'Henüz tansiyon ölçümü yok' : 'No blood pressure reading yet');
       final sugarDetail = sugars.isNotEmpty
-          ? '${sugars.first.formatted} (${sugars.first.measurementType.label}) • ${df.format(sugars.first.recordedAt)}'
-          : 'Henüz şeker ölçümü yok';
+          ? '${sugars.first.formatted} (${isTr ? sugars.first.measurementType.label : sugars.first.measurementType.name}) • ${df.format(sugars.first.recordedAt)}'
+          : (isTr ? 'Henüz şeker ölçümü yok' : 'No blood sugar reading yet');
       await prefs.setString(
         _widgetVitalsSummaryKey,
-        'Tansiyon: $bpText | Şeker: $sugarText',
+        isTr
+            ? 'Tansiyon: $bpText | Şeker: $sugarText'
+            : 'BP: $bpText | Sugar: $sugarText',
       );
       await prefs.setString(_widgetVitalsBpKey, bpDetail);
       await prefs.setString(_widgetVitalsSugarKey, sugarDetail);

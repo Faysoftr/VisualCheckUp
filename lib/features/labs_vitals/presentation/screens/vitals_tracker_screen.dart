@@ -106,6 +106,7 @@ class _VitalsTrackerScreenState extends State<VitalsTrackerScreen>
     final text = LabReportAnalyzer.formatVitalsForDoctor(
       bpReadings: _bpReadings,
       sugarReadings: _sugarReadings,
+      isTr: l10n.localeName == 'tr',
     );
     await Clipboard.setData(ClipboardData(text: text));
     if (!mounted) return;
@@ -122,6 +123,7 @@ class _VitalsTrackerScreenState extends State<VitalsTrackerScreen>
       await _copyDoctorSummary();
       return;
     }
+    final isTr = context.l10n.localeName == 'tr';
     try {
       final labs = await widget.repository.loadLabReports();
       await LabReportPdfGenerator.saveAndShareHolisticDoctorPdf(
@@ -129,10 +131,10 @@ class _VitalsTrackerScreenState extends State<VitalsTrackerScreen>
         labReports: labs,
         bpReadings: _bpReadings,
         sugarReadings: _sugarReadings,
+        isTr: isTr,
       );
     } catch (e) {
       if (!mounted) return;
-      final isTr = context.l10n.localeName == 'tr';
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(

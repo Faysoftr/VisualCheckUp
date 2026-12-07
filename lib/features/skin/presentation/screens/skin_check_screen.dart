@@ -240,19 +240,17 @@ class _SkinCheckScreenState extends State<SkinCheckScreen> {
                           fontWeight: FontWeight.w800,
                         ),
                       ),
-                      if (l10n.localeName == 'tr') ...[
-                        const SizedBox(height: 2),
-                        Text(
-                          type.shortCardSubtitle,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: colorScheme.onSurfaceVariant,
-                            fontSize: 11,
-                            height: 1.25,
-                          ),
+                      const SizedBox(height: 2),
+                      Text(
+                        type.localizedShortSubtitle(l10n.localeName == 'tr'),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: colorScheme.onSurfaceVariant,
+                          fontSize: 11,
+                          height: 1.25,
                         ),
-                      ],
+                      ),
                     ],
                   ),
                 ),
@@ -281,16 +279,14 @@ class _SkinCheckScreenState extends State<SkinCheckScreen> {
               );
             }).toList(),
           ),
-          if (l10n.localeName == 'tr') ...[
-            const SizedBox(height: 8),
-            Text(
-              _concernType.helperText,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: colorScheme.onSurfaceVariant,
-                height: 1.38,
-              ),
+          const SizedBox(height: 8),
+          Text(
+            _concernType.localizedHelperText(l10n.localeName == 'tr'),
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: colorScheme.onSurfaceVariant,
+              height: 1.38,
             ),
-          ],
+          ),
 
           const SizedBox(height: 20),
 

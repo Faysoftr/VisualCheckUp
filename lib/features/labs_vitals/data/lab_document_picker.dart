@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:visualcheckup/core/l10n/locale_controller.dart';
 import 'package:syncfusion_flutter_pdf/pdf.dart' as sf;
 
 /// Represents a user-uploaded hospital/blood test document (PDF or JPG/PNG).
@@ -24,7 +25,8 @@ class PickedLabDocument {
 
   bool get isImage => mimeType.startsWith('image/');
 
-  String get badgeLabel => isPdf ? 'PDF' : 'JPG/GÖRSEL';
+  String get badgeLabel =>
+      isPdf ? 'PDF' : (LocaleController.isActiveTurkish ? 'JPG/GÖRSEL' : 'JPG/IMAGE');
 
   int get sizeKb => (bytes.length / 1024).ceil();
 }
@@ -40,7 +42,9 @@ class DeviceLabDocumentPicker implements LabDocumentPicker {
   @override
   Future<PickedLabDocument?> pickPdfOrImage() async {
     final file = await FilePicker.pickFile(
-      dialogTitle: 'Kan Tahlili PDF veya JPG Seçin',
+      dialogTitle: LocaleController.isActiveTurkish
+          ? 'Kan Tahlili PDF veya JPG Seçin'
+          : 'Select Blood Test PDF or JPG',
       type: FileType.custom,
       allowedExtensions: const ['pdf', 'jpg', 'jpeg', 'png'],
     );

@@ -212,7 +212,10 @@ class _ReferenceContentState extends State<_ReferenceContent> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final l10n = context.l10n;
-    final spec = ModuleReferenceCatalog.forCategory(widget.category);
+    final spec = ModuleReferenceCatalog.forCategory(
+      widget.category,
+      isTr: l10n.localeName == 'tr',
+    );
     final healthyRef = spec.healthyReferences.firstOrNull;
     final urgentFindings = spec.abnormalFindings
         .where((f) => f.riskLevel == RiskLevel.urgent)

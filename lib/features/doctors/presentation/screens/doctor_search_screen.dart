@@ -83,7 +83,11 @@ class _DoctorSearchScreenState extends State<DoctorSearchScreen> {
   Future<void> _openFollowUpDialog(DoctorProfile doctor) async {
     final note = await showDialog<String>(
       context: context,
-      builder: (_) => _FollowUpNoteDialog(doctorName: doctor.displayTitleName),
+      builder: (_) => _FollowUpNoteDialog(
+        doctorName: doctor.localizedDisplayTitleName(
+          context.l10n.localeName == 'tr',
+        ),
+      ),
     );
     if (note == null || !mounted) return;
 
@@ -365,7 +369,9 @@ class _DoctorCard extends StatelessWidget {
                         children: [
                           Flexible(
                             child: Text(
-                              doctor.displayTitleName,
+                              doctor.localizedDisplayTitleName(
+                                l10n.localeName == 'tr',
+                              ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: theme.textTheme.titleMedium?.copyWith(

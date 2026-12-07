@@ -30,19 +30,18 @@ class QuickColorCardScreen extends StatefulWidget {
 }
 
 class _QuickColorCardScreenState extends State<QuickColorCardScreen> {
-  late final List<QuickColorSwatch> _swatches;
-  late final List<QuickContextOption> _contextOptions;
   String? _selectedSwatchId;
   BristolStoolType? _selectedBristol;
   final Set<String> _selectedContexts = <String>{};
   bool _saving = false;
 
-  @override
-  void initState() {
-    super.initState();
-    _swatches = QuickColorCardCatalog.swatchesFor(widget.category);
-    _contextOptions = QuickColorCardCatalog.contextOptionsFor(widget.category);
-  }
+  bool get _isTr => Localizations.localeOf(context).languageCode == 'tr';
+
+  List<QuickColorSwatch> get _swatches =>
+      QuickColorCardCatalog.swatchesFor(widget.category, isTr: _isTr);
+
+  List<QuickContextOption> get _contextOptions =>
+      QuickColorCardCatalog.contextOptionsFor(widget.category, isTr: _isTr);
 
   QuickColorSwatch? get _selectedSwatch {
     if (_selectedSwatchId == null) return null;
@@ -62,6 +61,7 @@ class _QuickColorCardScreenState extends State<QuickColorCardScreen> {
       swatch: swatch,
       selectedContextIds: _selectedContexts,
       bristolType: _selectedBristol,
+      isTr: _isTr,
     );
     await widget.historyRepository.saveResult(result);
 
@@ -236,7 +236,7 @@ class _QuickColorCardScreenState extends State<QuickColorCardScreen> {
             Wrap(
               spacing: 8,
               runSpacing: 8,
-              children: QuickColorCardCatalog.bristolScale.map((item) {
+              children: QuickColorCardCatalog.bristolScaleFor(isTr: _isTr).map((item) {
                 final selected =
                     _selectedBristol?.typeNumber == item.typeNumber;
                 return ChoiceChip(

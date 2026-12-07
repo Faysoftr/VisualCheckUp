@@ -68,6 +68,59 @@ class BristolStoolType {
 class QuickColorCardCatalog {
   QuickColorCardCatalog._();
 
+  static List<BristolStoolType> bristolScaleFor({bool isTr = true}) =>
+      isTr ? bristolScale : bristolScaleEn;
+
+  static const List<BristolStoolType> bristolScaleEn = [
+    BristolStoolType(
+      typeNumber: 1,
+      title: 'Type 1 • Hard Lumps',
+      detail: 'Separate hard lumps (nut-like)',
+      clinicalCue: 'Clear constipation — increase water and dietary fiber.',
+      isAbnormal: true,
+    ),
+    BristolStoolType(
+      typeNumber: 2,
+      title: 'Type 2 • Lumpy & Hard',
+      detail: 'Sausage-shaped but lumpy and hard',
+      clinicalCue: 'Mild constipation tendency — activity and fiber recommended.',
+      isAbnormal: true,
+    ),
+    BristolStoolType(
+      typeNumber: 3,
+      title: 'Type 3 • Cracked Sausage',
+      detail: 'Sausage-shaped with cracks on the surface',
+      clinicalCue: 'Normal healthy transit range.',
+    ),
+    BristolStoolType(
+      typeNumber: 4,
+      title: 'Type 4 • Smooth & Soft',
+      detail: 'Smooth, soft, and easy to pass',
+      clinicalCue: 'Ideal digestion and hydration balance.',
+    ),
+    BristolStoolType(
+      typeNumber: 5,
+      title: 'Type 5 • Soft Blobs',
+      detail: 'Soft blobs with clear-cut edges',
+      clinicalCue: 'Slightly low fiber or faster transit.',
+    ),
+    BristolStoolType(
+      typeNumber: 6,
+      title: 'Type 6 • Mushy / Loose',
+      detail: 'Fluffy pieces with ragged edges, mushy stool',
+      clinicalCue: 'Mild diarrhea tendency — increase fluid intake.',
+      isAbnormal: true,
+    ),
+    BristolStoolType(
+      typeNumber: 7,
+      title: 'Type 7 • Entirely Liquid',
+      detail: 'Watery, no solid pieces',
+      clinicalCue:
+          'Acute diarrhea — fluid/electrolyte support and medical care if lasting 48+ hours.',
+      isAbnormal: true,
+    ),
+  ];
+
   static const List<BristolStoolType> bristolScale = [
     BristolStoolType(
       typeNumber: 1,
@@ -117,23 +170,29 @@ class QuickColorCardCatalog {
     ),
   ];
 
-  static List<QuickColorSwatch> swatchesFor(CheckCategory category) {
+  static List<QuickColorSwatch> swatchesFor(
+    CheckCategory category, {
+    bool isTr = true,
+  }) {
     switch (category) {
       case CheckCategory.urine:
-        return _urineSwatches;
+        return isTr ? _urineSwatches : _urineSwatchesEn;
       case CheckCategory.stool:
-        return _stoolSwatches;
+        return isTr ? _stoolSwatches : _stoolSwatchesEn;
       default:
         return const [];
     }
   }
 
-  static List<QuickContextOption> contextOptionsFor(CheckCategory category) {
+  static List<QuickContextOption> contextOptionsFor(
+    CheckCategory category, {
+    bool isTr = true,
+  }) {
     switch (category) {
       case CheckCategory.urine:
-        return _urineContextOptions;
+        return isTr ? _urineContextOptions : _urineContextOptionsEn;
       case CheckCategory.stool:
-        return _stoolContextOptions;
+        return isTr ? _stoolContextOptions : _stoolContextOptionsEn;
       default:
         return const [];
     }
@@ -164,9 +223,10 @@ class QuickColorCardCatalog {
     Set<String> selectedContextIds = const {},
     BristolStoolType? bristolType,
     DateTime? now,
+    bool isTr = true,
   }) {
     final timestamp = now ?? DateTime.now();
-    final options = contextOptionsFor(category);
+    final options = contextOptionsFor(category, isTr: isTr);
     final selectedOptions =
         options.where((o) => selectedContextIds.contains(o.id)).toList();
 
@@ -186,10 +246,14 @@ class QuickColorCardCatalog {
     }
 
     final observations = <String>[
-      'Kamerasız renk kartı seçimi: ${swatch.title}',
+      isTr
+          ? 'Kamerasız renk kartı seçimi: ${swatch.title}'
+          : 'Camera-free color card selection: ${swatch.title}',
       ...swatch.observations,
       if (bristolType != null)
-        'Bristol Kıvam Skalası: ${bristolType.title} — ${bristolType.clinicalCue}',
+        isTr
+            ? 'Bristol Kıvam Skalası: ${bristolType.title} — ${bristolType.clinicalCue}'
+            : 'Bristol Stool Scale: ${bristolType.title} — ${bristolType.clinicalCue}',
       for (final opt in selectedOptions) opt.note,
     ];
 
@@ -199,21 +263,26 @@ class QuickColorCardCatalog {
     if (hasFoodOrMed && swatch.canBeBenignFoodOrMed) {
       recommendations.insert(
         0,
-        'Seçtiğiniz gıda/ilaç/takviye geçici renk değişimi yapabilir; 24–48 saat içinde normale dönmezse doktora danışın.',
+        isTr
+            ? 'Seçtiğiniz gıda/ilaç/takviye geçici renk değişimi yapabilir; 24–48 saat içinde normale dönmezse doktora danışın.'
+            : 'The selected food, supplement, or medication can temporarily alter color; consult a doctor if it does not normalize within 24–48 hours.',
       );
     }
 
     if (hasRedFlag) {
       warningFlags.add(
-        'Eşlik eden rahatsızlık belirtisi işaretlendi; gecikmeden bir sağlık uzmanına başvurmanız önerilir.',
+        isTr
+            ? 'Eşlik eden rahatsızlık belirtisi işaretlendi; gecikmeden bir sağlık uzmanına başvurmanız önerilir.'
+            : 'An accompanying discomfort symptom was selected; prompt evaluation by a healthcare professional is advised.',
       );
     }
 
     final refId = _resolveFindingId(swatch);
     final metrics = <String, String>{
-      'Yöntem': 'Standart Renk Kartı',
+      if (isTr) 'Yöntem': 'Standart Renk Kartı' else 'Method': 'Standard Color Card',
       if (bristolType != null)
-        'Bristol Kıvamı': 'Tip ${bristolType.typeNumber} (${bristolType.title.split('•').last.trim()})',
+        (isTr ? 'Bristol Kıvamı' : 'Bristol Consistency'):
+            '${isTr ? 'Tip' : 'Type'} ${bristolType.typeNumber} (${bristolType.title.split('•').last.trim()})',
     };
 
     return AnalysisResult(
@@ -229,8 +298,9 @@ class QuickColorCardCatalog {
       confidence: 0.90,
       createdAt: timestamp,
       whiteBalanceCalibrated: false,
-      lightingNote:
-          'Fotoğraf çekmeden standart renk kartı üzerinden doğrudan kullanıcı seçimiyle kaydedildi.',
+      lightingNote: isTr
+          ? 'Fotoğraf çekmeden standart renk kartı üzerinden doğrudan kullanıcı seçimiyle kaydedildi.'
+          : 'Logged directly via the standard color chart without taking a photo.',
       matchedFindingIds: refId != null ? [refId] : const [],
       clinicalMetrics: metrics,
     );
@@ -490,6 +560,264 @@ class QuickColorCardCatalog {
       id: 'stool_pain_dizzy',
       label: 'Karın ağrısı, halsizlik veya baş dönmesi var',
       note: 'Ek bilgi: Karın ağrısı, halsizlik veya baş dönmesi belirtisi işaretlendi.',
+      isRedFlagSymptom: true,
+    ),
+  ];
+
+  static const List<QuickColorSwatch> _urineSwatchesEn = [
+    QuickColorSwatch(
+      id: 'urine_clear',
+      title: 'Very Pale / Clear',
+      subtitle: 'Very high fluid intake',
+      color: Color(0xFFF6F8E8),
+      riskLevel: RiskLevel.normal,
+      summaryDetail:
+          'Very pale and clear urine typically indicates generous water intake.',
+      observations: [
+        'Color is nearly transparent / very pale.',
+        'Fluid intake appears high.',
+      ],
+      recommendations: [
+        'Continue balanced hydration according to thirst and avoid over-drinking.',
+      ],
+    ),
+    QuickColorSwatch(
+      id: 'urine_straw',
+      title: 'Pale Straw Yellow',
+      subtitle: 'Ideal hydration range',
+      color: Color(0xFFF3E49A),
+      riskLevel: RiskLevel.normal,
+      summaryDetail:
+          'Pale straw yellow is the expected healthy appearance indicating balanced daily hydration.',
+      observations: [
+        'Light yellow tone aligned with ideal hydration range.',
+      ],
+      recommendations: [
+        'Maintain your current water intake habit.',
+      ],
+    ),
+    QuickColorSwatch(
+      id: 'urine_amber',
+      title: 'Dark Yellow / Amber',
+      subtitle: 'Fluid intake may be low',
+      color: Color(0xFFDCA62A),
+      riskLevel: RiskLevel.attention,
+      summaryDetail:
+          'Deep yellow or amber urine is commonly linked to low water intake or B-vitamin supplements.',
+      observations: [
+        'Concentrated yellow / amber tone selected.',
+      ],
+      recommendations: [
+        'Drink 2–3 glasses of water over the next hours and recheck if color lightens.',
+        'If dark color persists despite hydration, consult Internal Medicine or Urology.',
+      ],
+      canBeBenignFoodOrMed: true,
+    ),
+    QuickColorSwatch(
+      id: 'urine_cloudy',
+      title: 'Cloudy / Foamy',
+      subtitle: 'Checkup advised if persistent',
+      color: Color(0xFFE0D5A6),
+      riskLevel: RiskLevel.attention,
+      summaryDetail:
+          'Persistent cloudiness or lasting foam may warrant a simple urinalysis for UTI or protein leakage.',
+      observations: [
+        'Cloudy or persistent foamy appearance selected.',
+      ],
+      recommendations: [
+        'If repeated over several voids, see a doctor for a complete urinalysis.',
+        'Seek prompt care if burning, fever, or flank pain is present.',
+      ],
+      warningFlags: [
+        'Urinalysis is advised if persistent cloudiness or heavy foam continues.',
+      ],
+    ),
+    QuickColorSwatch(
+      id: 'urine_tea',
+      title: 'Tea / Cola Brown',
+      subtitle: 'Medical evaluation advised',
+      color: Color(0xFF8B4F24),
+      riskLevel: RiskLevel.urgent,
+      summaryDetail:
+          'Tea- or cola-colored dark brown urine can be associated with severe dehydration, liver/bile duct issues, or muscle breakdown requiring medical evaluation.',
+      observations: [
+        'Distinct dark brown / tea tone selected.',
+      ],
+      recommendations: [
+        'Consult Internal Medicine or Urology promptly for urine and blood testing.',
+        'Do not delay if accompanied by yellowing eyes (jaundice) or marked fatigue.',
+      ],
+      warningFlags: [
+        'Dark tea/cola-colored urine requires prompt medical evaluation.',
+      ],
+      canBeBenignFoodOrMed: true,
+    ),
+    QuickColorSwatch(
+      id: 'urine_pink_red',
+      title: 'Pink / Reddish',
+      subtitle: 'Doctor evaluation advised',
+      color: Color(0xFFC94B57),
+      riskLevel: RiskLevel.urgent,
+      summaryDetail:
+          'Although foods like beets or berries can tint urine pink/red, medical review is important to rule out blood in the urine (hematuria).',
+      observations: [
+        'Pink / reddish color tone selected.',
+      ],
+      recommendations: [
+        'If not explained by recent pigment-rich foods, consult Urology or Internal Medicine promptly.',
+        'Seek urgent care if accompanied by pain, burning, fever, or clots.',
+      ],
+      warningFlags: [
+        'Unless clearly food/medication-related, blood in urine should be evaluated promptly.',
+      ],
+      canBeBenignFoodOrMed: true,
+    ),
+  ];
+
+  static const List<QuickContextOption> _urineContextOptionsEn = [
+    QuickContextOption(
+      id: 'urine_food_med',
+      label: 'I took beets, B-vitamins, or color-altering medication',
+      note: 'Context: Pigment-altering food, vitamin, or medication reported.',
+      isFoodOrMedication: true,
+    ),
+    QuickContextOption(
+      id: 'urine_low_water',
+      label: 'I drank less water than usual today',
+      note: 'Context: Lower fluid intake today reported.',
+    ),
+    QuickContextOption(
+      id: 'urine_burning',
+      label: 'Burning, pain, or frequent urination',
+      note: 'Context: Urinary burning, pain, or frequency symptom selected.',
+      isRedFlagSymptom: true,
+    ),
+  ];
+
+  static const List<QuickColorSwatch> _stoolSwatchesEn = [
+    QuickColorSwatch(
+      id: 'stool_brown',
+      title: 'Normal Brown',
+      subtitle: 'Expected appearance',
+      color: Color(0xFF7B4F2C),
+      riskLevel: RiskLevel.normal,
+      summaryDetail:
+          'Shades from light to dark brown are normal and consistent with healthy digestion and bile flow.',
+      observations: [
+        'Selected shade aligns with the standard brown range.',
+      ],
+      recommendations: [
+        'Continue routine monitoring if there are no accompanying symptoms.',
+      ],
+    ),
+    QuickColorSwatch(
+      id: 'stool_green',
+      title: 'Greenish',
+      subtitle: 'Diet or fast bowel transit',
+      color: Color(0xFF567346),
+      riskLevel: RiskLevel.attention,
+      summaryDetail:
+          'Leafy green vegetables, iron supplements, or rapid bowel transit such as diarrhea can temporarily cause greenish stool.',
+      observations: [
+        'Greenish tone selected.',
+      ],
+      recommendations: [
+        'If not diet-related and lasting more than a few days, consult Gastroenterology or Internal Medicine.',
+      ],
+      canBeBenignFoodOrMed: true,
+    ),
+    QuickColorSwatch(
+      id: 'stool_yellow',
+      title: 'Yellow / Greasy Look',
+      subtitle: 'Digestive check if persistent',
+      color: Color(0xFFC8A03E),
+      riskLevel: RiskLevel.attention,
+      summaryDetail:
+          'Repeated pale yellow, foul-smelling, or greasy stool may warrant digestive/absorption evaluation.',
+      observations: [
+        'Yellowish / greasy tone selected.',
+      ],
+      recommendations: [
+        'If persistent beyond a few days or accompanied by weight loss/bloating, see a Gastroenterologist.',
+      ],
+    ),
+    QuickColorSwatch(
+      id: 'stool_pale_clay',
+      title: 'Pale Clay / Whitish',
+      subtitle: 'Check bile flow with doctor',
+      color: Color(0xFFD5CCB8),
+      riskLevel: RiskLevel.urgent,
+      summaryDetail:
+          'Pale clay, putty, or whitish stool may indicate reduced bile flow and requires medical evaluation.',
+      observations: [
+        'Pale clay / chalky tone selected.',
+      ],
+      recommendations: [
+        'Seek prompt medical care, especially if accompanied by dark urine or yellow skin/eyes.',
+      ],
+      warningFlags: [
+        'Pale clay or whitish stool requires liver/bile duct evaluation.',
+      ],
+    ),
+    QuickColorSwatch(
+      id: 'stool_black_tar',
+      title: 'Black / Tarry',
+      subtitle: 'Urgent check if not on iron/bismuth',
+      color: Color(0xFF232020),
+      riskLevel: RiskLevel.urgent,
+      summaryDetail:
+          'If you are not taking iron supplements or bismuth medication, black tarry stool requires urgent medical evaluation for upper GI bleeding.',
+      observations: [
+        'Very dark black / tarry shade selected.',
+      ],
+      recommendations: [
+        'Seek same-day Urgent Care or Gastroenterology review unless clearly caused by iron/bismuth.',
+        'Go to emergency care immediately if dizziness, weakness, or abdominal pain occurs.',
+      ],
+      warningFlags: [
+        'Non-medication black/tarry stool requires urgent medical evaluation.',
+      ],
+      canBeBenignFoodOrMed: true,
+    ),
+    QuickColorSwatch(
+      id: 'stool_red',
+      title: 'Bright Red / Bloody',
+      subtitle: 'Doctor evaluation advised',
+      color: Color(0xFFA82C32),
+      riskLevel: RiskLevel.urgent,
+      summaryDetail:
+          'While red foods like beets can tint stool, bright red appearance needs medical evaluation to assess hemorrhoids, fissures, or lower GI bleeding.',
+      observations: [
+        'Bright red / bloody tone selected.',
+      ],
+      recommendations: [
+        'If not clearly from red food, consult Gastroenterology or General Surgery promptly.',
+        'Seek emergency care for active bleeding, faintness, or severe pain.',
+      ],
+      warningFlags: [
+        'Red or bloody-appearing stool must not be ignored and requires medical review.',
+      ],
+      canBeBenignFoodOrMed: true,
+    ),
+  ];
+
+  static const List<QuickContextOption> _stoolContextOptionsEn = [
+    QuickContextOption(
+      id: 'stool_iron_bismuth',
+      label: 'I took iron or bismuth medication',
+      note: 'Context: Iron or bismuth medication use reported.',
+      isFoodOrMedication: true,
+    ),
+    QuickContextOption(
+      id: 'stool_food',
+      label: 'I ate beets, spinach, or dark-colored foods',
+      note: 'Context: Pigment-altering food intake reported.',
+      isFoodOrMedication: true,
+    ),
+    QuickContextOption(
+      id: 'stool_pain_dizzy',
+      label: 'Abdominal pain, weakness, or dizziness',
+      note: 'Context: Abdominal pain, fatigue, or dizziness symptom selected.',
       isRedFlagSymptom: true,
     ),
   ];

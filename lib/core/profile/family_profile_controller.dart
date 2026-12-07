@@ -22,6 +22,23 @@ class FamilyProfile {
 
   bool get isSelf => id == 'self';
 
+  String localizedName(bool isTr) =>
+      isSelf ? (isTr ? 'Ben' : 'Me') : name;
+
+  String localizedRelation(bool isTr) {
+    if (isTr) return relation;
+    return switch (relation) {
+      'Ana Profil' => 'Primary Profile',
+      'Anne' => 'Mother',
+      'Baba' => 'Father',
+      'Eş' => 'Spouse',
+      'Çocuk' => 'Child',
+      'Diğer' => 'Other',
+      'Aile Üyesi' => 'Family Member',
+      _ => relation,
+    };
+  }
+
   String get initials {
     final parts = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
     if (parts.isEmpty) return 'B';
@@ -155,6 +172,18 @@ class _FamilyProfileSheetBodyState extends State<_FamilyProfileSheetBody> {
 
   static const _relations = ['Anne', 'Baba', 'Eş', 'Çocuk', 'Diğer'];
 
+  static String _relationLabel(String rel, bool isTr) {
+    if (isTr) return rel;
+    return switch (rel) {
+      'Anne' => 'Mother',
+      'Baba' => 'Father',
+      'Eş' => 'Spouse',
+      'Çocuk' => 'Child',
+      'Diğer' => 'Other',
+      _ => rel,
+    };
+  }
+
   @override
   void dispose() {
     _nameController.dispose();
@@ -176,6 +205,7 @@ class _FamilyProfileSheetBodyState extends State<_FamilyProfileSheetBody> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final isTr = Localizations.localeOf(context).languageCode == 'tr';
 
     return Padding(
       padding: EdgeInsets.only(
@@ -191,14 +221,16 @@ class _FamilyProfileSheetBodyState extends State<_FamilyProfileSheetBody> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
-                  'Aile Profilleri',
+                  isTr ? 'Aile Profilleri' : 'Family Profiles',
                   style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w800,
                   ),
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Kendi ölçümlerinizle anne, baba veya eşinizin kan tahlili, tansiyon ve görsel kontrollerini ayrı profillerde güvenle takip edin.',
+                  isTr
+                      ? 'Kendi ölçümlerinizle anne, baba veya eşinizin kan tahlili, tansiyon ve görsel kontrollerini ayrı profillerde güvenle takip edin.'
+                      : 'Track blood tests, blood pressure, and visual checks for yourself and your parents, spouse, or children in separate profiles.',
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: colorScheme.onSurfaceVariant,
                     height: 1.35,
@@ -222,10 +254,10 @@ class _FamilyProfileSheetBodyState extends State<_FamilyProfileSheetBody> {
                         ),
                       ),
                       title: Text(
-                        profile.name,
+                        profile.localizedName(isTr),
                         style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
-                      subtitle: Text(profile.relation),
+                      subtitle: Text(profile.localizedRelation(isTr)),
                       trailing: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
@@ -252,7 +284,7 @@ class _FamilyProfileSheetBodyState extends State<_FamilyProfileSheetBody> {
                   ),
                 const SizedBox(height: 14),
                 Text(
-                  'Yeni Aile Üyesi Ekle',
+                  isTr ? 'Yeni Aile Üyesi Ekle' : 'Add Family Member',
                   style: theme.textTheme.labelLarge?.copyWith(
                     fontWeight: FontWeight.w700,
                   ),
@@ -263,7 +295,7 @@ class _FamilyProfileSheetBodyState extends State<_FamilyProfileSheetBody> {
                   runSpacing: 6,
                   children: _relations.map((rel) {
                     return ChoiceChip(
-                      label: Text(rel),
+                      label: Text(_relationLabel(rel, isTr)),
                       selected: _selectedRelation == rel,
                       onSelected: (_) => setState(() => _selectedRelation = rel),
                     );
@@ -275,9 +307,11 @@ class _FamilyProfileSheetBodyState extends State<_FamilyProfileSheetBody> {
                     Expanded(
                       child: TextField(
                         controller: _nameController,
-                        decoration: const InputDecoration(
-                          labelText: 'Ad / Profil Adı (Örn: Annem)',
-                          border: OutlineInputBorder(),
+                        decoration: InputDecoration(
+                          labelText: isTr
+                              ? 'Ad / Profil Adı (Örn: Annem)'
+                              : 'Name / Profile Label (e.g. Mom)',
+                          border: const OutlineInputBorder(),
                           isDense: true,
                         ),
                       ),
@@ -285,7 +319,7 @@ class _FamilyProfileSheetBodyState extends State<_FamilyProfileSheetBody> {
                     const SizedBox(width: 8),
                     FilledButton(
                       onPressed: _add,
-                      child: const Text('Ekle'),
+                      child: Text(isTr ? 'Ekle' : 'Add'),
                     ),
                   ],
                 ),

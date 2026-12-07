@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart' as fb;
 import 'package:firebase_core/firebase_core.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:visualcheckup/core/l10n/locale_controller.dart';
 import 'package:visualcheckup/features/checkup/data/history_repository.dart';
 import 'package:visualcheckup/features/checkup/domain/analysis_result.dart';
 import 'package:visualcheckup/features/labs_vitals/data/labs_vitals_repository.dart';
@@ -79,7 +80,9 @@ class CloudBackupService {
     final uid = activeFirebaseUid;
     if (uid == null) {
       throw StateError(
-        'Bulut yedekleme için Google veya Apple hesabıyla giriş yapılmalıdır.',
+        LocaleController.isActiveTurkish
+            ? 'Bulut yedekleme için Google veya Apple hesabıyla giriş yapılmalıdır.'
+            : 'Please sign in with Google or Apple to use cloud backup.',
       );
     }
 
@@ -169,7 +172,9 @@ class CloudBackupService {
     final uid = activeFirebaseUid;
     if (uid == null) {
       throw StateError(
-        'Buluttan geri yükleme için Google veya Apple hesabıyla giriş yapılmalıdır.',
+        LocaleController.isActiveTurkish
+            ? 'Buluttan geri yükleme için Google veya Apple hesabıyla giriş yapılmalıdır.'
+            : 'Please sign in with Google or Apple to restore from cloud.',
       );
     }
 

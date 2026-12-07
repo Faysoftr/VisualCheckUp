@@ -1562,42 +1562,58 @@ class LabReportAnalyzer {
   }
 
   /// Generates a clean doctor-shareable text summary for a saved lab report.
-  static String formatReportForDoctor(LabReportRecord report) {
+  static String formatReportForDoctor(
+    LabReportRecord report, {
+    bool isTr = true,
+  }) {
     final df = DateFormat('dd.MM.yyyy');
     final buf = StringBuffer()
-      ..writeln('=== VisualCheckUp • Tahlil Değerlendirme Özeti ===')
-      ..writeln('Rapor: ${report.title}')
-      ..writeln('Tarih: ${df.format(report.reportDate)}')
-      ..writeln('Danışılabilecek Bölüm: ${report.suggestedSpecialty}');
+      ..writeln(
+        isTr
+            ? '=== VisualCheckUp • Tahlil Değerlendirme Özeti ==='
+            : '=== VisualCheckUp • Lab Evaluation Summary ===',
+      )
+      ..writeln('${isTr ? 'Rapor' : 'Report'}: ${report.title}')
+      ..writeln('${isTr ? 'Tarih' : 'Date'}: ${df.format(report.reportDate)}')
+      ..writeln(
+        '${isTr ? 'Danışılabilecek Bölüm' : 'Suggested Department'}: ${report.suggestedSpecialty}',
+      );
 
     if (report.hasAttachment) {
-      buf.writeln('Ekli Belge: ${report.attachmentFileName}');
+      buf.writeln('${isTr ? 'Ekli Belge' : 'Attachment'}: ${report.attachmentFileName}');
     }
     if (report.hospitalDiagnosis != null) {
-      buf.writeln('Hastane / Doktor Teşhisi: ${report.hospitalDiagnosis}');
+      buf.writeln(
+        '${isTr ? 'Hastane / Doktor Teşhisi' : 'Hospital / Doctor Diagnosis'}: ${report.hospitalDiagnosis}',
+      );
     }
     if (report.userComplaintNote != null) {
-      buf.writeln('Hasta Notu / Şikayet: ${report.userComplaintNote}');
+      buf.writeln('${isTr ? 'Hasta Notu / Şikayet' : 'Patient Note / Complaint'}: ${report.userComplaintNote}');
     }
-    buf.writeln('Özet: ${report.overallSummary}');
+    buf.writeln('${isTr ? 'Özet' : 'Summary'}: ${report.overallSummary}');
 
     if (report.contextualInterpretation != null) {
       buf
-        ..writeln('\nAnlaşılır Değerlendirme:')
+        ..writeln(
+          isTr ? '\nAnlaşılır Değerlendirme:' : '\nClear Interpretation:',
+        )
         ..writeln(report.contextualInterpretation);
     }
 
     if (report.items.isNotEmpty) {
-      buf.writeln('\nDeğerler:');
+      buf.writeln(isTr ? '\nDeğerler:' : '\nValues:');
       for (final item in report.items) {
+        final st = isTr ? item.status.label : _statusEn(item.status);
         buf.writeln(
-          '- ${item.name}: ${item.formattedValue} [${item.status.label}] (Ref: ${item.referenceRangeText})',
+          '- ${item.name}: ${item.formattedValue} [$st] (Ref: ${item.referenceRangeText})',
         );
       }
     }
 
     if (report.followUpQuestions.isNotEmpty) {
-      buf.writeln('\nDoktorunuza Sorabileceğiniz Sorular:');
+      buf.writeln(
+        isTr ? '\nDoktorunuza Sorabileceğiniz Sorular:' : '\nQuestions for Your Doctor:',
+      );
       for (final q in report.followUpQuestions) {
         buf.writeln('? $q');
       }
@@ -1605,7 +1621,11 @@ class LabReportAnalyzer {
 
     buf
       ..writeln('\n---')
-      ..writeln(MedicalDisclaimer.shortBanner);
+      ..writeln(
+        isTr
+            ? MedicalDisclaimer.shortBanner
+            : 'For informational and visual self-awareness only; does not provide a medical diagnosis.',
+      );
     return buf.toString().trim();
   }
 
@@ -1613,10 +1633,15 @@ class LabReportAnalyzer {
   static String formatVitalsForDoctor({
     required List<BloodPressureReading> bpReadings,
     required List<BloodSugarReading> sugarReadings,
+    bool isTr = true,
   }) {
     final df = DateFormat('dd.MM.yyyy HH:mm');
     final buf = StringBuffer()
-      ..writeln('=== VisualCheckUp • Tansiyon & Şeker Takip Özeti ===');
+      ..writeln(
+        isTr
+            ? '=== VisualCheckUp • Tansiyon & Şeker Takip Özeti ==='
+            : '=== VisualCheckUp • Blood Pressure & Sugar Log Summary ===',
+      );
 
     if (bpReadings.isNotEmpty) {
       final avgSys =
@@ -1626,12 +1651,17 @@ class LabReportAnalyzer {
           bpReadings.map((e) => e.diastolic).reduce((a, b) => a + b) /
               bpReadings.length;
       buf.writeln(
-        '\nTansiyon (${bpReadings.length} ölçüm • Ortalama: ${avgSys.round()}/${avgDia.round()} mmHg):',
+        isTr
+            ? '\nTansiyon (${bpReadings.length} ölçüm • Ortalama: ${avgSys.round()}/${avgDia.round()} mmHg):'
+            : '\nBlood Pressure (${bpReadings.length} readings • Avg: ${avgSys.round()}/${avgDia.round()} mmHg):',
       );
       for (final bp in bpReadings.take(10)) {
-        final pulseText = bp.pulse != null ? ' • Nabız ${bp.pulse}' : '';
+        final pulseText = bp.pulse != null
+            ? ' • ${isTr ? 'Nabız' : 'Pulse'} ${bp.pulse}'
+            : '';
+        final cat = isTr ? bp.category.label : _bpCatEn(bp.category);
         buf.writeln(
-          '- ${df.format(bp.recordedAt)}: ${bp.formatted}$pulseText (${bp.category.label})',
+          '- ${df.format(bp.recordedAt)}: ${bp.formatted}$pulseText ($cat)',
         );
       }
     }
@@ -1641,20 +1671,59 @@ class LabReportAnalyzer {
           sugarReadings.map((e) => e.valueMgDl).reduce((a, b) => a + b) /
               sugarReadings.length;
       buf.writeln(
-        '\nKan Şekeri (${sugarReadings.length} ölçüm • Ortalama: ${avgSugar.round()} mg/dL):',
+        isTr
+            ? '\nKan Şekeri (${sugarReadings.length} ölçüm • Ortalama: ${avgSugar.round()} mg/dL):'
+            : '\nBlood Sugar (${sugarReadings.length} readings • Avg: ${avgSugar.round()} mg/dL):',
       );
       for (final s in sugarReadings.take(10)) {
+        final mType = isTr ? s.measurementType.label : _sugarTypeEn(s.measurementType);
+        final cat = isTr ? s.category.label : _sugarCatEn(s.category);
         buf.writeln(
-          '- ${df.format(s.recordedAt)}: ${s.formatted} [${s.measurementType.label}] (${s.category.label})',
+          '- ${df.format(s.recordedAt)}: ${s.formatted} [$mType] ($cat)',
         );
       }
     }
 
     buf
       ..writeln('\n---')
-      ..writeln(MedicalDisclaimer.shortBanner);
+      ..writeln(
+        isTr
+            ? MedicalDisclaimer.shortBanner
+            : 'For informational and visual self-awareness only; does not provide a medical diagnosis.',
+      );
     return buf.toString().trim();
   }
+
+  static String _statusEn(LabStatus s) => switch (s) {
+        LabStatus.criticalLow => 'Critical Low',
+        LabStatus.low => 'Low',
+        LabStatus.normal => 'Normal',
+        LabStatus.high => 'High',
+        LabStatus.criticalHigh => 'Critical High',
+      };
+
+  static String _bpCatEn(BloodPressureCategory c) => switch (c) {
+        BloodPressureCategory.low => 'Low',
+        BloodPressureCategory.normal => 'Normal',
+        BloodPressureCategory.elevated => 'Elevated',
+        BloodPressureCategory.highStage1 => 'Stage 1 High',
+        BloodPressureCategory.highStage2 => 'Stage 2 High',
+        BloodPressureCategory.crisis => 'Crisis',
+      };
+
+  static String _sugarTypeEn(SugarMeasurementType t) => switch (t) {
+        SugarMeasurementType.fasting => 'Fasting',
+        SugarMeasurementType.postMeal => 'Post-Meal (2h)',
+        SugarMeasurementType.random => 'Random',
+      };
+
+  static String _sugarCatEn(BloodSugarCategory c) => switch (c) {
+        BloodSugarCategory.hypoglycemia => 'Low',
+        BloodSugarCategory.normal => 'Normal',
+        BloodSugarCategory.borderline => 'Borderline',
+        BloodSugarCategory.high => 'High',
+        BloodSugarCategory.veryHigh => 'Very High',
+      };
 
   /// Token-compact prompt ready for Gemini Vision when reading photographed
   /// or PDF hospital / blood test reports with Cloud AI enabled.

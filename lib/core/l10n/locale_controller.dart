@@ -23,10 +23,22 @@ class AppLanguageOption {
 /// Defaults to `null` so the app automatically follows the phone's system
 /// language unless the user explicitly selects a language in Settings.
 class LocaleController extends ValueNotifier<Locale?> {
-  LocaleController([super.initialLocale]);
+  LocaleController([super.initialLocale]) {
+    if (value != null) {
+      _resolvedLanguageCode = value!.languageCode;
+    }
+  }
 
   static const String _prefsKey = 'visualcheckup_locale_v1';
   static const String _systemSentinel = 'system';
+
+  static String? _resolvedLanguageCode;
+
+  static bool get isActiveTurkish => (_resolvedLanguageCode ?? 'tr') == 'tr';
+
+  static void setResolvedLanguageCode(String? code) {
+    _resolvedLanguageCode = code;
+  }
 
   static const List<AppLanguageOption> supportedLanguages = [
     AppLanguageOption(
@@ -124,16 +136,19 @@ class LocaleController extends ValueNotifier<Locale?> {
     if (saved == null) return;
     if (saved == _systemSentinel) {
       value = null;
+      _resolvedLanguageCode = null;
       return;
     }
     final match = supportedLanguages.where((l) => l.code == saved);
     if (match.isNotEmpty) {
       value = match.first.locale;
+      _resolvedLanguageCode = value?.languageCode;
     }
   }
 
   Future<void> setLocale(Locale? locale) async {
     value = locale;
+    _resolvedLanguageCode = locale?.languageCode;
     final prefs = await SharedPreferences.getInstance();
     if (locale == null) {
       await prefs.setString(_prefsKey, _systemSentinel);

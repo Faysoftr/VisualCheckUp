@@ -569,7 +569,9 @@ class SfbVerifiedDoctorsSection extends StatelessWidget {
                         ),
                         const SizedBox(height: 7),
                         Text(
-                          doc.displayTitleName,
+                          doc.localizedDisplayTitleName(
+                            Localizations.localeOf(context).languageCode == 'tr',
+                          ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           textAlign: TextAlign.center,

@@ -14,16 +14,16 @@ class HealthNotificationService {
   static const AndroidNotificationChannel messageChannel =
       AndroidNotificationChannel(
     'visualcheckup_messages',
-    'Sağlık Topluluğu Mesajları',
-    description: 'Birebir doktor ve üye mesaj bildirimleri',
+    'Community Messages',
+    description: 'Direct messages from doctors and community members',
     importance: Importance.max,
   );
 
   static const AndroidNotificationChannel reminderChannel =
       AndroidNotificationChannel(
     'visualcheckup_reminders',
-    'Sağlık ve İlaç Hatırlatıcıları',
-    description: 'İlaç, su ve vital takip hatırlatmaları',
+    'Health & Medication Reminders',
+    description: 'Medication, hydration, and vital tracking reminders',
     importance: Importance.high,
   );
 

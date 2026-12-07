@@ -2277,6 +2277,7 @@ class _SeniorFriendlyLabReportDetailSheetState
                   await LabReportPdfGenerator.saveAndShareSummaryPdf(
                     report: report,
                     previousReport: widget.previousReport,
+                    isTr: l10n.localeName == 'tr',
                   );
                 } catch (e) {
                   if (context.mounted) {
@@ -2297,7 +2298,10 @@ class _SeniorFriendlyLabReportDetailSheetState
               onPressed: () async {
                 await Clipboard.setData(
                   ClipboardData(
-                    text: LabReportAnalyzer.formatReportForDoctor(report),
+                    text: LabReportAnalyzer.formatReportForDoctor(
+                      report,
+                      isTr: l10n.localeName == 'tr',
+                    ),
                   ),
                 );
                 if (context.mounted) {

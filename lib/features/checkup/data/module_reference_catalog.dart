@@ -11,20 +11,29 @@ import 'package:visualcheckup/features/checkup/domain/module_reference.dart';
 class ModuleReferenceCatalog {
   ModuleReferenceCatalog._();
 
-  static ModuleReferenceSpec forCategory(CheckCategory category) {
-    return _specs[category]!;
+  static ModuleReferenceSpec forCategory(
+    CheckCategory category, {
+    bool isTr = true,
+  }) {
+    if (isTr) return _specs[category]!;
+    return _specsEn[category] ?? _specs[category]!;
   }
 
   /// Looks up a [ReferenceFinding] by its stable snake_case [id] across all
   /// modules (or optionally scoped to [category]).
-  static ReferenceFinding? findById(String id, {CheckCategory? category}) {
+  static ReferenceFinding? findById(
+    String id, {
+    CheckCategory? category,
+    bool isTr = true,
+  }) {
     if (category != null) {
-      for (final f in forCategory(category).findings) {
+      for (final f in forCategory(category, isTr: isTr).findings) {
         if (f.id == id) return f;
       }
       return null;
     }
-    for (final spec in _specs.values) {
+    final map = isTr ? _specs : _specsEn;
+    for (final spec in map.values) {
       for (final f in spec.findings) {
         if (f.id == id) return f;
       }
@@ -33,7 +42,10 @@ class ModuleReferenceCatalog {
   }
 
   static List<ModuleReferenceSpec> get all =>
-      CheckCategory.values.map(forCategory).toList();
+      CheckCategory.values.map((c) => forCategory(c)).toList();
+
+  static List<ModuleReferenceSpec> allFor({bool isTr = true}) =>
+      CheckCategory.values.map((c) => forCategory(c, isTr: isTr)).toList();
 
   static const Map<CheckCategory, ModuleReferenceSpec> _specs = {
     CheckCategory.eye: ModuleReferenceSpec(
@@ -1096,6 +1108,1068 @@ class ModuleReferenceCatalog {
               'Pancar, domates sosu veya kırmızı gıda boyası değilse hemoroid, anal fissür veya alt sindirim sistemi kanaması açısından değerlendirilmelidir.',
           redFlagNote:
               'Aktif kanama, şiddetli karın ağrısı veya baş dönmesi varsa acil yardım alın.',
+        ),
+      ],
+    ),
+  };
+
+  static const Map<CheckCategory, ModuleReferenceSpec> _specsEn = {
+    CheckCategory.eye: ModuleReferenceSpec(
+      category: CheckCategory.eye,
+      clinicalMethodSummary:
+          'BiliScreen-style CIE L*a*b* b* sclera jaundice index, 2D vessel/subconjunctival hemorrhage separation, and Collings Erythema Index on the inner lower eyelid (palpebral conjunctiva) for anemia awareness.',
+      healthySummary:
+          'A healthy sclera is smooth, bright, and neutral porcelain white without generalized yellowing, pronounced engorged redness, or localized hemorrhage spots. The inner lower eyelid is vivid pink-red.',
+      captureQualityChecklist: [
+        'Capture in natural daylight; warm yellow bulbs can make the sclera look artificially yellowish.',
+        'Do not use flash; gently part the eyelids so the sclera is clearly visible.',
+        'For anemia pre-screening, switch to "Lower Eyelid (Anemia)" in the top camera bar and gently pull down the lower lid.',
+      ],
+      selfTests: [
+        ClinicalSelfTest(
+          id: 'eye_lower_eyelid_pallor',
+          title: 'Lower Eyelid Inner Mucosa (Conjunctiva) Pallor Check',
+          purpose:
+              'Because the palpebral conjunctiva lacks melanin pigment, it provides an objective cue for anemia pallor across all skin tones.',
+          steps: [
+            'Stand before a mirror in natural daylight.',
+            'With a clean finger, gently pull down your lower eyelid while looking upward.',
+            'Select "Lower Eyelid" mode on the camera screen and frame the inner mucosa.',
+          ],
+          normalResult:
+              'Inner mucosa appears vivid pink-red with fine vessels (Erythema Index ≥ 13).',
+          warningResult:
+              'Marked pale pink or whitish inner lid may suggest anemia (low HGB/ferritin); a complete blood count (CBC) is recommended.',
+          icon: Icons.visibility_outlined,
+        ),
+        ClinicalSelfTest(
+          id: 'eye_pediatric_red_reflex',
+          title: 'Pediatric White Pupil Reflex (Leukocoria) Awareness',
+          purpose:
+              'Noticing a white or yellow glow in a child\'s pupil in normal flash photos (leukocoria) warrants prompt eye examination.',
+          steps: [
+            'Check normal flash photos of your child to ensure both pupils reflect symmetrically.',
+            'Note if one pupil repeatedly shows a bright white or yellowish reflex instead of dark/red.',
+          ],
+          normalResult:
+              'Both pupils appear dark or show symmetric red-eye reflex.',
+          warningResult:
+              'If a recurring white pupil reflection appears in one or both eyes, consult a Pediatric Ophthalmologist without delay.',
+          icon: Icons.child_care_outlined,
+        ),
+      ],
+      findings: [
+        ReferenceFinding(
+          id: 'eye_healthy_white',
+          title: 'Healthy White Sclera',
+          isHealthyReference: true,
+          riskLevel: RiskLevel.normal,
+          swatchColor: Color(0xFFF3F4F2),
+          visualSignature:
+              'Neutral porcelain-white surface with minimal fine capillaries and no yellowing or dark redness.',
+          possibleAssociations: 'Normal healthy ocular surface appearance.',
+        ),
+        ReferenceFinding(
+          id: 'eye_mild_redness',
+          title: 'Mild Redness / Fine Vessel Injection',
+          isHealthyReference: false,
+          riskLevel: RiskLevel.attention,
+          swatchColor: Color(0xFFE8A2A2),
+          visualSignature:
+              'More prominent fine pink-red vessels or mild diffuse redness over the sclera.',
+          possibleAssociations:
+              'Dry eyes, prolonged screen exposure, lack of sleep, allergic conjunctivitis, or contact lens irritation.',
+          redFlagNote:
+              'See an eye doctor if accompanied by pain, blurred vision, light sensitivity, or discharge.',
+        ),
+        ReferenceFinding(
+          id: 'eye_conjunctiva_pallor',
+          title: 'Inner Lower Eyelid Pallor',
+          isHealthyReference: false,
+          riskLevel: RiskLevel.attention,
+          swatchColor: Color(0xFFF1D4D4),
+          visualSignature:
+              'Inner lower eyelid mucosa appears distinctly pale pink or whitish instead of vivid pink-red.',
+          possibleAssociations:
+              'May serve as an early visual cue for iron deficiency or anemia; cannot confirm without blood work.',
+        ),
+        ReferenceFinding(
+          id: 'eye_healthy_pink_conjunctiva',
+          title: 'Vivid Pink Inner Lower Eyelid',
+          isHealthyReference: true,
+          riskLevel: RiskLevel.normal,
+          swatchColor: Color(0xFFD8797B),
+          visualSignature:
+              'Inner lower eyelid mucosa looks clear and vivid pink-red; visual inspection alone cannot rule out anemia.',
+          possibleAssociations:
+              'Normal healthy mucosal appearance (blood count needed to rule out anemia).',
+        ),
+        ReferenceFinding(
+          id: 'eye_localized_yellow_spot',
+          title: 'Localized Yellowish Bump (Pinguecula Cue)',
+          isHealthyReference: false,
+          riskLevel: RiskLevel.attention,
+          swatchColor: Color(0xFFE7DA9C),
+          visualSignature:
+              'Small focal yellowish spot or raised patch near the cornea edge while the rest of the sclera remains white.',
+          possibleAssociations:
+              'Commonly benign pinguecula/pterygium cue related to UV sun, wind, or dust exposure.',
+        ),
+        ReferenceFinding(
+          id: 'eye_jaundice_sclera',
+          title: 'Diffuse Yellowish Sclera (Jaundice / Icterus)',
+          isHealthyReference: false,
+          riskLevel: RiskLevel.urgent,
+          swatchColor: Color(0xFFEAD776),
+          visualSignature:
+              'Noticeable lemon or straw-yellow coloration across broad areas of the sclera confirmed in daylight.',
+          possibleAssociations:
+              'Elevated blood bilirubin requiring medical evaluation of liver or biliary tract function.',
+          redFlagNote:
+              'Consult a doctor promptly if accompanied by dark urine, pale stool, skin yellowing, or fatigue.',
+        ),
+        ReferenceFinding(
+          id: 'eye_subconjunctival_hemorrhage',
+          title: 'Bright Red Blood Patch / Severe Inflammation',
+          isHealthyReference: false,
+          riskLevel: RiskLevel.urgent,
+          swatchColor: Color(0xFFC93232),
+          visualSignature:
+              'Sharply bordered bright-red blood patch on the sclera or intense deep red inflammation.',
+          possibleAssociations:
+              'Subconjunctival hemorrhage, blood pressure spike, eye trauma, or acute infection/uveitis.',
+          redFlagNote:
+              'Seek urgent care if linked with trauma, vision loss, severe pain, or high blood pressure.',
+        ),
+        ReferenceFinding(
+          id: 'eye_pediatric_leukocoria',
+          title: 'White Pupil Reflex (Leukocoria Awareness)',
+          isHealthyReference: false,
+          riskLevel: RiskLevel.urgent,
+          swatchColor: Color(0xFFEFECE0),
+          visualSignature:
+              'One or both pupils glow bright white or yellowish instead of dark/red in flash photos.',
+          possibleAssociations:
+              'Important warning sign in children requiring urgent evaluation for congenital cataract or retinal conditions.',
+          redFlagNote:
+              'See an Ophthalmologist without delay if repeated white pupil reflections are observed in photos.',
+        ),
+      ],
+    ),
+    CheckCategory.nail: ModuleReferenceSpec(
+      category: CheckCategory.nail,
+      clinicalMethodSummary:
+          'Mannino (Nature Comm.) nail-bed Erythema Index for anemia pre-screening, white-paper Von Kries calibration, 2D longitudinal melanonychia band, Beau\'s groove, Terry/Lindsay split, and splinter hemorrhage analysis.',
+      healthySummary:
+          'A healthy nail plate is smooth, semi-translucent, flexible, and gently curved over a natural pink nail bed without marked yellowing, green discoloration, cyanosis, generalized whitening, spooning, clubbing, lifting, or dark vertical bands.',
+      captureQualityChecklist: [
+        'Remove all nail polish, gel, or lacquer before scanning.',
+        'Keep hands at room temperature over white paper or a bright neutral surface in daylight.',
+        'Check both top and side profiles when assessing nail clubbing or spooning.',
+      ],
+      selfTests: [
+        ClinicalSelfTest(
+          id: 'nail_schamroth_window',
+          title: 'Schamroth Window Test (Clubbing Check)',
+          purpose:
+              'Checks Lovibond nail-base angle increase and early digital clubbing (heart/lung sign) in 5 seconds.',
+          steps: [
+            'Press the dorsal nail surfaces of both index fingers back-to-back together.',
+            'Inspect the gap where both nail bases meet against a bright light.',
+          ],
+          normalResult:
+              'A small, diamond-shaped gap ("Schamroth window") is visible between the two nail bases.',
+          warningResult:
+              'If the diamond gap disappears completely and nails curve like a watch glass, consult Internal Medicine or Pulmonology.',
+          icon: Icons.back_hand_outlined,
+        ),
+        ClinicalSelfTest(
+          id: 'nail_abcdef_melanoma',
+          title: 'Dark Vertical Nail Line — ABCDEF Rule',
+          purpose:
+              'Assesses urgency for dermoscopic Dermatology review of a single-nail dark brown/black band (melanonychia).',
+          steps: [
+            'A (Age): New dark bands in adults over 50 warrant closer attention.',
+            'B (Band): Is the brown-black band >3 mm wide or does it have blurred, irregular borders?',
+            'C (Change): Has the band widened or darkened over time?',
+            'D (Digit): Is it on a single nail (especially thumb, index finger, or great toe)?',
+            'E (Extension): Does pigment extend onto the cuticle or surrounding skin (Hutchinson sign)?',
+            'F (Family): Any personal or family history of melanoma?',
+          ],
+          normalResult:
+              'Trauma-related hematoma grows outward toward the nail tip and clears within 4–6 months.',
+          warningResult:
+              'Prompt Dermatology exam is required for spontaneous single-nail bands >3 mm wide, changing bands, or pigment spreading onto the cuticle.',
+          icon: Icons.biotech_outlined,
+        ),
+        ClinicalSelfTest(
+          id: 'nail_capillary_refill',
+          title: 'Capillary Refill Time (Peripheral Circulation Test)',
+          purpose:
+              'Quickly tests fingertip microcirculation and distinguishes cold-induced pallor.',
+          steps: [
+            'At room temperature, gently press the center of the nail plate for 3 seconds until it blanches white.',
+            'Release and count how many seconds it takes for the pink color to return.',
+          ],
+          normalResult: 'Pink color returns within 2 seconds or less.',
+          warningResult:
+              'If refill takes over 3 seconds in a warm room or bluish tint persists, consult a doctor for circulation evaluation.',
+          icon: Icons.timer_outlined,
+        ),
+      ],
+      findings: [
+        ReferenceFinding(
+          id: 'nail_healthy_pink',
+          title: 'Healthy Pink Nail Bed',
+          isHealthyReference: true,
+          riskLevel: RiskLevel.normal,
+          swatchColor: Color(0xFFE7B6B2),
+          visualSignature:
+              'Smooth nail plate, even vivid pink bed, clean white tip, and subtle half-moon lunula.',
+          possibleAssociations: 'Normal nail and peripheral circulation appearance.',
+        ),
+        ReferenceFinding(
+          id: 'nail_pale_bed',
+          title: 'Pale Nail Bed',
+          isHealthyReference: false,
+          riskLevel: RiskLevel.attention,
+          swatchColor: Color(0xFFEEE4E2),
+          visualSignature:
+              'Noticeably pale or blanched nail bed compared with normal pink coloration.',
+          possibleAssociations:
+              'Iron-deficiency anemia, reduced peripheral perfusion, or nutritional deficiencies; confirm with CBC blood test.',
+        ),
+        ReferenceFinding(
+          id: 'nail_terry_or_half_and_half',
+          title: 'Terry\'s White Nails or Half-and-Half (Lindsay\'s) Nails',
+          isHealthyReference: false,
+          riskLevel: RiskLevel.attention,
+          swatchColor: Color(0xFFF3EFEA),
+          visualSignature:
+              'Mostly opaque white nail bed with a thin pink distal band (Terry\'s), 50/50 white and brown-pink split (Lindsay\'s), or transverse white bands.',
+          possibleAssociations:
+              'Liver disease, chronic kidney disease, low serum albumin/protein, diabetes, or heart failure — Internal Medicine evaluation recommended.',
+        ),
+        ReferenceFinding(
+          id: 'nail_yellow_thickened',
+          title: 'Yellowing & Thickening',
+          isHealthyReference: false,
+          riskLevel: RiskLevel.attention,
+          swatchColor: Color(0xFFD8BE67),
+          visualSignature:
+              'Dull yellowish discoloration, thickened/brittle plate, crumbling edges, or slow growth.',
+          possibleAssociations:
+              'Most commonly nail fungus (onychomycosis) or frequent polish/smoking; rarely lymphedema, chronic lung conditions, psoriasis, or thyroid issues.',
+        ),
+        ReferenceFinding(
+          id: 'nail_green_pseudomonas',
+          title: 'Greenish Nail (Chloronychia / Green Nail Syndrome)',
+          isHealthyReference: false,
+          riskLevel: RiskLevel.attention,
+          swatchColor: Color(0xFF8CA66B),
+          visualSignature:
+              'Localized or diffuse yellow-green to dark-green discoloration under or within the nail plate.',
+          possibleAssociations:
+              'Pseudomonas bacterial colonization or mixed fungal infection, often after moisture exposure or nail lifting.',
+          redFlagNote:
+              'Consult Dermatology for targeted treatment if spreading, painful, or accompanied by drainage.',
+        ),
+        ReferenceFinding(
+          id: 'nail_white_spots_leukonychia',
+          title: 'White Spots (Leukonychia)',
+          isHealthyReference: false,
+          riskLevel: RiskLevel.attention,
+          swatchColor: Color(0xFFF4F1EC),
+          visualSignature:
+              'Small pinpoint or cloud-like white spots embedded within the nail plate.',
+          possibleAssociations:
+              'Usually benign minor nail matrix trauma or manicures; if widespread, zinc/protein status may be reviewed.',
+        ),
+        ReferenceFinding(
+          id: 'nail_pitting_or_ridges',
+          title: 'Nail Pitting & Horizontal Grooves (Beau\'s Lines)',
+          isHealthyReference: false,
+          riskLevel: RiskLevel.attention,
+          swatchColor: Color(0xFFD6B4AE),
+          visualSignature:
+              'Pinpoint thimble-like surface pits or deep horizontal grooves across the width of the nail plate.',
+          possibleAssociations:
+              'Pitting relates to psoriasis, eczema, or alopecia areata; Beau\'s lines reflect temporary growth arrest after high fever, illness, or metabolic stress.',
+        ),
+        ReferenceFinding(
+          id: 'nail_spoon_koilonychia',
+          title: 'Spoon Nails (Koilonychia)',
+          isHealthyReference: false,
+          riskLevel: RiskLevel.attention,
+          swatchColor: Color(0xFFE3C9C4),
+          visualSignature:
+              'Central nail depression with upturned edges and thinning of the nail plate.',
+          possibleAssociations:
+              'Classically associated with iron-deficiency anemia and hypothyroidism.',
+        ),
+        ReferenceFinding(
+          id: 'nail_onycholysis',
+          title: 'Nail Plate Separation (Onycholysis)',
+          isHealthyReference: false,
+          riskLevel: RiskLevel.attention,
+          swatchColor: Color(0xFFEBD9B7),
+          visualSignature:
+              'Painless separation of the nail plate from the pink bed starting at the tip, leaving an opaque white/yellowish air pocket.',
+          possibleAssociations:
+              'Trauma, fungal infection, psoriasis, chemical/water exposure, or thyroid dysfunction (hyperthyroidism).',
+        ),
+        ReferenceFinding(
+          id: 'nail_brittle_splitting_vertical',
+          title: 'Brittle Splitting, Peeling & Vertical Ridges',
+          isHealthyReference: false,
+          riskLevel: RiskLevel.attention,
+          swatchColor: Color(0xFFE2C6BF),
+          visualSignature:
+              'Layered tip peeling, easy breakage, dryness, or fine longitudinal striations along the nail.',
+          possibleAssociations:
+              'Beyond frequent hand-washing and aging, commonly seen with iron, zinc, biotin, B12, or thyroid imbalances.',
+        ),
+        ReferenceFinding(
+          id: 'nail_clubbing_hippocratic',
+          title: 'Digital Clubbing (Watch-Glass Curvature)',
+          isHealthyReference: false,
+          riskLevel: RiskLevel.urgent,
+          swatchColor: Color(0xFFDCA69E),
+          visualSignature:
+              'Prominent convex watch-glass nail curvature with bulbous, spongy fingertip enlargement.',
+          possibleAssociations:
+              'Significant sign associated with chronic lung, congenital heart, heart failure, liver, or inflammatory bowel conditions.',
+          redFlagNote:
+              'Seek prompt Internal Medicine, Pulmonology, or Cardiology review, especially with shortness of breath or chronic cough.',
+        ),
+        ReferenceFinding(
+          id: 'nail_cyanotic_blue',
+          title: 'Bluish / Purplish Nail Bed (Cyanosis)',
+          isHealthyReference: false,
+          riskLevel: RiskLevel.urgent,
+          swatchColor: Color(0xFF7B85B8),
+          visualSignature:
+              'Persistent blue-violet or dusky slate tint in the nail bed even in warm environments.',
+          possibleAssociations:
+              'Low blood oxygen (hypoxemia), Raynaud\'s phenomenon, or cardiopulmonary/peripheral circulation disorders.',
+          redFlagNote:
+              'Seek emergency care if accompanied by shortness of breath, chest pain, lip blueness, or dizziness.',
+        ),
+        ReferenceFinding(
+          id: 'nail_dark_vertical_band',
+          title: 'Dark Brown / Black Vertical Band (Melanonychia)',
+          isHealthyReference: false,
+          riskLevel: RiskLevel.urgent,
+          swatchColor: Color(0xFF42312C),
+          visualSignature:
+              'Dark vertical band extending from cuticle to tip — especially on a single digit, >3 mm wide, widening, or spilling onto cuticle skin (Hutchinson sign).',
+          possibleAssociations:
+              'May reflect benign trauma hematoma or drug effect, but requires urgent dermoscopy to rule out subungual melanoma.',
+          redFlagNote:
+              'Consult a Dermatologist promptly if there is no clear trauma or if a single band widens or darkens.',
+        ),
+        ReferenceFinding(
+          id: 'nail_splinter_hemorrhage',
+          title: 'Splinter-Shaped Thin Red/Brown Streaks',
+          isHealthyReference: false,
+          riskLevel: RiskLevel.urgent,
+          swatchColor: Color(0xFF8B3434),
+          visualSignature:
+              'Tiny linear dark red or brown streaks resembling splinters beneath the nail plate.',
+          possibleAssociations:
+              'On a single nail, often minor trauma; when spontaneous across multiple nails, requires review for psoriasis, vasculitis, or infective endocarditis.',
+          redFlagNote:
+              'Consult a physician promptly if multiple nails are affected spontaneously or with fever/fatigue.',
+        ),
+        ReferenceFinding(
+          id: 'nail_paronychia_inflamed',
+          title: 'Redness, Swelling, or Pus Around Nail Fold (Paronychia)',
+          isHealthyReference: false,
+          riskLevel: RiskLevel.urgent,
+          swatchColor: Color(0xFFC94A5A),
+          visualSignature:
+              'Bright red swelling, tenderness, warmth, or purulent discharge around the nail fold.',
+          possibleAssociations:
+              'Bacterial or fungal paronychia infection, ingrown nail, or localized inflammation.',
+          redFlagNote:
+              'Seek prompt care if throbbing pain, pus, spreading redness, or diabetes is present.',
+        ),
+      ],
+    ),
+    CheckCategory.tongue: ModuleReferenceSpec(
+      category: CheckCategory.tongue,
+      clinicalMethodSummary:
+          '2D fissure depth analysis, white vs. yellow coating differentiation, geographic tongue border contrast, and mucosal Erythema Index for evidence-based oral screening.',
+      healthySummary:
+          'A healthy tongue is moist, flexible, and natural pink with a very thin translucent physiological layer—free of thick coating, intense redness, cyanosis, glossy atrophy, or non-healing sores.',
+      captureQualityChecklist: [
+        'Wait at least 30 minutes after coffee, tea, colored foods, smoking, or mouthwash.',
+        'Extend the tongue gently without overstraining in natural daylight and frame top surface and margins clearly.',
+        'Warm yellow indoor bulbs can tint the tongue yellow/orange; use White Reference calibration when possible.',
+      ],
+      selfTests: [
+        ClinicalSelfTest(
+          id: 'tongue_gentle_wipe_test',
+          title: 'Gentle Wipe Check (Thrush vs. Leukoplakia)',
+          purpose:
+              'Helps distinguish removable coating/thrush from fixed non-removable white plaques (leukoplakia).',
+          steps: [
+            'Gently wipe the white area with clean gauze or a soft tongue brush without forcing.',
+            'Observe whether the coating lifts off and inspect the tissue underneath.',
+          ],
+          normalResult:
+              'Thin physiological coating clears easily with hydration and gentle brushing, revealing healthy pink mucosa.',
+          warningResult:
+              'If wiping leaves a raw/red bleeding surface (possible thrush) or the firm white plaque does not wipe off (leukoplakia risk), see a dentist or ENT.',
+          icon: Icons.cleaning_services_outlined,
+        ),
+        ClinicalSelfTest(
+          id: 'tongue_two_week_rule',
+          title: '2-Week Rule (Lateral Margin & Ulcer Check)',
+          purpose:
+              'Ensures early ENT/dental evaluation of persistent oral ulcers or side-border lesions.',
+          steps: [
+            'Extend your tongue to both left and right in a mirror to inspect side borders and undersurface.',
+            'Record the start date of any sore, firm spot, or red-white patch.',
+          ],
+          normalResult:
+              'Simple accidental bites or minor aphthous ulcers heal completely within 7–14 days.',
+          warningResult:
+              'Any ulcer, firm lump, bleeding spot, or white/red patch lasting beyond 14 days requires prompt ENT or Dental examination.',
+          icon: Icons.event_available_outlined,
+        ),
+      ],
+      findings: [
+        ReferenceFinding(
+          id: 'tongue_healthy_pink',
+          title: 'Healthy Pink Tongue',
+          isHealthyReference: true,
+          riskLevel: RiskLevel.normal,
+          swatchColor: Color(0xFFDC8D96),
+          visualSignature:
+              'Moist, even natural pink mucosa with fine regular papillae and no thick coating, color shift, or ulceration.',
+          possibleAssociations: 'Normal healthy oral and tongue mucosa appearance.',
+        ),
+        ReferenceFinding(
+          id: 'tongue_thick_white_coating',
+          title: 'White Tongue / Thick White Coating (Dryness or Thrush)',
+          isHealthyReference: false,
+          riskLevel: RiskLevel.attention,
+          swatchColor: Color(0xFFECE6E2),
+          visualSignature:
+              'Thick white/creamy surface film or cottage-cheese-like plaques that partially lift when wiped.',
+          possibleAssociations:
+              'Dry mouth, dehydration, oral hygiene gaps, smoking, reflux-related mucosal changes, or oral candidiasis (thrush).',
+          redFlagNote:
+              'See a Dentist or ENT if white plaques do not wipe away or persist beyond 2 weeks.',
+        ),
+        ReferenceFinding(
+          id: 'tongue_leukoplakia_plaque',
+          title: 'Non-Removable Thick White Plaque (Leukoplakia / Lichen Cue)',
+          isHealthyReference: false,
+          riskLevel: RiskLevel.urgent,
+          swatchColor: Color(0xFFF3F0EB),
+          visualSignature:
+              'Thickened white plaque or lacy white lines on the tongue top or lateral margins that cannot be scraped or wiped off.',
+          possibleAssociations:
+              'Leukoplakia (linked to tobacco/chronic irritation; requires biopsy/monitoring) or oral lichen planus.',
+          redFlagNote:
+              'Non-removable white or mixed red-white patches lasting >2 weeks require definitive Dental/ENT examination.',
+        ),
+        ReferenceFinding(
+          id: 'tongue_yellow_orange_coating',
+          title: 'Yellow / Orange Coating',
+          isHealthyReference: false,
+          riskLevel: RiskLevel.attention,
+          swatchColor: Color(0xFFD9B65B),
+          visualSignature:
+              'Yellowish to orange-tinted coating over elongated papillae, especially in the mid-posterior tongue.',
+          possibleAssociations:
+              'Dry mouth, bacteria/keratin buildup, smoking, coffee/tea staining, recent antibiotics, beta-carotene foods, or reflux.',
+        ),
+        ReferenceFinding(
+          id: 'tongue_greenish_coating',
+          title: 'Greenish Coating',
+          isHealthyReference: false,
+          riskLevel: RiskLevel.attention,
+          swatchColor: Color(0xFFA2B986),
+          visualSignature:
+              'Pale green or yellow-green surface accumulation on the tongue.',
+          possibleAssociations:
+              'Bacterial/fungal biofilm overgrowth, poor oral hygiene, tobacco, post-antibiotic flora shift, or food dyes.',
+          redFlagNote:
+              'Consult a physician if it fails to clear after 1–2 weeks of gentle brushing and hydration.',
+        ),
+        ReferenceFinding(
+          id: 'tongue_black_hairy',
+          title: 'Black / Dark Brown Hairy Tongue (Lingua Villosa Nigra)',
+          isHealthyReference: false,
+          riskLevel: RiskLevel.attention,
+          swatchColor: Color(0xFF4B3D36),
+          visualSignature:
+              'Carpet-like dark brown or black appearance over the mid/posterior tongue caused by elongated filiform papillae.',
+          possibleAssociations:
+              'Usually benign keratin retention linked to bismuth stomach medications, antibiotics, heavy coffee/tea, smoking, or dry mouth.',
+        ),
+        ReferenceFinding(
+          id: 'tongue_pale_anemic',
+          title: 'Pale / Dull Tongue Mucosa',
+          isHealthyReference: false,
+          riskLevel: RiskLevel.attention,
+          swatchColor: Color(0xFFE5C4C8),
+          visualSignature:
+              'Notably pale or washed-out tongue tone instead of healthy vivid pink.',
+          possibleAssociations:
+              'May accompany iron, vitamin B12, or folate deficiency anemia; confirm with a blood count.',
+        ),
+        ReferenceFinding(
+          id: 'tongue_strawberry_or_atrophic_red',
+          title: 'Beefy Red, Strawberry, or Smooth Glossy Tongue (Atrophic Glossitis)',
+          isHealthyReference: false,
+          riskLevel: RiskLevel.attention,
+          swatchColor: Color(0xFFC93D4C),
+          visualSignature:
+              'Bright/dark red surface with either flattened smooth glossy papillae (atrophic glossitis) or bumpy "strawberry" appearance.',
+          possibleAssociations:
+              'Iron, B12, or folate deficiency, scarlet fever, Kawasaki disease, febrile infections, allergy, or thermal irritation.',
+          redFlagNote:
+              'Consult a doctor promptly if accompanied by high fever, rash, burning pain, or tongue swelling.',
+        ),
+        ReferenceFinding(
+          id: 'tongue_geographic_patches',
+          title: 'Geographic Tongue (Benign Migratory Glossitis)',
+          isHealthyReference: false,
+          riskLevel: RiskLevel.attention,
+          swatchColor: Color(0xFFD26D7B),
+          visualSignature:
+              'Map-like smooth pink-red patches bordered by slightly raised white/gray rims that migrate over days.',
+          possibleAssociations:
+              'Typically a completely benign chronic variation; occasionally accompanied by sensitivity to spicy/acidic foods or psoriasis.',
+        ),
+        ReferenceFinding(
+          id: 'tongue_fissured_grooves',
+          title: 'Fissured / Grooved Tongue (Lingua Plicata)',
+          isHealthyReference: false,
+          riskLevel: RiskLevel.attention,
+          swatchColor: Color(0xFFD47B86),
+          visualSignature:
+              'Single central or multiple branching deep grooves across the upper surface and sides of the tongue.',
+          possibleAssociations:
+              'Most often a benign anatomical variant; keeping grooves gently brushed prevents food trapping and irritation.',
+        ),
+        ReferenceFinding(
+          id: 'tongue_cyanotic_purple_blue',
+          title: 'Purple / Blue Tongue (Cyanosis / Circulation Alert)',
+          isHealthyReference: false,
+          riskLevel: RiskLevel.urgent,
+          swatchColor: Color(0xFF7B5B8C),
+          visualSignature:
+              'Distinct purplish, plum, or bluish mucosal tone without food dyes (central cyanosis).',
+          possibleAssociations:
+              'Requires prompt evaluation for low blood oxygen (hypoxemia) or cardiopulmonary/circulatory conditions.',
+          redFlagNote:
+              'Sudden blue/purple tongue with shortness of breath, chest pain, or dizziness is a medical emergency.',
+        ),
+        ReferenceFinding(
+          id: 'tongue_swelling_or_nonhealing_ulcer',
+          title: 'Marked Swelling, Firm Lump, or Non-Healing Ulcer',
+          isHealthyReference: false,
+          riskLevel: RiskLevel.urgent,
+          swatchColor: Color(0xFF9C3B4F),
+          visualSignature:
+              'Noticeable tongue edema, deep scalloped tooth impressions, bleeding/indurated ulcer, or sore lasting >2 weeks.',
+          possibleAssociations:
+              'Allergic angioedema, trauma, severe aphthae, viral infection, thyroid edema, or oral mucosal lesions requiring prompt evaluation.',
+          redFlagNote:
+              'Go to emergency care immediately for tongue swelling affecting breathing or swallowing; see ENT/Dentist for any sore lasting >2 weeks.',
+        ),
+      ],
+    ),
+    CheckCategory.face: ModuleReferenceSpec(
+      category: CheckCategory.face,
+      clinicalMethodSummary:
+          'ISO-24444 Individual Typology Angle (ITA°) Fitzpatrick I–VI phototype-aware balance, Erythema Index, and personal baseline (ΔE) comparison.',
+      healthySummary:
+          'Healthy facial skin maintains a balanced tone aligned with your natural undertone without sudden yellowing, marked pallor, widespread flushing, or bluish lip tint.',
+      captureQualityChecklist: [
+        'Capture without makeup or filters in direct natural daylight.',
+        'Using the same window light makes comparisons with your personal baseline much more accurate.',
+      ],
+      selfTests: [
+        ClinicalSelfTest(
+          id: 'face_daylight_baseline',
+          title: 'Natural Daylight & Personal Baseline Protocol',
+          purpose:
+              'Every individual has a unique natural skin tone (Fitzpatrick I–VI); ΔE shifts from your healthy baseline are most meaningful.',
+          steps: [
+            'Save a bare-skin daylight photo beside a window on a healthy day.',
+            'Select "Save as My Baseline" on the result screen.',
+            'On off days, recheck alongside eye sclera and lip tone.',
+          ],
+          normalResult:
+              'Color deviation stays within ΔE < 8 of your healthy baseline.',
+          warningResult:
+              'Consult a doctor for sudden yellowing (especially with sclera), marked pallor, or bluish lip discoloration.',
+          icon: Icons.face_retouching_natural_outlined,
+        ),
+      ],
+      findings: [
+        ReferenceFinding(
+          id: 'face_healthy_balanced',
+          title: 'Balanced Natural Skin Tone',
+          isHealthyReference: true,
+          riskLevel: RiskLevel.normal,
+          swatchColor: Color(0xFFE4B99B),
+          visualSignature:
+              'Matches natural skin undertone with no excess redness or yellow/gray shift.',
+          possibleAssociations: 'Normal healthy facial skin appearance.',
+        ),
+        ReferenceFinding(
+          id: 'face_pallor',
+          title: 'Marked Pallor / Dullness',
+          isHealthyReference: false,
+          riskLevel: RiskLevel.attention,
+          swatchColor: Color(0xFFEDE0D6),
+          visualSignature:
+              'Noticeably paler or washed-out cheeks and lips compared with your baseline.',
+          possibleAssociations:
+              'Anemia, fatigue, low blood pressure, dehydration, or vitamin deficiency.',
+        ),
+        ReferenceFinding(
+          id: 'face_flushing_erythema',
+          title: 'Generalized Facial Redness / Flushing',
+          isHealthyReference: false,
+          riskLevel: RiskLevel.attention,
+          swatchColor: Color(0xFFDF7E72),
+          visualSignature:
+              'Pronounced pink-red warmth over the cheeks, nose bridge, or entire face.',
+          possibleAssociations:
+              'Fever, sun exposure, exercise, rosacea/sensitive skin, allergy, or blood pressure fluctuations.',
+        ),
+        ReferenceFinding(
+          id: 'face_jaundice_tint',
+          title: 'Yellowish Skin Tone (Jaundice Check)',
+          isHealthyReference: false,
+          riskLevel: RiskLevel.urgent,
+          swatchColor: Color(0xFFE3C968),
+          visualSignature:
+              'Noticeable yellow or yellow-green shift across facial skin in daylight.',
+          possibleAssociations:
+              'Especially if accompanied by sclera yellowing, requires evaluation for elevated bilirubin / liver function.',
+          redFlagNote:
+              'Seek prompt care if accompanied by yellow eyes, dark urine, or fatigue.',
+        ),
+        ReferenceFinding(
+          id: 'face_perioral_cyanosis',
+          title: 'Lip / Perioral Cyanosis (Bluish Tint)',
+          isHealthyReference: false,
+          riskLevel: RiskLevel.urgent,
+          swatchColor: Color(0xFF8C7BA6),
+          visualSignature:
+              'Bluish-purplish tint on the lips or around the mouth outside cold exposure.',
+          possibleAssociations:
+              'Respiratory or circulatory oxygen saturation alert.',
+          redFlagNote:
+              'Seek emergency medical support if shortness of breath or chest pain is present.',
+        ),
+      ],
+    ),
+    CheckCategory.skinCondition: ModuleReferenceSpec(
+      category: CheckCategory.skinCondition,
+      clinicalMethodSummary:
+          'CIE ΔE lesion segmentation, quantitative ABCDE (Asymmetry, Border compactness P²/4πA, 6-color dermoscopic palette), perilesional Fitzpatrick ITA° calibration, and annular ring analysis.',
+      healthySummary:
+          'Healthy intact skin is smooth and evenly toned without sharply demarcated red plaques, scaling, oozing, or asymmetric multi-colored lesions.',
+      captureQualityChecklist: [
+        'Focus sharply on the lesion from 10–15 cm away and include a small margin of healthy surrounding skin.',
+        'Capture in natural daylight before applying creams or ointments.',
+        'Optionally place a small ruler or 6 mm pencil eraser beside a mole at the same plane to track diameter.',
+      ],
+      selfTests: [
+        ClinicalSelfTest(
+          id: 'skin_glass_diascopy_test',
+          title: 'Clear Glass (Diascopy) Rash Urgency Check',
+          purpose:
+              'Distinguishes simple blanching vessel dilation/allergy from non-blanching subcutaneous bleeding (petechiae/purpura).',
+          steps: [
+            'Gently press the side of a clean, clear drinking glass firmly against the red/purple rash.',
+            'Look through the glass to see whether the redness fades white under pressure.',
+          ],
+          normalResult:
+              'If the rash fades/blanches white under pressure, it is typically ordinary flushing, eczema, or hives.',
+          warningResult:
+              'Pinpoint red-purple spots that DO NOT fade under glass pressure (petechiae/purpura) — especially with fever or malaise — require URGENT medical care!',
+          icon: Icons.science_outlined,
+        ),
+        ClinicalSelfTest(
+          id: 'skin_abcde_ugly_duckling',
+          title: 'ABCDE + "Ugly Duckling" & EFG Rule',
+          purpose:
+              'Prioritizes moles and nodular skin lesions for dermoscopic Dermatology review.',
+          steps: [
+            'A-B-C-D-E: Any Asymmetry, irregular Border, 2+ Colors, >6 mm Diameter, or Evolving change?',
+            'Ugly Duckling: Does this mole look clearly different from all other moles on your body?',
+            'EFG (Nodules): Is it Elevated, Firm to the touch, and Growing for over 1 month?',
+          ],
+          normalResult:
+              'Symmetric, even-bordered, uniform single-tone moles stable for years are usually benign.',
+          warningResult:
+              'Any positive ABCDE, EFG, Ugly Duckling sign, or bleeding sore lasting 4+ weeks warrants prompt Dermatology dermoscopy.',
+          icon: Icons.biotech_outlined,
+        ),
+      ],
+      findings: [
+        ReferenceFinding(
+          id: 'skin_healthy_intact',
+          title: 'Healthy Intact Skin Surface',
+          isHealthyReference: true,
+          riskLevel: RiskLevel.normal,
+          swatchColor: Color(0xFFE2B89B),
+          visualSignature:
+              'Consistent tone with surrounding skin; no red plaques, scaling, blisters, or irregular pigment.',
+          possibleAssociations: 'Normal intact skin barrier.',
+        ),
+        ReferenceFinding(
+          id: 'skin_eczema_dermatitis_cue',
+          title: 'Red, Dry / Itchy Rash (Dermatitis / Eczema Cue)',
+          isHealthyReference: false,
+          riskLevel: RiskLevel.attention,
+          swatchColor: Color(0xFFD87A6D),
+          visualSignature:
+              'Pink-red, slightly rough or dry patches with irregular edges, often accompanied by itching.',
+          possibleAssociations:
+              'Atopic eczema, contact dermatitis (detergent/cosmetic/metal exposure), or irritation.',
+        ),
+        ReferenceFinding(
+          id: 'skin_scaly_plaque_psoriasis_cue',
+          title: 'Well-Demarcated Silvery-White Scaly Plaque',
+          isHealthyReference: false,
+          riskLevel: RiskLevel.attention,
+          swatchColor: Color(0xFFDAA49A),
+          visualSignature:
+              'Sharply bordered plaques with bright white/silvery scales over a red base (common on elbows, knees, scalp).',
+          possibleAssociations:
+              'Dermatologist review recommended for psoriasis, seborrheic dermatitis, or chronic dry eczema.',
+        ),
+        ReferenceFinding(
+          id: 'skin_ring_fungal_cue',
+          title: 'Ring-Shaped Red-Bordered Lesion (Fungal Tinea Cue)',
+          isHealthyReference: false,
+          riskLevel: RiskLevel.attention,
+          swatchColor: Color(0xFFC96F5E),
+          visualSignature:
+              'Annular plaque with a raised, scaly, red outer edge and clearer/paler center.',
+          possibleAssociations:
+              'Superficial fungal skin infection (tinea); show a Dermatologist before applying steroid creams.',
+        ),
+        ReferenceFinding(
+          id: 'skin_urticaria_hives_cue',
+          title: 'Raised, Migratory Pink Welts (Urticaria / Hives Cue)',
+          isHealthyReference: false,
+          riskLevel: RiskLevel.attention,
+          swatchColor: Color(0xFFE88F8B),
+          visualSignature:
+              'Slightly raised, intensely itchy pink-red welts with central clearing that shift locations.',
+          possibleAssociations:
+              'Allergic reaction, food/medication sensitivity, heat/stress urticaria.',
+          redFlagNote:
+              'Go to emergency care immediately if lip/tongue swelling, hoarseness, or breathing trouble occurs.',
+        ),
+        ReferenceFinding(
+          id: 'skin_pustule_yellow_crust_cue',
+          title: 'Yellowish Crusting / Pus-Filled Blister',
+          isHealthyReference: false,
+          riskLevel: RiskLevel.attention,
+          swatchColor: Color(0xFFD9A74A),
+          visualSignature:
+              'Honey-colored crusting, fluid/pus vesicles, or inflamed hair follicles on a red base.',
+          possibleAssociations:
+              'Acne, folliculitis, impetigo, or viral blisters (cold sore/shingles); consult a doctor for targeted care.',
+        ),
+        ReferenceFinding(
+          id: 'skin_abcde_suspicious_mole',
+          title: 'ABCDE Suspicious Dark / Multi-Colored or Asymmetric Mole',
+          isHealthyReference: false,
+          riskLevel: RiskLevel.urgent,
+          swatchColor: Color(0xFF47302A),
+          visualSignature:
+              'Asymmetric silhouette, notched/blurred edges, multiple brown/black/red hues, >6 mm diameter, or rapid evolution/bleeding.',
+          possibleAssociations:
+              'Dermoscopic Dermatology evaluation required to rule out atypical nevus or melanoma.',
+          redFlagNote:
+              'Consult a Dermatologist without delay for any growing, color-changing, crusted, or bleeding mole.',
+        ),
+        ReferenceFinding(
+          id: 'skin_spreading_cellulitis_warning',
+          title: 'Rapidly Spreading Warm, Painful Bright Redness',
+          isHealthyReference: false,
+          riskLevel: RiskLevel.urgent,
+          swatchColor: Color(0xFFC23934),
+          visualSignature:
+              'Expanding area of tense, warm, tender, bright-red skin.',
+          possibleAssociations:
+              'Requires urgent evaluation for cellulitis or deep bacterial skin infection.',
+          redFlagNote:
+              'Seek emergency care if accompanied by fever, chills, or red streaking.',
+        ),
+        ReferenceFinding(
+          id: 'skin_non_healing_cancer_cue',
+          title: 'Non-Healing Crusted Sore / Pearly Nodule (BCC/SCC Alert)',
+          isHealthyReference: false,
+          riskLevel: RiskLevel.urgent,
+          swatchColor: Color(0xFFB75D57),
+          visualSignature:
+              'Skin sore failing to heal beyond 4 weeks with recurrent crusting/bleeding, or pearly translucent raised nodule.',
+          possibleAssociations:
+              'Dermoscopic exam required to rule out basal cell or squamous cell carcinoma.',
+          redFlagNote:
+              'Any non-healing or recurrently bleeding sore lasting >4 weeks must be evaluated by a Dermatologist.',
+        ),
+        ReferenceFinding(
+          id: 'skin_wart_rough_dots_cue',
+          title: 'Rough Papule with Tiny Black Dots (Wart Cue)',
+          isHealthyReference: false,
+          riskLevel: RiskLevel.attention,
+          swatchColor: Color(0xFFCCB29A),
+          visualSignature:
+              'Firm, rough, cauliflower-like skin-toned papule with pinpoint black thrombosed capillaries at the center.',
+          possibleAssociations:
+              'Common/plantar wart (HPV) or callus; avoid self-treating with acid on face, genital skin, or diabetic feet.',
+        ),
+        ReferenceFinding(
+          id: 'skin_bruise_ecchymosis_cue',
+          title: 'Bruise / Ecchymosis Color Stages (Purple → Blue → Green-Yellow)',
+          isHealthyReference: false,
+          riskLevel: RiskLevel.attention,
+          swatchColor: Color(0xFF66538A),
+          visualSignature:
+              'Subcutaneous blood patch evolving from red-purple to dark blue, then green-yellow over 7–14 days.',
+          possibleAssociations:
+              'Expected bruise after bump; frequent spontaneous bruising warrants Internal Medicine / clotting review.',
+          redFlagNote:
+              'See a doctor if multiple unexplained bruises or gum/nose bleeds occur.',
+        ),
+        ReferenceFinding(
+          id: 'skin_facial_hyperpigmentation_cue',
+          title: 'Facial Sun Spot / Melasma / Post-Acne Pigment',
+          isHealthyReference: false,
+          riskLevel: RiskLevel.attention,
+          swatchColor: Color(0xFFB8845B),
+          visualSignature:
+              'Light-to-dark brown patches on cheeks, forehead, or upper lip, or post-inflammatory marks.',
+          possibleAssociations:
+              'Solar lentigo, melasma, or post-inflammatory hyperpigmentation; asymmetric or evolving spots should receive dermoscopy.',
+        ),
+        ReferenceFinding(
+          id: 'skin_non_blanching_petechiae',
+          title: 'Non-Blanching Purple Pinpoint Spots (Petechiae — Glass Test)',
+          isHealthyReference: false,
+          riskLevel: RiskLevel.urgent,
+          swatchColor: Color(0xFF8C1E35),
+          visualSignature:
+              'Flat pinpoint red-purple dots that fail to blanch when pressed with a clear glass.',
+          possibleAssociations:
+              'Subcutaneous micro-bleeding requiring urgent evaluation for low platelets, vasculitis, or infection.',
+          redFlagNote:
+              'Go to emergency care IMMEDIATELY if accompanied by fever, stiff neck, severe lethargy, or rapid spread.',
+        ),
+      ],
+    ),
+    CheckCategory.urine: ModuleReferenceSpec(
+      category: CheckCategory.urine,
+      clinicalMethodSummary:
+          'Armstrong hydration color scale, Von Kries white-reference calibration, and food/medication/symptom context filtering.',
+      healthySummary:
+          'Healthy urine is clear and pale straw yellow, indicating adequate daily fluid hydration.',
+      captureQualityChecklist: [
+        'Align a white container/surface or white porcelain edge inside the "White Reference" box.',
+        'Warm yellow bathroom lighting can make urine look darker; keep White Reference enabled.',
+      ],
+      selfTests: [
+        ClinicalSelfTest(
+          id: 'urine_armstrong_hydration',
+          title: 'Armstrong Hydration & Food/Medication Check',
+          purpose:
+              'Quickly separates simple dehydration or dietary tints from findings needing medical review.',
+          steps: [
+            'Check whether you consumed B-vitamins, beets, blackberries, or color-altering drugs in the past 24 hours.',
+            'If dark yellow, drink 2–3 glasses of water over 2 hours and observe whether the next void lightens.',
+          ],
+          normalResult:
+              'Color clearing back to pale straw within 1–2 voids confirms simple fluid need.',
+          warningResult:
+              'See a doctor if tea/cola color persists despite water, if pink/red tint appears, or if burning/fever is present.',
+          icon: Icons.water_drop_outlined,
+        ),
+      ],
+      findings: [
+        ReferenceFinding(
+          id: 'urine_healthy_pale_straw',
+          title: 'Pale Straw Yellow (Ideal Hydration)',
+          isHealthyReference: true,
+          riskLevel: RiskLevel.normal,
+          swatchColor: Color(0xFFF3EBAC),
+          visualSignature:
+              'Clear, pale straw or light lemonade yellow with no cloudiness or dark sediment.',
+          possibleAssociations: 'Adequate and well-balanced daily fluid intake.',
+        ),
+        ReferenceFinding(
+          id: 'urine_clear_overhydrated',
+          title: 'Completely Colorless / Water-Clear',
+          isHealthyReference: false,
+          riskLevel: RiskLevel.normal,
+          swatchColor: Color(0xFFF6F8F5),
+          visualSignature:
+              'Nearly transparent urine with minimal yellow pigment.',
+          possibleAssociations:
+              'Indicates high recent water intake; monitor if accompanied by extreme thirst or frequent voids.',
+        ),
+        ReferenceFinding(
+          id: 'urine_dark_yellow_dehydration',
+          title: 'Dark Yellow / Honey Amber',
+          isHealthyReference: false,
+          riskLevel: RiskLevel.attention,
+          swatchColor: Color(0xFFE1B836),
+          visualSignature: 'Concentrated deep yellow or bright neon yellow hue.',
+          possibleAssociations:
+              'Mild-to-moderate dehydration or B-vitamin / multivitamin supplement intake.',
+        ),
+        ReferenceFinding(
+          id: 'urine_cloudy_foamy',
+          title: 'Cloudy or Persistent Heavy Foam',
+          isHealthyReference: false,
+          riskLevel: RiskLevel.attention,
+          swatchColor: Color(0xFFDCD39E),
+          visualSignature:
+              'Turbid cloudy look or thick white surface foam that persists instead of dissipating.',
+          possibleAssociations:
+              'Dehydration, urinary tract infection (with burning/odor), or persistent proteinuria requiring a urinalysis.',
+        ),
+        ReferenceFinding(
+          id: 'urine_pink_red_hematuria',
+          title: 'Pink / Reddish Urine',
+          isHealthyReference: false,
+          riskLevel: RiskLevel.urgent,
+          swatchColor: Color(0xFFD15B68),
+          visualSignature:
+              'Pink to bright red discoloration resembling blood or beet tint.',
+          possibleAssociations:
+              'Unless clearly linked to beets/berries or medication, requires prompt medical evaluation for hematuria, kidney stones, or infection.',
+          redFlagNote:
+              'Seek urgent care if burning, flank/groin pain, fever, or clots are present.',
+        ),
+        ReferenceFinding(
+          id: 'urine_dark_amber_tea',
+          title: 'Dark Amber / Tea-Cola Brown',
+          isHealthyReference: false,
+          riskLevel: RiskLevel.urgent,
+          swatchColor: Color(0xFF8B5723),
+          visualSignature:
+              'Low-brightness dark brown hue resembling brewed tea or cola.',
+          possibleAssociations:
+              'Severe dehydration, elevated bilirubin (liver/bile duct), or rhabdomyolysis after intense exertion.',
+          redFlagNote:
+              'Consult a physician promptly if color does not lighten with water or if eye yellowing accompanies it.',
+        ),
+      ],
+    ),
+    CheckCategory.stool: ModuleReferenceSpec(
+      category: CheckCategory.stool,
+      clinicalMethodSummary:
+          'Standard stool color alert chart (melena, acholic pale clay, hematochezia) + Bristol Stool Form Scale (Types 1–7) and food/medication context.',
+      healthySummary:
+          'Healthy stool ranges from light to dark brown, free of black tarry, white/clay-pale, or bright red blood discoloration.',
+      captureQualityChecklist: [
+        'Capture under direct glare-free lighting; align the White Reference box with a white toilet rim.',
+        'Consider foods (beets, spinach) and medications (iron, bismuth) taken in the last 48 hours.',
+      ],
+      selfTests: [
+        ClinicalSelfTest(
+          id: 'stool_bristol_scale',
+          title: 'Bristol Stool Consistency Scale (Types 1–7)',
+          purpose:
+              'Tracks bowel transit speed (constipation vs. ideal vs. diarrhea) alongside color using standard gastroenterology criteria.',
+          steps: [
+            'Types 1–2 (Hard lumps / lumpy sausage): Constipation tendency — increase fiber and water.',
+            'Types 3–4 (Cracked or smooth soft sausage): Ideal healthy bowel transit.',
+            'Types 5–7 (Soft blobs / mushy / entirely liquid): Fast transit or diarrhea — maintain fluid/electrolyte replacement.',
+          ],
+          normalResult: 'Brown coloration and Bristol Types 3–4 are within normal range.',
+          warningResult:
+              'Seek medical evaluation for black tarry stool (without iron/bismuth), pale clay/white stool, bright red blood, or watery diarrhea lasting >3 days.',
+          icon: Icons.health_and_safety_outlined,
+        ),
+      ],
+      findings: [
+        ReferenceFinding(
+          id: 'stool_healthy_brown',
+          title: 'Healthy Brown Tone',
+          isHealthyReference: true,
+          riskLevel: RiskLevel.normal,
+          swatchColor: Color(0xFF7D5333),
+          visualSignature:
+              'Natural light-to-dark brown bile pigment coloration.',
+          possibleAssociations: 'Normal digestion and bile flow appearance.',
+        ),
+        ReferenceFinding(
+          id: 'stool_greenish',
+          title: 'Greenish Stool',
+          isHealthyReference: false,
+          riskLevel: RiskLevel.attention,
+          swatchColor: Color(0xFF5D7A47),
+          visualSignature: 'Olive green or deep green-tinted stool.',
+          possibleAssociations:
+              'Spinach/leafy greens, iron supplements, food dyes, or rapid intestinal transit during diarrhea.',
+        ),
+        ReferenceFinding(
+          id: 'stool_yellow_greasy',
+          title: 'Yellowish / Greasy Appearance',
+          isHealthyReference: false,
+          riskLevel: RiskLevel.attention,
+          swatchColor: Color(0xFFC9A641),
+          visualSignature:
+              'Bright or pale yellow tone, sometimes appearing greasy or floating.',
+          possibleAssociations:
+              'Dietary changes, GI infection, or if persistent, fat malabsorption / gallbladder-pancreatic evaluation.',
+        ),
+        ReferenceFinding(
+          id: 'stool_black_tarry_melena',
+          title: 'Black / Tarry Stool (Melena Alert)',
+          isHealthyReference: false,
+          riskLevel: RiskLevel.urgent,
+          swatchColor: Color(0xFF211E1D),
+          visualSignature:
+              'Jet-black, shiny, tar-like appearance distinct from dark brown.',
+          possibleAssociations:
+              'Unless taking iron tablets, bismuth, or activated charcoal, requires urgent evaluation for upper GI bleeding.',
+          redFlagNote:
+              'Go to emergency care immediately if dizziness, fainting, weakness, or abdominal pain occurs.',
+        ),
+        ReferenceFinding(
+          id: 'stool_pale_clay_white',
+          title: 'Pale Clay / Chalky White Stool',
+          isHealthyReference: false,
+          riskLevel: RiskLevel.urgent,
+          swatchColor: Color(0xFFD9D5C9),
+          visualSignature:
+              'Loss of brown bile pigment resulting in gray, putty, chalk, or pale clay color.',
+          possibleAssociations:
+              'Reduced bile flow or biliary obstruction requiring liver/gallbladder/pancreatic evaluation.',
+          redFlagNote:
+              'Seek prompt medical care, especially with dark urine, yellow eyes, or abdominal pain.',
+        ),
+        ReferenceFinding(
+          id: 'stool_bright_red_blood',
+          title: 'Bright Red / Bloody Appearance',
+          isHealthyReference: false,
+          riskLevel: RiskLevel.urgent,
+          swatchColor: Color(0xFFB8322E),
+          visualSignature:
+              'Bright red streaks on the stool surface or mixed throughout.',
+          possibleAssociations:
+              'Unless caused by beets or red food dye, warrants evaluation for hemorrhoids, anal fissure, or lower GI bleeding.',
+          redFlagNote:
+              'Seek urgent medical attention for active bleeding, severe abdominal pain, or dizziness.',
         ),
       ],
     ),

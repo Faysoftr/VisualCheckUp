@@ -1671,7 +1671,10 @@ class _SocialProfileViewState extends State<SocialProfileView> {
                         // Row 2: Optional Age & Gender badges
                         if ((profile.showBirthDate && profile.age != null) ||
                             (profile.showGender &&
-                                profile.localizedGenderLabel != null)) ...[
+                                profile.genderLabelFor(
+                                      context.l10n.localeName == 'tr',
+                                    ) !=
+                                    null)) ...[
                           const SizedBox(height: 6),
                           Wrap(
                             spacing: 6,
@@ -1707,7 +1710,10 @@ class _SocialProfileViewState extends State<SocialProfileView> {
                                   ),
                                 ),
                               if (profile.showGender &&
-                                  profile.localizedGenderLabel != null)
+                                  profile.genderLabelFor(
+                                        context.l10n.localeName == 'tr',
+                                      ) !=
+                                      null)
                                 Container(
                                   key: const Key(
                                     'profile_showcase_gender_badge',
@@ -1732,7 +1738,9 @@ class _SocialProfileViewState extends State<SocialProfileView> {
                                     ),
                                   ),
                                   child: Text(
-                                    profile.localizedGenderLabel!,
+                                    profile.genderLabelFor(
+                                      context.l10n.localeName == 'tr',
+                                    )!,
                                     style: TextStyle(
                                       color: profile.gender == 'Female'
                                           ? const Color(0xFFDB2777)
@@ -1851,7 +1859,7 @@ class _SocialProfileViewState extends State<SocialProfileView> {
                         child: FittedBox(
                           fit: BoxFit.scaleDown,
                           child: Text(
-                            '🎧 ${_myMusicListeners.length} Dinleme',
+                            '🎧 ${_myMusicListeners.length} ${l10n.localeName == 'tr' ? 'Dinleme' : 'Plays'}',
                             maxLines: 1,
                             style: const TextStyle(
                               fontSize: 11.5,

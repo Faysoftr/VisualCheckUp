@@ -10,6 +10,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
+import 'package:visualcheckup/core/l10n/locale_controller.dart';
 import 'package:visualcheckup/features/auth/data/auth_service.dart';
 import 'package:visualcheckup/features/auth/domain/auth_user.dart';
 
@@ -215,7 +216,10 @@ class FirebaseSocialAuthAdapter implements SocialAuthAdapter {
             ? fullName
             : (fbUser.displayName?.trim().isNotEmpty == true
                 ? fbUser.displayName!.trim()
-                : (fbUser.email ?? 'Apple Kullanıcısı'));
+                : (fbUser.email ??
+                    (LocaleController.isActiveTurkish
+                        ? 'Apple Kullanıcısı'
+                        : 'Apple User')));
         return AuthUser(
           id: fbUser.uid,
           displayName: resolvedName,
@@ -230,7 +234,10 @@ class FirebaseSocialAuthAdapter implements SocialAuthAdapter {
           'apple_${DateTime.now().millisecondsSinceEpoch}',
       displayName: fullName.isNotEmpty
           ? fullName
-          : (appleCred.email ?? 'Apple Kullanıcısı'),
+          : (appleCred.email ??
+              (LocaleController.isActiveTurkish
+                  ? 'Apple Kullanıcısı'
+                  : 'Apple User')),
       email: appleCred.email,
       provider: AuthProviderType.apple,
     );

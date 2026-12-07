@@ -21,6 +21,7 @@ class LabReportPdfGenerator {
   static Future<Uint8List> generateSummaryPdf({
     required LabReportRecord report,
     LabReportRecord? previousReport,
+    bool isTr = true,
   }) async {
     final document = sf.PdfDocument();
     document.pageSettings.size = sf.PdfPageSize.a4;
@@ -43,13 +44,17 @@ class LabReportPdfGenerator {
       bounds: Rect.fromLTWH(0, y, pageWidth, 62),
     );
     page.graphics.drawString(
-      'VisualCheckUp • Doktor Görüşmesi Tahlil Özeti',
+      isTr
+          ? 'VisualCheckUp • Doktor Görüşmesi Tahlil Özeti'
+          : 'VisualCheckUp • Doctor Visit Lab Summary',
       fonts.title,
       brush: sf.PdfBrushes.white,
       bounds: Rect.fromLTWH(14, y + 12, pageWidth - 28, 22),
     );
     page.graphics.drawString(
-      'Rapor Tarihi: ${df.format(report.reportDate)}   |   Danışılabilecek Bölüm: ${report.suggestedSpecialty}',
+      isTr
+          ? 'Rapor Tarihi: ${df.format(report.reportDate)}   |   Danışılabilecek Bölüm: ${report.suggestedSpecialty}'
+          : 'Report Date: ${df.format(report.reportDate)}   |   Suggested Department: ${report.suggestedSpecialty}',
       fonts.small,
       brush: sf.PdfSolidBrush(sf.PdfColor(220, 245, 240)),
       bounds: Rect.fromLTWH(14, y + 36, pageWidth - 28, 18),
@@ -58,13 +63,14 @@ class LabReportPdfGenerator {
 
     // 2. Metadata & Summary Card
     final metaLines = <String>[
-      'Rapor: ${report.title}',
-      if (report.hasAttachment) 'Ekli Belge: ${report.attachmentFileName}',
+      '${isTr ? 'Rapor' : 'Report'}: ${report.title}',
+      if (report.hasAttachment)
+        '${isTr ? 'Ekli Belge' : 'Attachment'}: ${report.attachmentFileName}',
       if (report.hospitalDiagnosis != null)
-        'Hastane / Doktor Teşhisi: ${report.hospitalDiagnosis}',
+        '${isTr ? 'Hastane / Doktor Teşhisi' : 'Hospital / Doctor Diagnosis'}: ${report.hospitalDiagnosis}',
       if (report.userComplaintNote != null)
-        'Şikayet / Not: ${report.userComplaintNote}',
-      'Genel Özet: ${report.overallSummary}',
+        '${isTr ? 'Şikayet / Not' : 'Complaint / Note'}: ${report.userComplaintNote}',
+      '${isTr ? 'Genel Özet' : 'Summary'}: ${report.overallSummary}',
     ];
     final metaText = metaLines.join('\n');
     final metaLayout = sf.PdfTextElement(
@@ -87,7 +93,9 @@ class LabReportPdfGenerator {
     if (report.contextualInterpretation != null &&
         report.contextualInterpretation!.trim().isNotEmpty) {
       final heading = sf.PdfTextElement(
-        text: 'Bütüncül Ön Değerlendirme & Klinik Örüntüler',
+        text: isTr
+            ? 'Bütüncül Ön Değerlendirme & Klinik Örüntüler'
+            : 'Holistic Pre-Evaluation & Clinical Patterns',
         font: fonts.section,
         brush: sf.PdfSolidBrush(primaryTeal),
       ).draw(
@@ -120,8 +128,12 @@ class LabReportPdfGenerator {
 
       final tableTitle = sf.PdfTextElement(
         text: hasPrev
-            ? 'Tahlil Sonuç Tablosu (${report.items.length} Parametre • Önceki Rapor: ${df.format(previousReport!.reportDate)})'
-            : 'Tahlil Sonuç Tablosu (${report.items.length} Parametre)',
+            ? (isTr
+                ? 'Tahlil Sonuç Tablosu (${report.items.length} Parametre • Önceki Rapor: ${df.format(previousReport!.reportDate)})'
+                : 'Lab Results Table (${report.items.length} Parameters • Previous Report: ${df.format(previousReport!.reportDate)})')
+            : (isTr
+                ? 'Tahlil Sonuç Tablosu (${report.items.length} Parametre)'
+                : 'Lab Results Table (${report.items.length} Parameters)'),
         font: fonts.section,
         brush: sf.PdfSolidBrush(primaryTeal),
       ).draw(
@@ -136,12 +148,12 @@ class LabReportPdfGenerator {
       grid.headers.add(1);
 
       final header = grid.headers[0];
-      header.cells[0].value = 'Parametre';
-      header.cells[1].value = 'Sonuç';
-      header.cells[2].value = 'Referans';
-      header.cells[3].value = 'Durum';
+      header.cells[0].value = isTr ? 'Parametre' : 'Parameter';
+      header.cells[1].value = isTr ? 'Sonuç' : 'Result';
+      header.cells[2].value = isTr ? 'Referans' : 'Reference';
+      header.cells[3].value = isTr ? 'Durum' : 'Status';
       if (hasPrev) {
-        header.cells[4].value = 'Öncekiyle Kıyas';
+        header.cells[4].value = isTr ? 'Öncekiyle Kıyas' : 'vs Previous';
       }
 
       header.style = sf.PdfGridRowStyle(
@@ -156,7 +168,7 @@ class LabReportPdfGenerator {
         row.cells[0].value = item.name;
         row.cells[1].value = item.formattedValue;
         row.cells[2].value = item.referenceRangeText;
-        row.cells[3].value = item.status.label;
+        row.cells[3].value = isTr ? item.status.label : _labStatusEn(item.status);
 
         if (hasPrev) {
           final prev = prevByCode[item.code];
@@ -165,10 +177,11 @@ class LabReportPdfGenerator {
           } else {
             final d = item.value - prev.value;
             if (d.abs() < 0.005) {
-              row.cells[4].value = 'Sabit';
+              row.cells[4].value = isTr ? 'Sabit' : 'Stable';
             } else {
               final sign = d > 0 ? '+' : '';
-              row.cells[4].value = '$sign${_fmtCompact(d)} (önceki: ${_fmtCompact(prev.value)})';
+              row.cells[4].value =
+                  '$sign${_fmtCompact(d)} (${isTr ? 'önceki' : 'prev'}: ${_fmtCompact(prev.value)})';
             }
           }
         }
@@ -211,7 +224,9 @@ class LabReportPdfGenerator {
         y = 0;
       }
       final qHead = sf.PdfTextElement(
-        text: 'Doktorunuza Sorabileceğiniz Sorular',
+        text: isTr
+            ? 'Doktorunuza Sorabileceğiniz Sorular'
+            : 'Questions to Ask Your Doctor',
         font: fonts.section,
         brush: sf.PdfSolidBrush(primaryTeal),
       ).draw(
@@ -241,7 +256,9 @@ class LabReportPdfGenerator {
       y = 0;
     }
     sf.PdfTextElement(
-      text: MedicalDisclaimer.shortBanner,
+      text: isTr
+          ? MedicalDisclaimer.shortBanner
+          : 'For informational and visual self-awareness only; does not provide a medical diagnosis.',
       font: fonts.small,
       brush: sf.PdfSolidBrush(mutedInk),
     ).draw(
@@ -260,22 +277,29 @@ class LabReportPdfGenerator {
   static Future<File> saveAndShareSummaryPdf({
     required LabReportRecord report,
     LabReportRecord? previousReport,
+    bool isTr = true,
   }) async {
     final pdfBytes = await generateSummaryPdf(
       report: report,
       previousReport: previousReport,
+      isTr: isTr,
     );
     final dir = await getTemporaryDirectory();
     final dateTag = DateFormat('yyyy-MM-dd').format(report.reportDate);
-    final filePath = '${dir.path}${Platform.pathSeparator}VisualCheckUp_Tahlil_Ozeti_$dateTag.pdf';
+    final filePath =
+        '${dir.path}${Platform.pathSeparator}VisualCheckUp_${isTr ? 'Tahlil_Ozeti' : 'Lab_Summary'}_$dateTag.pdf';
     final file = File(filePath);
     await file.writeAsBytes(pdfBytes, flush: true);
 
     await SharePlus.instance.share(
       ShareParams(
         files: [XFile(file.path, mimeType: 'application/pdf')],
-        subject: 'VisualCheckUp Tahlil Özeti ($dateTag)',
-        text: 'Doktor görüşmesi için hazırlanmış kan tahlili özet raporu.',
+        subject: isTr
+            ? 'VisualCheckUp Tahlil Özeti ($dateTag)'
+            : 'VisualCheckUp Lab Summary ($dateTag)',
+        text: isTr
+            ? 'Doktor görüşmesi için hazırlanmış kan tahlili özet raporu.'
+            : 'Blood test summary report prepared for your doctor visit.',
       ),
     );
     return file;
@@ -291,6 +315,7 @@ class LabReportPdfGenerator {
     List<BloodSugarReading> sugarReadings = const [],
     List<AnalysisResult> visualChecks = const [],
     List<AdultBodyMeasurement> adultBodyLogs = const [],
+    bool isTr = true,
   }) async {
     final document = sf.PdfDocument();
     document.pageSettings.size = sf.PdfPageSize.a4;
@@ -312,13 +337,17 @@ class LabReportPdfGenerator {
       bounds: Rect.fromLTWH(0, y, pageWidth, 60),
     );
     page.graphics.drawString(
-      'VisualCheckUp • Bütüncül Doktor Dosyası',
+      isTr
+          ? 'VisualCheckUp • Bütüncül Doktor Dosyası'
+          : 'VisualCheckUp • Holistic Doctor File',
       fonts.title,
       brush: sf.PdfBrushes.white,
       bounds: Rect.fromLTWH(14, y + 10, pageWidth - 28, 22),
     );
     page.graphics.drawString(
-      'Profil: $profileName   |   Oluşturma: ${df.format(DateTime.now())}',
+      isTr
+          ? 'Profil: $profileName   |   Oluşturma: ${df.format(DateTime.now())}'
+          : 'Profile: $profileName   |   Generated: ${df.format(DateTime.now())}',
       fonts.small,
       brush: sf.PdfSolidBrush(sf.PdfColor(220, 245, 240)),
       bounds: Rect.fromLTWH(14, y + 34, pageWidth - 28, 18),
@@ -333,19 +362,26 @@ class LabReportPdfGenerator {
       final ideal = GrowthCalculator.idealAdultWeightRange(latestBody.heightCm);
 
       final h = sf.PdfTextElement(
-        text: 'Boy, Kilo & Vücut Kitle İndeksi (VKİ)',
+        text: isTr
+            ? 'Boy, Kilo & Vücut Kitle İndeksi (VKİ)'
+            : 'Height, Weight & Body Mass Index (BMI)',
         font: fonts.section,
         brush: sf.PdfSolidBrush(primaryTeal),
       ).draw(page: page, bounds: Rect.fromLTWH(0, y, pageWidth, 0))!;
       page = h.page;
       y = h.bounds.bottom + 6;
 
-      final bodyText =
-          'Son Ölçüm (${df.format(latestBody.recordedAt)}): '
-          '${latestBody.heightCm.toStringAsFixed(0)} cm • '
-          '${latestBody.weightKg.toStringAsFixed(1)} kg • '
-          'VKİ: ${bmi.toStringAsFixed(1)} kg/m² (${cat.label})\n'
-          'İdeal Kilo Aralığı: ${ideal.minKg.toStringAsFixed(1)} – ${ideal.maxKg.toStringAsFixed(1)} kg';
+      final bodyText = isTr
+          ? 'Son Ölçüm (${df.format(latestBody.recordedAt)}): '
+              '${latestBody.heightCm.toStringAsFixed(0)} cm • '
+              '${latestBody.weightKg.toStringAsFixed(1)} kg • '
+              'VKİ: ${bmi.toStringAsFixed(1)} kg/m² (${cat.label})\n'
+              'İdeal Kilo Aralığı: ${ideal.minKg.toStringAsFixed(1)} – ${ideal.maxKg.toStringAsFixed(1)} kg'
+          : 'Latest Measurement (${df.format(latestBody.recordedAt)}): '
+              '${latestBody.heightCm.toStringAsFixed(0)} cm • '
+              '${latestBody.weightKg.toStringAsFixed(1)} kg • '
+              'BMI: ${bmi.toStringAsFixed(1)} kg/m² (${cat.localizedLabel(false)})\n'
+              'Healthy Weight Range: ${ideal.minKg.toStringAsFixed(1)} – ${ideal.maxKg.toStringAsFixed(1)} kg';
 
       final res = sf.PdfTextElement(
         text: bodyText,
@@ -367,7 +403,9 @@ class LabReportPdfGenerator {
     if (bpReadings.isNotEmpty || sugarReadings.isNotEmpty) {
       ensureRoom(70);
       final h = sf.PdfTextElement(
-        text: 'Tansiyon & Kan Şekeri Özeti',
+        text: isTr
+            ? 'Tansiyon & Kan Şekeri Özeti'
+            : 'Blood Pressure & Blood Sugar Summary',
         font: fonts.section,
         brush: sf.PdfSolidBrush(primaryTeal),
       ).draw(
@@ -387,21 +425,30 @@ class LabReportPdfGenerator {
         final avgDia = bpReadings.map((e) => e.diastolic).reduce((a, b) => a + b) /
             bpReadings.length;
         lines.add(
-          'Tansiyon (${bpReadings.length} ölçüm • Ortalama: ${avgSys.round()}/${avgDia.round()} mmHg):',
+          isTr
+              ? 'Tansiyon (${bpReadings.length} ölçüm • Ortalama: ${avgSys.round()}/${avgDia.round()} mmHg):'
+              : 'Blood Pressure (${bpReadings.length} readings • Avg: ${avgSys.round()}/${avgDia.round()} mmHg):',
         );
         for (final bp in bpReadings.take(8)) {
-          final pulse = bp.pulse != null ? ' • Nabız ${bp.pulse}' : '';
-          lines.add('  - ${dtf.format(bp.recordedAt)}: ${bp.formatted}$pulse (${bp.category.label})');
+          final pulse = bp.pulse != null
+              ? ' • ${isTr ? 'Nabız' : 'Pulse'} ${bp.pulse}'
+              : '';
+          final bpCat = isTr ? bp.category.label : _bpCategoryEn(bp.category);
+          lines.add('  - ${dtf.format(bp.recordedAt)}: ${bp.formatted}$pulse ($bpCat)');
         }
       }
       if (sugarReadings.isNotEmpty) {
         final avgS = sugarReadings.map((e) => e.valueMgDl).reduce((a, b) => a + b) /
             sugarReadings.length;
         lines.add(
-          'Kan Şekeri (${sugarReadings.length} ölçüm • Ortalama: ${avgS.round()} mg/dL):',
+          isTr
+              ? 'Kan Şekeri (${sugarReadings.length} ölçüm • Ortalama: ${avgS.round()} mg/dL):'
+              : 'Blood Sugar (${sugarReadings.length} readings • Avg: ${avgS.round()} mg/dL):',
         );
         for (final s in sugarReadings.take(8)) {
-          lines.add('  - ${dtf.format(s.recordedAt)}: ${s.formatted} [${s.measurementType.label}] (${s.category.label})');
+          final mType = isTr ? s.measurementType.label : _sugarTypeEn(s.measurementType);
+          final sCat = isTr ? s.category.label : _sugarCatEn(s.category);
+          lines.add('  - ${dtf.format(s.recordedAt)}: ${s.formatted} [$mType] ($sCat)');
         }
       }
 
@@ -425,7 +472,9 @@ class LabReportPdfGenerator {
       ensureRoom(70);
       final latest = labReports.first;
       final h = sf.PdfTextElement(
-        text: 'Son Kan Tahlili (${df.format(latest.reportDate)} • ${latest.title})',
+        text: isTr
+            ? 'Son Kan Tahlili (${df.format(latest.reportDate)} • ${latest.title})'
+            : 'Latest Lab Report (${df.format(latest.reportDate)} • ${latest.title})',
         font: fonts.section,
         brush: sf.PdfSolidBrush(primaryTeal),
       ).draw(
@@ -443,7 +492,7 @@ class LabReportPdfGenerator {
         if (latest.contextualInterpretation != null)
           latest.contextualInterpretation!,
         for (final item in latest.items.where((e) => e.status.isAbnormal))
-          '  ! ${item.name}: ${item.formattedValue} [${item.status.label}] (Ref: ${item.referenceRangeText})',
+          '  ! ${item.name}: ${item.formattedValue} [${isTr ? item.status.label : _labStatusEn(item.status)}] (Ref: ${item.referenceRangeText})',
       ];
       final body = sf.PdfTextElement(
         text: labLines.join('\n'),
@@ -464,7 +513,9 @@ class LabReportPdfGenerator {
     if (visualChecks.isNotEmpty) {
       ensureRoom(70);
       final h = sf.PdfTextElement(
-        text: 'Son Görsel Kontroller (${visualChecks.length} kayıt)',
+        text: isTr
+            ? 'Son Görsel Kontroller (${visualChecks.length} kayıt)'
+            : 'Recent Visual Checkups (${visualChecks.length} records)',
         font: fonts.section,
         brush: sf.PdfSolidBrush(primaryTeal),
       ).draw(
@@ -480,8 +531,10 @@ class LabReportPdfGenerator {
       final vLines = visualChecks.take(10).map((c) {
         final metricsSuffix = c.clinicalMetrics.isEmpty
             ? ''
-            : '\n   Ölçümler: ${c.clinicalMetrics.entries.take(4).map((e) => '${e.key}=${e.value}').join(' | ')}';
-        return '• ${df.format(c.createdAt)} — ${c.category.title}: ${c.summaryTitle} [${c.riskLevel.label}]$metricsSuffix';
+            : '\n   ${isTr ? 'Ölçümler' : 'Metrics'}: ${c.clinicalMetrics.entries.take(4).map((e) => '${e.key}=${e.value}').join(' | ')}';
+        final catLabel = isTr ? c.category.title : _categoryEn(c.category);
+        final riskLabel = isTr ? c.riskLevel.label : _riskEn(c.riskLevel);
+        return '• ${df.format(c.createdAt)} — $catLabel: ${c.summaryTitle} [$riskLabel]$metricsSuffix';
       }).join('\n');
 
       final body = sf.PdfTextElement(
@@ -504,7 +557,9 @@ class LabReportPdfGenerator {
       y = 0;
     }
     sf.PdfTextElement(
-      text: MedicalDisclaimer.shortBanner,
+      text: isTr
+          ? MedicalDisclaimer.shortBanner
+          : 'For informational and visual self-awareness only; does not provide a medical diagnosis.',
       font: fonts.small,
       brush: sf.PdfSolidBrush(mutedInk),
     ).draw(page: page, bounds: Rect.fromLTWH(0, y, pageWidth, 0));
@@ -521,6 +576,7 @@ class LabReportPdfGenerator {
     List<BloodSugarReading> sugarReadings = const [],
     List<AnalysisResult> visualChecks = const [],
     List<AdultBodyMeasurement> adultBodyLogs = const [],
+    bool isTr = true,
   }) async {
     final pdfBytes = await generateHolisticDoctorPdf(
       profileName: profileName,
@@ -529,23 +585,75 @@ class LabReportPdfGenerator {
       sugarReadings: sugarReadings,
       visualChecks: visualChecks,
       adultBodyLogs: adultBodyLogs,
+      isTr: isTr,
     );
     final dir = await getTemporaryDirectory();
     final dateTag = DateFormat('yyyy-MM-dd').format(DateTime.now());
     final file = File(
-      '${dir.path}${Platform.pathSeparator}VisualCheckUp_Doktor_Dosyasi_$dateTag.pdf',
+      '${dir.path}${Platform.pathSeparator}VisualCheckUp_${isTr ? 'Doktor_Dosyasi' : 'Doctor_File'}_$dateTag.pdf',
     );
     await file.writeAsBytes(pdfBytes, flush: true);
 
     await SharePlus.instance.share(
       ShareParams(
         files: [XFile(file.path, mimeType: 'application/pdf')],
-        subject: 'VisualCheckUp Bütüncül Doktor Dosyası ($dateTag)',
-        text: 'Doktor görüşmesi için hazırlanmış bütüncül sağlık özeti.',
+        subject: isTr
+            ? 'VisualCheckUp Bütüncül Doktor Dosyası ($dateTag)'
+            : 'VisualCheckUp Holistic Doctor File ($dateTag)',
+        text: isTr
+            ? 'Doktor görüşmesi için hazırlanmış bütüncül sağlık özeti.'
+            : 'Holistic health summary prepared for your doctor visit.',
       ),
     );
     return file;
   }
+
+  static String _labStatusEn(LabStatus s) => switch (s) {
+        LabStatus.criticalLow => 'Critical Low',
+        LabStatus.low => 'Low',
+        LabStatus.normal => 'Normal',
+        LabStatus.high => 'High',
+        LabStatus.criticalHigh => 'Critical High',
+      };
+
+  static String _bpCategoryEn(BloodPressureCategory c) => switch (c) {
+        BloodPressureCategory.low => 'Low BP',
+        BloodPressureCategory.normal => 'Normal',
+        BloodPressureCategory.elevated => 'Elevated',
+        BloodPressureCategory.highStage1 => 'Stage 1 High',
+        BloodPressureCategory.highStage2 => 'Stage 2 High',
+        BloodPressureCategory.crisis => 'Hypertensive Crisis',
+      };
+
+  static String _sugarTypeEn(SugarMeasurementType t) => switch (t) {
+        SugarMeasurementType.fasting => 'Fasting',
+        SugarMeasurementType.postMeal => 'Post-Meal (2h)',
+        SugarMeasurementType.random => 'Random',
+      };
+
+  static String _sugarCatEn(BloodSugarCategory c) => switch (c) {
+        BloodSugarCategory.hypoglycemia => 'Low Blood Sugar',
+        BloodSugarCategory.normal => 'Normal',
+        BloodSugarCategory.borderline => 'Borderline',
+        BloodSugarCategory.high => 'High Blood Sugar',
+        BloodSugarCategory.veryHigh => 'Very High Sugar',
+      };
+
+  static String _categoryEn(CheckCategory c) => switch (c) {
+        CheckCategory.eye => 'Eye (Sclera)',
+        CheckCategory.nail => 'Nail',
+        CheckCategory.tongue => 'Tongue',
+        CheckCategory.face => 'Face & Skin',
+        CheckCategory.skinCondition => 'Skin Conditions',
+        CheckCategory.urine => 'Urine Color',
+        CheckCategory.stool => 'Stool Color',
+      };
+
+  static String _riskEn(RiskLevel r) => switch (r) {
+        RiskLevel.normal => 'Normal',
+        RiskLevel.attention => 'Follow-Up',
+        RiskLevel.urgent => 'Doctor Review',
+      };
 
   static Future<_PdfFontSet> _loadFonts() async {
     try {

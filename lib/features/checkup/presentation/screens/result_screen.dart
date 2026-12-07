@@ -84,6 +84,7 @@ class _ResultScreenState extends State<ResultScreen> {
     final report = DoctorReportBuilder.build(
       currentResult: widget.result,
       allHistory: _allHistory,
+      isTr: context.l10n.localeName == 'tr',
     );
     await DoctorSummarySheet.show(context, report: report);
   }
@@ -91,11 +92,14 @@ class _ResultScreenState extends State<ResultScreen> {
   String _buildVoiceReadText(BuildContext context) {
     final l10n = context.l10n;
     final result = widget.result;
+    final observations = result.localizedObservations(l10n);
+    final recommendations = result.localizedRecommendations(l10n);
+    final warningFlags = result.localizedWarningFlags(l10n);
     final parts = <String>[
       '${result.category.localizedTitle(l10n)}.',
       '${result.riskLevel.localizedLabel(l10n)}.',
       '${result.localizedSummaryTitle(l10n)}.',
-      result.summaryDetail,
+      result.localizedSummaryDetail(l10n),
     ];
     if (result.riskLevel != RiskLevel.normal) {
       parts.add(
@@ -104,15 +108,15 @@ class _ResultScreenState extends State<ResultScreen> {
         ),
       );
     }
-    if (result.warningFlags.isNotEmpty) {
-      parts.add('${l10n.warningFlagsTitle}: ${result.warningFlags.join('. ')}.');
+    if (warningFlags.isNotEmpty) {
+      parts.add('${l10n.warningFlagsTitle}: ${warningFlags.join('. ')}.');
     }
-    if (result.observations.isNotEmpty) {
-      parts.add('${l10n.observationsTitle}: ${result.observations.join('. ')}.');
+    if (observations.isNotEmpty) {
+      parts.add('${l10n.observationsTitle}: ${observations.join('. ')}.');
     }
-    if (result.recommendations.isNotEmpty) {
+    if (recommendations.isNotEmpty) {
       parts.add(
-        '${l10n.recommendationsTitle}: ${result.recommendations.join('. ')}.',
+        '${l10n.recommendationsTitle}: ${recommendations.join('. ')}.',
       );
     }
     if (_crossInsights.isNotEmpty) {
@@ -406,7 +410,7 @@ class _ResultScreenState extends State<ResultScreen> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    result.summaryDetail,
+                    result.localizedSummaryDetail(l10n),
                     style: theme.textTheme.bodyMedium?.copyWith(
                       height: 1.45,
                       color: theme.colorScheme.onSurfaceVariant,
@@ -480,7 +484,7 @@ class _ResultScreenState extends State<ResultScreen> {
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
-                              result.lightingNote ??
+                              result.localizedLightingNote(l10n) ??
                                   l10n.whiteBalanceDefaultNote,
                               style: theme.textTheme.bodySmall?.copyWith(
                                 height: 1.35,
@@ -671,7 +675,7 @@ class _ResultScreenState extends State<ResultScreen> {
                         const SizedBox(width: 12),
                         Expanded(
                           child: Text(
-                            result.baselineComparisonNote!,
+                            result.localizedBaselineComparisonNote(l10n)!,
                             style: theme.textTheme.bodyMedium?.copyWith(
                               height: 1.4,
                             ),
@@ -719,7 +723,7 @@ class _ResultScreenState extends State<ResultScreen> {
                       ],
                     ),
                     const SizedBox(height: 8),
-                    ...result.warningFlags.map(
+                    ...result.localizedWarningFlags(l10n).map(
                       (flag) => Padding(
                         padding: const EdgeInsets.only(bottom: 4),
                         child: Text(
@@ -742,7 +746,7 @@ class _ResultScreenState extends State<ResultScreen> {
             _SectionCard(
               title: l10n.observationsTitle,
               icon: Icons.visibility_outlined,
-              items: result.observations,
+              items: result.localizedObservations(l10n),
             ),
           ],
 
@@ -751,7 +755,7 @@ class _ResultScreenState extends State<ResultScreen> {
             _SectionCard(
               title: l10n.recommendationsTitle,
               icon: Icons.tips_and_updates_outlined,
-              items: result.recommendations,
+              items: result.localizedRecommendations(l10n),
             ),
           ],
 
@@ -1154,11 +1158,19 @@ class _MatchedVisualReferenceCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final l10n = context.l10n;
-    final spec = ModuleReferenceCatalog.forCategory(result.category);
+    final isTr = l10n.localeName == 'tr';
+    final spec = ModuleReferenceCatalog.forCategory(
+      result.category,
+      isTr: isTr,
+    );
     final healthyRef = spec.healthyReferences.firstOrNull;
     final matchedFindings = <ReferenceFinding>[];
     for (final id in result.matchedFindingIds) {
-      final f = ModuleReferenceCatalog.findById(id, category: result.category);
+      final f = ModuleReferenceCatalog.findById(
+        id,
+        category: result.category,
+        isTr: isTr,
+      );
       if (f != null) matchedFindings.add(f);
     }
     if (matchedFindings.isEmpty) return const SizedBox.shrink();
@@ -1357,7 +1369,7 @@ class _ClinicalBiomarkersCard extends StatelessWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        entry.value,
+                        localizedClinicalMetricValue(entry.value, l10n),
                         style: theme.textTheme.labelMedium?.copyWith(
                           fontWeight: FontWeight.w800,
                         ),

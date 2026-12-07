@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:visualcheckup/core/l10n/locale_controller.dart';
 import 'package:visualcheckup/features/pedometer/domain/pedometer_models.dart';
 
 class PedometerService extends ChangeNotifier {
@@ -97,25 +98,29 @@ class PedometerService extends ChangeNotifier {
           ? 'instant'
           : (_state.isContinuousMode ? 'continuous' : 'idle'),
     );
+    final isTr = LocaleController.isActiveTurkish;
     await prefs.setString(
       widgetModeLabelKey,
       active != null
-          ? 'Anlık Mod • ${active.mode.shortLabel}'
-          : (_state.isContinuousMode ? 'Sürekli Mod' : 'Hazır'),
+          ? '${isTr ? 'Anlık Mod' : 'Live Session'} • ${active.mode.localizedShortLabel(isTr)}'
+          : (_state.isContinuousMode
+              ? (isTr ? 'Sürekli Mod' : 'Continuous Mode')
+              : (isTr ? 'Hazır' : 'Ready')),
     );
     await prefs.setString(
       widgetTodayDetailKey,
-      '${_state.todayDistanceKmAt(ref).toStringAsFixed(2)} km • ${_state.todayCaloriesAt(ref).round()} kcal • Hedef %$pct',
+      '${_state.todayDistanceKmAt(ref).toStringAsFixed(2)} km • ${_state.todayCaloriesAt(ref).round()} kcal • ${isTr ? 'Hedef %$pct' : '$pct% of goal'}',
     );
     await prefs.setInt(widgetInstantStepsKey, active?.steps ?? 0);
     await prefs.setString(
       widgetInstantModeKey,
-      active?.mode.shortLabel ?? _state.selectedMode.shortLabel,
+      active?.mode.localizedShortLabel(isTr) ??
+          _state.selectedMode.localizedShortLabel(isTr),
     );
     await prefs.setString(
       widgetInstantDetailKey,
       active != null
-          ? '${active.distanceKm.toStringAsFixed(2)} km • ${active.caloriesKcal.round()} kcal • Bugün: $todaySteps'
+          ? '${active.distanceKm.toStringAsFixed(2)} km • ${active.caloriesKcal.round()} kcal • ${isTr ? 'Bugün' : 'Today'}: $todaySteps'
           : '',
     );
 

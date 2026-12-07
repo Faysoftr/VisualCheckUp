@@ -386,9 +386,11 @@ class _VisualCheckUpAppState extends State<VisualCheckUpApp>
         final navContext = _navigatorKey.currentContext;
         if (navContext != null && navContext.mounted) {
           ScaffoldMessenger.maybeOf(navContext)?.showSnackBar(
-            const SnackBar(
+            SnackBar(
               content: Text(
-                'Yerel veriler silindi; bulut silme işlemi daha sonra tekrar denenmeli.',
+                LocaleController.isActiveTurkish
+                    ? 'Yerel veriler silindi; bulut silme işlemi daha sonra tekrar denenmeli.'
+                    : 'Local data erased; cloud deletion should be retried later.',
               ),
             ),
           );
@@ -463,7 +465,11 @@ class _VisualCheckUpAppState extends State<VisualCheckUpApp>
               theme: AppTheme.light(),
               darkTheme: AppTheme.dark(),
               themeMode: themeMode,
-              builder: (context, child) => Stack(
+              builder: (context, child) {
+                LocaleController.setResolvedLanguageCode(
+                  Localizations.localeOf(context).languageCode,
+                );
+                return Stack(
                 children: [
                   child ?? const SizedBox.shrink(),
                   Positioned(
@@ -485,7 +491,8 @@ class _VisualCheckUpAppState extends State<VisualCheckUpApp>
                     ),
                   ),
                 ],
-              ),
+                );
+              },
               home: AnimatedSwitcher(
                 duration: const Duration(milliseconds: 350),
                 child: KeyedSubtree(
