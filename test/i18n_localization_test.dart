@@ -186,6 +186,14 @@ void main() {
       await tester.tap(settingsAccordion);
       await tester.pumpAndSettle();
 
+      expect(
+        find.descendant(
+          of: find.byType(Drawer),
+          matching: find.text('App Language'),
+        ),
+        findsNothing,
+      );
+
       final settingsTile = find.text('Settings (Permissions & Language)');
       await tester.scrollUntilVisible(
         settingsTile,

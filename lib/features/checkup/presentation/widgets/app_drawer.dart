@@ -117,7 +117,6 @@ class _AppDrawerState extends State<AppDrawer> {
 
   AuthUser get currentUser => widget.currentUser;
   ThemeController get themeController => widget.themeController;
-  LocaleController? get localeController => widget.localeController;
   VoidCallback? get onOpenSettings => widget.onOpenSettings;
   VoidCallback get onOpenSkinModule => widget.onOpenSkinModule;
   ValueChanged<CheckCategory>? get onOpenCategory => widget.onOpenCategory;
@@ -216,11 +215,6 @@ class _AppDrawerState extends State<AppDrawer> {
       CheckCategory.stool,
     ];
 
-    final activeLangLabel = localeController?.value == null
-        ? l10n.languageSystem
-        : LocaleController.optionForCode(
-            localeController!.value!.languageCode,
-          ).nativeName;
     final isTr = context.l10n.localeName == 'tr';
     final hideReal = widget.communityProfile?.hideRealName == true;
     final headerDisplayName = hideReal
@@ -1237,8 +1231,14 @@ class _AppDrawerState extends State<AppDrawer> {
                           title: l10n.menuSectionSettings,
                           icon: Icons.settings_outlined,
                           accentColor: const Color(0xFF8B5CF6),
-                          badgeText:
-                              widget.onOpenFeatureWizard != null ? '7' : '6',
+                          badgeText: '${[
+                            if (widget.onOpenFeatureWizard != null) 1,
+                            if (onOpenSettings != null) 1,
+                            1, // AI & Privacy
+                            1, // Medical Disclaimer
+                            1, // Appearance Theme
+                            1, // About Us
+                          ].length}',
                           initiallyExpanded: false,
                           children: [
                             if (widget.onOpenFeatureWizard != null)
@@ -1261,43 +1261,6 @@ class _AppDrawerState extends State<AppDrawer> {
                                 accentColor: const Color(0xFF64748B),
                                 onTap: () =>
                                     _closeAndRun(context, onOpenSettings!),
-                              ),
-                            if (localeController != null)
-                              ListTile(
-                                dense: true,
-                                contentPadding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 2,
-                                ),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(14),
-                                ),
-                                leading: const _PastelIconBox(
-                                  color: Color(0xFF0284C7),
-                                  child: Icon(
-                                    Icons.language_rounded,
-                                    size: 19,
-                                    color: Color(0xFF0284C7),
-                                  ),
-                                ),
-                                title: Text(
-                                  l10n.menuLanguage,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w700,
-                                    fontSize: 13.5,
-                                  ),
-                                ),
-                                trailing: Text(
-                                  activeLangLabel,
-                                  style: theme.textTheme.labelMedium?.copyWith(
-                                    color: colorScheme.primary,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                                onTap: () => LanguagePickerSheet.show(
-                                  context,
-                                  localeController: localeController!,
-                                ),
                               ),
                             _DrawerTile(
                               icon: Icons.auto_awesome_outlined,
