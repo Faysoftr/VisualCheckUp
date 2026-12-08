@@ -3,6 +3,7 @@ import 'dart:isolate';
 
 import 'package:flutter/material.dart';
 import 'package:image/image.dart' as img;
+import 'package:visualcheckup/core/l10n/locale_controller.dart';
 
 /// Objective constitutive skin-tone categories derived from CIE L*a*b*
 /// Individual Typology Angle (Chardon / Del Bino ISO-24444 standard):
@@ -18,19 +19,20 @@ enum FitzpatrickPhototype {
 
 extension FitzpatrickPhototypeX on FitzpatrickPhototype {
   String get shortLabel {
+    final isTr = LocaleController.isActiveTurkish;
     switch (this) {
       case FitzpatrickPhototype.veryLight:
-        return 'Tip I (Çok Açık)';
+        return isTr ? 'Tip I (Çok Açık)' : 'Type I (Very Light)';
       case FitzpatrickPhototype.light:
-        return 'Tip II (Açık)';
+        return isTr ? 'Tip II (Açık)' : 'Type II (Light)';
       case FitzpatrickPhototype.intermediate:
-        return 'Tip III (Buğday)';
+        return isTr ? 'Tip III (Buğday)' : 'Type III (Intermediate)';
       case FitzpatrickPhototype.tan:
-        return 'Tip IV (Esmer)';
+        return isTr ? 'Tip IV (Esmer)' : 'Type IV (Tan)';
       case FitzpatrickPhototype.brown:
-        return 'Tip V (Koyu Esmer)';
+        return isTr ? 'Tip V (Koyu Esmer)' : 'Type V (Brown)';
       case FitzpatrickPhototype.dark:
-        return 'Tip VI (Çok Koyu)';
+        return isTr ? 'Tip VI (Çok Koyu)' : 'Type VI (Very Dark)';
     }
   }
 
@@ -293,6 +295,7 @@ class ColorCalibrator {
     LightingCast lightingCast = LightingCast.neutral;
     String? lightingNote;
 
+    final isTr = LocaleController.isActiveTurkish;
     if (useWhiteReference) {
       final refStats = _sampleTrimmedBox(image, whiteBox);
       whiteRefColor = refStats.color;
@@ -305,29 +308,36 @@ class ColorCalibrator {
       if (gains != null) {
         whiteBalanceApplied = true;
         lightingNote = switch (lightingCast) {
-          LightingCast.warmYellow =>
-            'Sarı ortam ışığı algılandı ve beyaz referans ile dengelendi.',
-          LightingCast.coolBlue =>
-            'Soğuk/mavi ortam ışığı algılandı ve beyaz referans ile dengelendi.',
-          LightingCast.neutral =>
-            'Beyaz referans ile renk dengesi kalibre edildi.',
-          LightingCast.tooDark =>
-            'Beyaz referans alanı karanlık; kalibrasyon sınırlı uygulandı.',
+          LightingCast.warmYellow => isTr
+              ? 'Sarı ortam ışığı algılandı ve beyaz referans ile dengelendi.'
+              : 'Warm yellow ambient light detected and balanced via white reference.',
+          LightingCast.coolBlue => isTr
+              ? 'Soğuk/mavi ortam ışığı algılandı ve beyaz referans ile dengelendi.'
+              : 'Cool/blue ambient light detected and balanced via white reference.',
+          LightingCast.neutral => isTr
+              ? 'Beyaz referans ile renk dengesi kalibre edildi.'
+              : 'Color balance calibrated using white reference.',
+          LightingCast.tooDark => isTr
+              ? 'Beyaz referans alanı karanlık; kalibrasyon sınırlı uygulandı.'
+              : 'White reference area is dark; limited calibration applied.',
         };
       } else {
-        lightingNote =
-            'Beyaz referans kutusu yeterince beyaz veya aydınlık değildi; ham görüntü kullanıldı.';
+        lightingNote = isTr
+            ? 'Beyaz referans kutusu yeterince beyaz veya aydınlık değildi; ham görüntü kullanıldı.'
+            : 'White reference box was not bright or neutral enough; raw frame used.';
       }
     } else {
       // Estimate ambient lighting cast from brightest 10% pixels across frame.
       final bright = _sampleBrightestHighlights(image);
       lightingCast = _detectCastFromWhiteRgb(bright.$1, bright.$2, bright.$3);
       if (lightingCast == LightingCast.warmYellow) {
-        lightingNote =
-            'Sıcak (sarı) ortam ışığı algılandı; renk tonu olduğundan daha sarı görünebilir.';
+        lightingNote = isTr
+            ? 'Sıcak (sarı) ortam ışığı algılandı; renk tonu olduğundan daha sarı görünebilir.'
+            : 'Warm (yellow) ambient light detected; color tone may appear slightly more yellow.';
       } else if (lightingCast == LightingCast.coolBlue) {
-        lightingNote =
-            'Soğuk (mavi) ortam ışığı algılandı; renk tonu olduğundan daha soğuk/morumsu görünebilir.';
+        lightingNote = isTr
+            ? 'Soğuk (mavi) ortam ışığı algılandı; renk tonu olduğundan daha soğuk/morumsu görünebilir.'
+            : 'Cool (blue) ambient light detected; color tone may appear slightly cooler/purplish.';
       }
     }
 
@@ -586,6 +596,7 @@ class ColorCalibrator {
 
   /// Evaluates ambient lighting quality, color temperature balance, and glare.
   static LightingQualityReport evaluateLightingQuality(img.Image image) {
+    final isTr = LocaleController.isActiveTurkish;
     final bright = _sampleBrightestHighlights(image);
     final targetStats = _sampleTrimmedBox(image, mainTargetBox);
     final lum =
@@ -598,8 +609,10 @@ class ColorCalibrator {
     if (lum < 42) {
       return LightingQualityReport(
         status: LightingQualityStatus.insufficientLight,
-        title: 'Işık Yetersiz',
-        guidance: 'Daha aydınlık bir ortama geçin veya oda ışığını açın.',
+        title: isTr ? 'Işık Yetersiz' : 'Insufficient Light',
+        guidance: isTr
+            ? 'Daha aydınlık bir ortama geçin veya oda ışığını açın.'
+            : 'Move to a brighter area or turn on indoor lighting.',
         luminance: lum,
         colorTempRatio: rBratio,
         isOptimal: false,
@@ -610,9 +623,10 @@ class ColorCalibrator {
     if (targetStats.glareRatio > 0.35) {
       return LightingQualityReport(
         status: LightingQualityStatus.excessiveGlare,
-        title: 'Parlama / Yansıma Yüksek',
-        guidance:
-            'Açıyı hafifçe değiştirerek parlak yüzey yansımasını azaltın.',
+        title: isTr ? 'Parlama / Yansıma Yüksek' : 'High Glare / Reflection',
+        guidance: isTr
+            ? 'Açıyı hafifçe değiştirerek parlak yüzey yansımasını azaltın.'
+            : 'Tilt the camera slightly to reduce surface glare.',
         luminance: lum,
         colorTempRatio: rBratio,
         isOptimal: false,
@@ -624,9 +638,12 @@ class ColorCalibrator {
     if (cast == LightingCast.warmYellow) {
       return LightingQualityReport(
         status: LightingQualityStatus.warmYellow,
-        title: 'Sıcak / Sarı Işık Algılandı',
-        guidance:
-            'Doğal gün ışığına geçin veya alttaki beyaz referans kutusunu kullanın.',
+        title: isTr
+            ? 'Sıcak / Sarı Işık Algılandı'
+            : 'Warm / Yellow Light Detected',
+        guidance: isTr
+            ? 'Doğal gün ışığına geçin veya alttaki beyaz referans kutusunu kullanın.'
+            : 'Move to natural daylight or use the white reference box below.',
         luminance: lum,
         colorTempRatio: rBratio,
         isOptimal: false,
@@ -635,9 +652,10 @@ class ColorCalibrator {
     } else if (cast == LightingCast.coolBlue) {
       return LightingQualityReport(
         status: LightingQualityStatus.coolBlue,
-        title: 'Soğuk / Mavi Işık',
-        guidance:
-            'Beyaz referans kutusu kullanarak renk dengesini kalibre edin.',
+        title: isTr ? 'Soğuk / Mavi Işık' : 'Cool / Blue Light',
+        guidance: isTr
+            ? 'Beyaz referans kutusu kullanarak renk dengesini kalibre edin.'
+            : 'Calibrate color balance using the white reference box.',
         luminance: lum,
         colorTempRatio: rBratio,
         isOptimal: false,
@@ -647,8 +665,12 @@ class ColorCalibrator {
 
     return LightingQualityReport(
       status: LightingQualityStatus.ideal,
-      title: 'İdeal Işık ve Renk Dengesi',
-      guidance: 'Aydınlatma ve renk dengesi muayene için uygun.',
+      title: isTr
+          ? 'İdeal Işık ve Renk Dengesi'
+          : 'Ideal Lighting & Color Balance',
+      guidance: isTr
+          ? 'Aydınlatma ve renk dengesi muayene için uygun.'
+          : 'Lighting and color balance are suitable for screening.',
       luminance: lum,
       colorTempRatio: rBratio,
       isOptimal: true,

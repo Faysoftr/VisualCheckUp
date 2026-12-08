@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:cloud_functions/cloud_functions.dart';
+import 'package:visualcheckup/core/ads/mobile_ad_widgets.dart';
 import 'package:visualcheckup/core/iap/in_app_purchase_service.dart';
 import 'package:visualcheckup/core/l10n/locale_controller.dart';
 import 'package:visualcheckup/core/l10n/l10n_extensions.dart';
@@ -68,6 +69,9 @@ class VisualCheckUpApp extends StatefulWidget {
 
 class _VisualCheckUpAppState extends State<VisualCheckUpApp>
     with WidgetsBindingObserver {
+  static final ThemeData _lightTheme = AppTheme.light();
+  static final ThemeData _darkTheme = AppTheme.dark();
+
   final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
   late final AuthService _authService;
   late final ThemeController _themeController;
@@ -179,6 +183,10 @@ class _VisualCheckUpAppState extends State<VisualCheckUpApp>
             .initialize(subRepo: SubscriptionRepository())
             .catchError((_) {}),
       );
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        unawaited(MobileAdsBootstrap.ensureInitialized());
+      });
     }
     unawaited(_initAlarmsAsync());
   }
@@ -462,8 +470,8 @@ class _VisualCheckUpAppState extends State<VisualCheckUpApp>
               locale: locale,
               supportedLocales: AppLocalizations.supportedLocales,
               localizationsDelegates: AppLocalizations.localizationsDelegates,
-              theme: AppTheme.light(),
-              darkTheme: AppTheme.dark(),
+              theme: _lightTheme,
+              darkTheme: _darkTheme,
               themeMode: themeMode,
               builder: (context, child) {
                 LocaleController.setResolvedLanguageCode(
@@ -494,7 +502,7 @@ class _VisualCheckUpAppState extends State<VisualCheckUpApp>
                 );
               },
               home: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 350),
+                duration: const Duration(milliseconds: 200),
                 child: KeyedSubtree(
                   key: ValueKey<String>(
                     !_splashCompleted

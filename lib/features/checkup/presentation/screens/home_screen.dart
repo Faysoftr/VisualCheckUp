@@ -224,13 +224,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           useFirebase: widget.adminRepository?.useFirebase ?? true,
         );
     ContestRepository.revisionNotifier.addListener(_loadContests);
-    _loadContests();
     HealthCommunityRepository.profileRevisionNotifier.addListener(
       _loadMyCommunityProfile,
     );
-    _loadMyCommunityProfile();
     unawaited(PedometerService.instance.ensureLoaded());
     unawaited(WaterRepository().consumePendingWidgetWater());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      unawaited(_loadContests());
+      unawaited(_loadMyCommunityProfile());
+    });
     _bootstrap();
   }
 
@@ -348,12 +351,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     _didPrecacheDrawerAssets = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
+      final isDark = Theme.of(context).brightness == Brightness.dark;
       precacheImage(
-        const AssetImage(HealthDrawerBackground.lightAssetPath),
-        context,
-      );
-      precacheImage(
-        const AssetImage(HealthDrawerBackground.darkAssetPath),
+        AssetImage(
+          isDark
+              ? HealthDrawerBackground.darkAssetPath
+              : HealthDrawerBackground.lightAssetPath,
+        ),
         context,
       );
     });
@@ -1337,152 +1341,149 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                         parent: AlwaysScrollableScrollPhysics(),
                       ),
                       slivers: [
-                        SliverToBoxAdapter(
-                          child: Padding(
-                            padding: const EdgeInsets.fromLTRB(16, 8, 16, 14),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                // 0. Admin-managed Global Announcement & Top Health Banner
-                                GlobalAnnouncementBanner(
-                                  repository: widget.adminRepository,
-                                  margin: const EdgeInsets.only(bottom: 10),
+                        SliverPadding(
+                          padding: const EdgeInsets.fromLTRB(16, 8, 16, 14),
+                          sliver: SliverList(
+                            delegate: SliverChildListDelegate([
+                              // 0. Admin-managed Global Announcement & Top Health Banner
+                              GlobalAnnouncementBanner(
+                                repository: widget.adminRepository,
+                                margin: const EdgeInsets.only(bottom: 10),
+                              ),
+                              HealthPromotionBanner(
+                                placement: PromotionPlacement.homeTop,
+                                repository: widget.adminRepository,
+                                margin: const EdgeInsets.only(bottom: 10),
+                              ),
+                              if (_activeContest != null &&
+                                  _dismissedContestIds.contains(
+                                    _activeContest!.id,
+                                  ))
+                                HomeActiveContestBanner(
+                                  contest: _activeContest!,
+                                  onJoin: () =>
+                                      _openContestGameplay(_activeContest!),
                                 ),
-                                HealthPromotionBanner(
-                                  placement: PromotionPlacement.homeTop,
-                                  repository: widget.adminRepository,
-                                  margin: const EdgeInsets.only(bottom: 10),
-                                ),
-                                if (_activeContest != null &&
-                                    _dismissedContestIds.contains(
-                                      _activeContest!.id,
-                                    ))
-                                  HomeActiveContestBanner(
-                                    contest: _activeContest!,
-                                    onJoin: () =>
-                                        _openContestGameplay(_activeContest!),
-                                  ),
 
-                                // 1. Signature Deep-Teal Gradient Hero Card
-                                _HeroWellnessCard(
-                                  greeting: _greetingText(context),
-                                  providerLabel: widget.currentUser.provider
-                                      .localizedLabel(l10n),
-                                  disclaimer: l10n.disclaimerShort,
-                                  checksCount: _allHistory.length,
-                                  labsCount: _labReportCount,
-                                  vitalsCount: _vitalsCount,
-                                  checksLabel: l10n.menuHistory,
-                                  labsLabel: l10n.menuLabReports,
-                                  vitalsLabel: l10n.menuVitalsTracker,
-                                  streakDays: _sobrietyState
-                                      .smokeCurrentDayNumber(DateTime.now()),
-                                  onTapChecks: _openHistory,
-                                  onTapLabs: _openLabReports,
-                                  onTapVitals: () => _openVitalsTracker(),
+                              // 1. Signature Deep-Teal Gradient Hero Card
+                              _HeroWellnessCard(
+                                greeting: _greetingText(context),
+                                providerLabel: widget.currentUser.provider
+                                    .localizedLabel(l10n),
+                                disclaimer: l10n.disclaimerShort,
+                                checksCount: _allHistory.length,
+                                labsCount: _labReportCount,
+                                vitalsCount: _vitalsCount,
+                                checksLabel: l10n.menuHistory,
+                                labsLabel: l10n.menuLabReports,
+                                vitalsLabel: l10n.menuVitalsTracker,
+                                streakDays: _sobrietyState
+                                    .smokeCurrentDayNumber(DateTime.now()),
+                                onTapChecks: _openHistory,
+                                onTapLabs: _openLabReports,
+                                onTapVitals: () => _openVitalsTracker(),
+                              ),
+                              const SizedBox(height: 12),
+
+                              // 1a2. Hidden Dynamic Promo / Partner Card Slot 1 (Top)
+                              DynamicPromoSlotCard(
+                                key: const Key('home_hidden_slot_1'),
+                                placement: PromotionPlacement.homeSlot1,
+                                repository: widget.adminRepository,
+                                margin: const EdgeInsets.only(bottom: 12),
+                              ),
+
+                              // 1b. Glowing Daily Health Quote / Tip of the Day Card
+                              const SfbDailyHealthTipCard(),
+                              const SizedBox(height: 14),
+                              HealthPromotionBanner(
+                                placement:
+                                    PromotionPlacement.homeAfterDailyTip,
+                                repository: widget.adminRepository,
+                                margin: const EdgeInsets.only(bottom: 12),
+                              ),
+
+                              // 1b2. Contest Results Cards (Dart / First-Click / Password / Interaction)
+                              if (_homeResultContests.isNotEmpty) ...[
+                                HomeContestResultsSection(
+                                  contests: _homeResultContests,
+                                  winnersByContest: _homeContestWinners,
+                                  onOpenAllResults: _openContestHistory,
+                                ),
+                                const SizedBox(height: 2),
+                              ],
+
+                              // 1c. Customizable Health Quick Widgets Hub (Pedometer, Sobriety, Vitals, Alarms)
+                              HealthQuickWidgetsHub(
+                                onOpenPedometer: _openPedometer,
+                                onOpenSobriety: _openSobrietyTracker,
+                                onOpenVitals: () => _openVitalsTracker(),
+                                onOpenAlarms: _openMedicationReminders,
+                                onOpenWater: _openWaterTracker,
+                                vitalsRepository: _labsVitalsRepository,
+                                medicationRepository: _medicationRepository,
+                              ),
+                              const SizedBox(height: 14),
+
+                              // 2. Elevated Modern Follow-Up Plan Card
+                              if (isFeatureOn(
+                                PersonalHealthFeature.followUpPlan,
+                              )) ...[
+                                _FollowUpModernCard(
+                                  title: l10n.followUpCardTitle,
+                                  editLabel: l10n.followUpSelectEdit,
+                                  startLabel: l10n.followUpStart,
+                                  emptyHint: l10n.followUpEmptyHint,
+                                  nextTrack: nextTrack,
+                                  trackTitle: nextTrack?.track.localizedTitle(
+                                    l10n,
+                                  ),
+                                  statusLabel: nextTrack
+                                      ?.localizedStatusLabel(l10n),
+                                  onEdit: _openFollowUpPlan,
+                                  onStart: nextTrack == null
+                                      ? null
+                                      : () => _startTrack(nextTrack.track),
                                 ),
                                 const SizedBox(height: 12),
-
-                                // 1a2. Hidden Dynamic Promo / Partner Card Slot 1 (Top)
-                                DynamicPromoSlotCard(
-                                  key: const Key('home_hidden_slot_1'),
-                                  placement: PromotionPlacement.homeSlot1,
-                                  repository: widget.adminRepository,
-                                  margin: const EdgeInsets.only(bottom: 12),
-                                ),
-
-                                // 1b. Glowing Daily Health Quote / Tip of the Day Card
-                                const SfbDailyHealthTipCard(),
-                                const SizedBox(height: 14),
-                                HealthPromotionBanner(
-                                  placement:
-                                      PromotionPlacement.homeAfterDailyTip,
-                                  repository: widget.adminRepository,
-                                  margin: const EdgeInsets.only(bottom: 12),
-                                ),
-
-                                // 1b2. Contest Results Cards (Dart / First-Click / Password / Interaction)
-                                if (_homeResultContests.isNotEmpty) ...[
-                                  HomeContestResultsSection(
-                                    contests: _homeResultContests,
-                                    winnersByContest: _homeContestWinners,
-                                    onOpenAllResults: _openContestHistory,
-                                  ),
-                                  const SizedBox(height: 2),
-                                ],
-
-                                // 1c. Customizable Health Quick Widgets Hub (Pedometer, Sobriety, Vitals, Alarms)
-                                HealthQuickWidgetsHub(
-                                  onOpenPedometer: _openPedometer,
-                                  onOpenSobriety: _openSobrietyTracker,
-                                  onOpenVitals: () => _openVitalsTracker(),
-                                  onOpenAlarms: _openMedicationReminders,
-                                  onOpenWater: _openWaterTracker,
-                                  vitalsRepository: _labsVitalsRepository,
-                                  medicationRepository: _medicationRepository,
-                                ),
-                                const SizedBox(height: 14),
-
-                                // 2. Elevated Modern Follow-Up Plan Card
-                                if (isFeatureOn(
-                                  PersonalHealthFeature.followUpPlan,
-                                )) ...[
-                                  _FollowUpModernCard(
-                                    title: l10n.followUpCardTitle,
-                                    editLabel: l10n.followUpSelectEdit,
-                                    startLabel: l10n.followUpStart,
-                                    emptyHint: l10n.followUpEmptyHint,
-                                    nextTrack: nextTrack,
-                                    trackTitle: nextTrack?.track.localizedTitle(
-                                      l10n,
-                                    ),
-                                    statusLabel: nextTrack
-                                        ?.localizedStatusLabel(l10n),
-                                    onEdit: _openFollowUpPlan,
-                                    onStart: nextTrack == null
-                                        ? null
-                                        : () => _startTrack(nextTrack.track),
-                                  ),
-                                  const SizedBox(height: 12),
-                                ],
-
-                                // 2b. Prominent Medication & Alarm Reminder Banner Card
-                                if (isFeatureOn(
-                                  PersonalHealthFeature.medicationAlarms,
-                                )) ...[
-                                  _MedicationQuickBanner(
-                                    title: l10n.medTitle,
-                                    subtitle: _activeMedCount == 0
-                                        ? l10n.medHomeCardEmpty
-                                        : _todayMedReminders.isNotEmpty
-                                        ? l10n.medHomeCardTodaySummary(
-                                            _todayMedTakenCount,
-                                            _todayMedReminders.length,
-                                          )
-                                        : l10n.medHomeCardActiveCount(
-                                            _activeMedCount,
-                                          ),
-                                    badgeCount: _activeMedCount,
-                                    onTap: _openMedicationReminders,
-                                  ),
-                                  const SizedBox(height: 18),
-                                ],
-
-                                // 3. Editorial Section Header for Categories
-                                HealthPromotionBanner(
-                                  placement:
-                                      PromotionPlacement.homeBeforeCategories,
-                                  repository: widget.adminRepository,
-                                  margin: const EdgeInsets.only(bottom: 14),
-                                ),
-                                _SectionHeader(
-                                  title: l10n.homeCategoriesTitle,
-                                  subtitle: l10n.homeCategoriesSubtitle,
-                                  badgeText:
-                                      '${CheckCategory.values.length + 1}',
-                                ),
                               ],
-                            ),
+
+                              // 2b. Prominent Medication & Alarm Reminder Banner Card
+                              if (isFeatureOn(
+                                PersonalHealthFeature.medicationAlarms,
+                              )) ...[
+                                _MedicationQuickBanner(
+                                  title: l10n.medTitle,
+                                  subtitle: _activeMedCount == 0
+                                      ? l10n.medHomeCardEmpty
+                                      : _todayMedReminders.isNotEmpty
+                                      ? l10n.medHomeCardTodaySummary(
+                                          _todayMedTakenCount,
+                                          _todayMedReminders.length,
+                                        )
+                                      : l10n.medHomeCardActiveCount(
+                                          _activeMedCount,
+                                        ),
+                                  badgeCount: _activeMedCount,
+                                  onTap: _openMedicationReminders,
+                                ),
+                                const SizedBox(height: 18),
+                              ],
+
+                              // 3. Editorial Section Header for Categories
+                              HealthPromotionBanner(
+                                placement:
+                                    PromotionPlacement.homeBeforeCategories,
+                                repository: widget.adminRepository,
+                                margin: const EdgeInsets.only(bottom: 14),
+                              ),
+                              _SectionHeader(
+                                title: l10n.homeCategoriesTitle,
+                                subtitle: l10n.homeCategoriesSubtitle,
+                                badgeText:
+                                    '${CheckCategory.values.length + 1}',
+                              ),
+                            ]),
                           ),
                         ),
 

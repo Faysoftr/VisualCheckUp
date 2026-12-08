@@ -2601,64 +2601,58 @@ class AppLocalizationsZh extends AppLocalizations {
   String get commPreviewMyProfile => '预览我的主页';
 
   @override
-  String get safetyContentBlocked =>
-      'This text contains inappropriate language, insults, or restricted content and cannot be posted.';
+  String get safetyContentBlocked => '此文本包含不当语言、侮辱或受限内容，无法发布。';
 
   @override
-  String get safetyImageBlocked =>
-      'This image did not pass safety verification and could not be uploaded.';
+  String get safetyImageBlocked => '此图片未通过安全验证，无法上传。';
 
   @override
-  String get safetyAccountSuspended =>
-      'Your community access is temporarily suspended due to safety policy violations.';
+  String get safetyAccountSuspended => '由于违反安全政策，您的社区访问权限已被暂时暂停。';
 
   @override
   String get proMenuTitle => 'VisualCheckUp Pro';
 
   @override
-  String get proMenuSubtitle =>
-      'Unlimited lab analyses & ad-free health tracking';
+  String get proMenuSubtitle => '无限次化验分析与无广告健康追踪';
 
   @override
   String get proPaywallTitle => 'Upgrade to VisualCheckUp Pro';
 
   @override
-  String get proPaywallSubtitle =>
-      'Unlock unlimited lab report analyses, full health trends, and an ad-free experience.';
+  String get proPaywallSubtitle => '解锁无限次化验单分析、完整健康趋势以及完全无广告体验。';
 
   @override
-  String get proPlanMonthly => 'Monthly';
+  String get proPlanMonthly => '按月订阅';
 
   @override
-  String get proPlanYearly => 'Yearly';
+  String get proPlanYearly => '按年订阅';
 
   @override
-  String get proSaveBadge => 'Best Value • Save 42%';
+  String get proSaveBadge => '超值推荐 • 省 42%';
 
   @override
-  String get proPerMonth => '/ month';
+  String get proPerMonth => '/ 月';
 
   @override
-  String get proPerYear => '/ year';
+  String get proPerYear => '/ 年';
 
   @override
-  String get proBenefitUnlimitedLabs => 'Unlimited blood & lab report analyses';
+  String get proBenefitUnlimitedLabs => '无限次血液及化验报告分析';
 
   @override
-  String get proBenefitAiInsights => 'Unlimited AI PDF & photo lab extraction';
+  String get proBenefitAiInsights => '无限次 AI PDF 与拍照化验单提取';
 
   @override
-  String get proBenefitAdFree => 'Completely ad-free experience';
+  String get proBenefitAdFree => '完全无广告体验';
 
   @override
-  String get proBenefitDoctorPriority =>
-      'Priority verified doctor search & follow-up requests';
+  String get proBenefitDoctorPriority => '优先搜索认证医生与随访请求';
 
   @override
   String get proSubscribeButton => 'Activate VisualCheckUp Pro';
 
   @override
-  String get proRestoreButton => 'Restore Purchases';
+  String get proRestoreButton => '恢复购买';
 
   @override
   String get proActiveBadge => 'VisualCheckUp Pro Active';
@@ -2669,7 +2663,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String labFreeQuotaBanner(int remaining, int limit) {
-    return 'Free Lab Analyses This Month: $remaining / $limit';
+    return '本月免费化验分析：$remaining / $limit';
   }
 
   @override
@@ -2677,176 +2671,167 @@ class AppLocalizationsZh extends AppLocalizations {
       'VisualCheckUp Pro • Unlimited Lab Analyses';
 
   @override
-  String get labLimitReachedTitle => 'Monthly Free Lab Limit Reached';
+  String get labLimitReachedTitle => '已达到本月免费化验上限';
 
   @override
   String get labLimitReachedBody =>
       'Free accounts can analyze up to 3 lab reports per month. Upgrade to VisualCheckUp Pro for unlimited analyses.';
 
   @override
-  String get labUpgradeToProBtn => 'Go Pro (Unlimited)';
+  String get labUpgradeToProBtn => '升级 Pro（无限次）';
 
   @override
   String get doctorSearchTitle => '按国家搜索认证医生';
 
   @override
-  String get doctorSearchSubtitle =>
-      'Search licensed doctors by country & specialty for guidance and patient follow-up';
+  String get doctorSearchSubtitle => '按国家和专科搜索执业医生以获取指导和患者随访';
 
   @override
-  String get doctorSearchHomeCta => 'Search Doctors';
+  String get doctorSearchHomeCta => '搜索医生';
 
   @override
   String get doctorApplyCta => '医生入驻申请';
 
   @override
-  String get doctorSearchHint =>
-      'Search by doctor name, city, clinic, or specialty...';
+  String get doctorSearchHint => '按医生姓名、城市、诊所或专科搜索...';
 
   @override
-  String get doctorFilterAllSpecialties => 'All Specialties';
+  String get doctorFilterAllSpecialties => '全部专科';
 
   @override
-  String get doctorFilterFollowUpOnly => 'Patient Follow-Up Open';
+  String get doctorFilterFollowUpOnly => '接受患者随访';
 
   @override
-  String get doctorEmptyResults =>
-      'No verified doctors match your selected country or specialty yet.';
+  String get doctorEmptyResults => '所选国家或专科暂无匹配的认证医生。';
 
   @override
-  String get doctorVerifiedBadge => 'Verified Doctor';
+  String get doctorVerifiedBadge => '认证医生';
 
   @override
-  String get doctorFollowUpBadge => 'Patient Follow-Up';
+  String get doctorFollowUpBadge => '患者随访';
 
   @override
   String doctorExperienceYears(int years) {
-    return '$years yrs exp.';
+    return '$years 年经验';
   }
 
   @override
-  String get doctorRequestFollowUpBtn => 'Request Follow-Up';
+  String get doctorRequestFollowUpBtn => '申请随访';
 
   @override
-  String get doctorFollowUpDialogTitle => 'Request Patient Follow-Up';
+  String get doctorFollowUpDialogTitle => '申请患者随访';
 
   @override
-  String get doctorFollowUpNoteHint =>
-      'Briefly describe your chronic condition or follow-up goal...';
+  String get doctorFollowUpNoteHint => '简要描述您的慢性状况或随访目标...';
 
   @override
-  String get doctorFollowUpSent =>
-      'Your patient follow-up request has been sent to the doctor!';
+  String get doctorFollowUpSent => '您的患者随访请求已发送给医生！';
 
   @override
-  String get doctorApplicationTitle => 'Verified Doctor Application';
+  String get doctorApplicationTitle => '认证医生申请';
 
   @override
   String get doctorApplicationSubtitle =>
       'Join VisualCheckUp\'s global doctor directory to guide patients and offer structured follow-ups.';
 
   @override
-  String get doctorFieldTitle => 'Medical Title';
+  String get doctorFieldTitle => '医学职称';
 
   @override
-  String get doctorFieldFullName => 'Full Name';
+  String get doctorFieldFullName => '姓名';
 
   @override
-  String get doctorFieldSpecialty => 'Medical Specialty';
+  String get doctorFieldSpecialty => '医学专科';
 
   @override
-  String get doctorFieldClinic => 'Hospital / Clinic Name';
+  String get doctorFieldClinic => '医院 / 诊所名称';
 
   @override
-  String get doctorFieldLicense => 'Medical License / Diploma No';
+  String get doctorFieldLicense => '执业医师证 / 学历编号';
 
   @override
-  String get doctorFieldExperience => 'Years of Experience';
+  String get doctorFieldExperience => '从业年限';
 
   @override
-  String get doctorFieldBio => 'Professional Bio & Clinical Focus';
+  String get doctorFieldBio => '专业简介与临床方向';
 
   @override
-  String get doctorToggleFollowUp => 'Accept Patient Follow-Up Requests';
+  String get doctorToggleFollowUp => '接受患者随访请求';
 
   @override
-  String get doctorUploadDocBtn => 'Upload Diploma / License Photo (Optional)';
+  String get doctorUploadDocBtn => '上传执业证书 / 学历照片（可选）';
 
   @override
-  String get doctorPlanSectionTitle => 'Doctor Directory Membership Plan';
+  String get doctorPlanSectionTitle => '医生名录会员方案';
 
   @override
-  String get doctorPlanMonthlyTitle => 'Doctor Standard (Monthly)';
+  String get doctorPlanMonthlyTitle => '医生标准版（按月）';
 
   @override
-  String get doctorPlanMonthlyDesc =>
-      'Verified badge, country & specialty listing, direct patient chat';
+  String get doctorPlanMonthlyDesc => '认证徽章、国家与专科展示、与患者直接对话';
 
   @override
-  String get doctorPlanYearlyTitle => 'Doctor Pro + Follow-Up (Yearly)';
+  String get doctorPlanYearlyTitle => '医生 Pro + 随访（按年）';
 
   @override
-  String get doctorPlanYearlyDesc =>
-      'Priority country ranking, structured patient follow-ups, unlimited connections';
+  String get doctorPlanYearlyDesc => '国家优先展示、结构化患者随访、无限联系';
 
   @override
-  String get doctorSubmitApplicationBtn => 'Submit Doctor Application';
+  String get doctorSubmitApplicationBtn => '提交医生申请';
 
   @override
-  String get doctorApplicationSubmitted =>
-      'Your doctor application has been submitted for admin verification!';
+  String get doctorApplicationSubmitted => '您的医生申请已提交管理员审核！';
 
   @override
-  String get doctorApplicationPendingBadge =>
-      'Application Pending Verification';
+  String get doctorApplicationPendingBadge => '申请审核中';
 
   @override
   String get adminTabDoctors => '医生';
 
   @override
-  String get adminApproveDoctor => 'Approve';
+  String get adminApproveDoctor => '批准';
 
   @override
-  String get adminRejectDoctor => 'Reject';
+  String get adminRejectDoctor => '拒绝';
 
   @override
-  String get adminNoDoctorApps => 'No doctor applications yet.';
+  String get adminNoDoctorApps => '暂无医生申请。';
 
   @override
-  String get specInternalMedicine => 'Internal Medicine';
+  String get specInternalMedicine => '内科';
 
   @override
-  String get specCardiology => 'Cardiology';
+  String get specCardiology => '心内科';
 
   @override
-  String get specDermatology => 'Dermatology';
+  String get specDermatology => '皮肤科';
 
   @override
-  String get specEndocrinology => 'Endocrinology';
+  String get specEndocrinology => '内分泌科';
 
   @override
-  String get specNeurology => 'Neurology';
+  String get specNeurology => '神经内科';
 
   @override
-  String get specOphthalmology => 'Ophthalmology';
+  String get specOphthalmology => '眼科';
 
   @override
-  String get specPediatrics => 'Pediatrics';
+  String get specPediatrics => '儿科';
 
   @override
-  String get specFamilyMedicine => 'Family Medicine';
+  String get specFamilyMedicine => '全科医学';
 
   @override
-  String get specNutritionDietetics => 'Nutrition & Dietetics';
+  String get specNutritionDietetics => '营养与膳食科';
 
   @override
-  String get specPsychiatry => 'Psychiatry';
+  String get specPsychiatry => '精神心理科';
 
   @override
-  String get specPulmonology => 'Pulmonology';
+  String get specPulmonology => '呼吸内科';
 
   @override
-  String get specNephrology => 'Nephrology';
+  String get specNephrology => '肾内科';
 
   @override
   String get dailyHealthTipTitle => '每日健康小贴士';

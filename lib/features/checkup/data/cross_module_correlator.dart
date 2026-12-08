@@ -1,4 +1,5 @@
 import 'package:intl/intl.dart';
+import 'package:visualcheckup/core/l10n/locale_controller.dart';
 import 'package:visualcheckup/features/checkup/domain/analysis_result.dart';
 import 'package:visualcheckup/features/checkup/domain/check_category.dart';
 import 'package:visualcheckup/features/labs_vitals/domain/lab_models.dart';
@@ -29,6 +30,7 @@ class CrossModuleHealthCorrelator {
     List<BloodSugarReading> sugarReadings = const [],
     List<AnalysisResult> visualHistory = const [],
   }) {
+    final isTr = LocaleController.isActiveTurkish;
     final insights = <CrossModuleInsight>[];
     final df = DateFormat('dd.MM.yyyy');
     final visualText =
@@ -72,6 +74,12 @@ class CrossModuleHealthCorrelator {
             visualText.contains('beyaz') ||
             visualText.contains('yarık') ||
             visualText.contains('çatlak') ||
+            visualText.contains('pale') ||
+            visualText.contains('anemia') ||
+            visualText.contains('brittle') ||
+            visualText.contains('spoon') ||
+            visualText.contains('fissure') ||
+            visualText.contains('crack') ||
             (visualResult.category != CheckCategory.eye &&
                 visualResult.riskLevel != RiskLevel.normal);
 
@@ -81,10 +89,13 @@ class CrossModuleHealthCorrelator {
               .join(', ');
           insights.add(
             CrossModuleInsight(
-              title: 'Kan Tahliliyle Örtüşen Bulgu (Demir / Vitamin Profili)',
-              detail:
-                  '$labDateStr tarihli tahlilinizde düşük görünen $markerText değerleri, tırnak/dil/göz kapağı/yüzdeki solukluk, kırılganlık veya çatlak görünümüyle ilişkili olabilir. İki kaydı doktorunuza birlikte göstermeniz faydalı olur.',
-              sourceLabel: 'Tahlil • $labDateStr',
+              title: isTr
+                  ? 'Kan Tahliliyle Örtüşen Bulgu (Demir / Vitamin Profili)'
+                  : 'Lab-Correlated Finding (Iron / Vitamin Profile)',
+              detail: isTr
+                  ? '$labDateStr tarihli tahlilinizde düşük görünen $markerText değerleri, tırnak/dil/göz kapağı/yüzdeki solukluk, kırılganlık veya çatlak görünümüyle ilişkili olabilir. İki kaydı doktorunuza birlikte göstermeniz faydalı olur.'
+                  : 'Low $markerText levels in your $labDateStr lab report may relate to pallor, brittleness, or fissuring across nail, tongue, eyelid, or facial cues. Sharing both records with your physician may be helpful.',
+              sourceLabel: isTr ? 'Tahlil • $labDateStr' : 'Lab • $labDateStr',
             ),
           );
         }
@@ -99,18 +110,24 @@ class CrossModuleHealthCorrelator {
           if (isHigh('AST')) byCode['AST']!,
           if (isHigh('GGT')) byCode['GGT']!,
         ];
-        final visualYellow =
-            visualText.contains('sarı') || visualText.contains('koyu');
+        final visualYellow = visualText.contains('sarı') ||
+            visualText.contains('koyu') ||
+            visualText.contains('yellow') ||
+            visualText.contains('jaundice') ||
+            visualText.contains('dark');
         if (highLiver.isNotEmpty && visualYellow) {
           final markerText = highLiver
               .map((e) => '${e.code} (${e.formattedValue})')
               .join(', ');
           insights.add(
             CrossModuleInsight(
-              title: 'Karaciğer Enzimleriyle Birlikte Değerlendirme',
-              detail:
-                  '$labDateStr tarihli tahlilinizde yüksek saptanan $markerText değerleri varken göz akında, ciltte veya idrarda sarımsı/koyu ton görülmesi hekim değerlendirmesi gerektirir.',
-              sourceLabel: 'Tahlil • $labDateStr',
+              title: isTr
+                  ? 'Karaciğer Enzimleriyle Birlikte Değerlendirme'
+                  : 'Review Together with Liver Enzymes',
+              detail: isTr
+                  ? '$labDateStr tarihli tahlilinizde yüksek saptanan $markerText değerleri varken göz akında, ciltte veya idrarda sarımsı/koyu ton görülmesi hekim değerlendirmesi gerektirir.'
+                  : 'Elevated $markerText values in your $labDateStr report alongside yellowish or dark tones in the sclera, skin, or urine warrant medical evaluation.',
+              sourceLabel: isTr ? 'Tahlil • $labDateStr' : 'Lab • $labDateStr',
             ),
           );
         }
@@ -131,10 +148,13 @@ class CrossModuleHealthCorrelator {
               .join(', ');
           insights.add(
             CrossModuleInsight(
-              title: 'Enfeksiyon / İltihap Belirteçleriyle Bağlantı',
-              detail:
-                  '$labDateStr tarihli tahlilinizde yüksek görünen $markerText değerleriyle bu görsel bulgu (kızarıklık/pas/hassasiyet) aynı döneme denk geliyor olabilir.',
-              sourceLabel: 'Tahlil • $labDateStr',
+              title: isTr
+                  ? 'Enfeksiyon / İltihap Belirteçleriyle Bağlantı'
+                  : 'Link with Infection / Inflammation Markers',
+              detail: isTr
+                  ? '$labDateStr tarihli tahlilinizde yüksek görünen $markerText değerleriyle bu görsel bulgu (kızarıklık/pas/hassasiyet) aynı döneme denk geliyor olabilir.'
+                  : 'Elevated $markerText levels in your $labDateStr report may coincide with this visual cue (redness, coating, or irritation).',
+              sourceLabel: isTr ? 'Tahlil • $labDateStr' : 'Lab • $labDateStr',
             ),
           );
         }
@@ -146,15 +166,19 @@ class CrossModuleHealthCorrelator {
             visualResult.category == CheckCategory.skinCondition ||
             visualResult.category == CheckCategory.urine) {
           final markers = [
-            if (isHigh('GLU')) 'Glukoz (${byCode['GLU']!.formattedValue})',
+            if (isHigh('GLU'))
+              '${isTr ? 'Glukoz' : 'Glucose'} (${byCode['GLU']!.formattedValue})',
             if (isHigh('HBA1C')) 'HbA1c (${byCode['HBA1C']!.formattedValue})',
           ].join(', ');
           insights.add(
             CrossModuleInsight(
-              title: 'Kan Şekeri Profiliyle İlişkili Takip',
-              detail:
-                  '$labDateStr tarihli tahlilinizde yüksek olan $markers nedeniyle ağız/dil kuruluğu, cilt hassasiyeti ve idrar rengi takibi önemlidir.',
-              sourceLabel: 'Tahlil • $labDateStr',
+              title: isTr
+                  ? 'Kan Şekeri Profiliyle İlişkili Takip'
+                  : 'Blood Sugar Profile Follow-Up',
+              detail: isTr
+                  ? '$labDateStr tarihli tahlilinizde yüksek olan $markers nedeniyle ağız/dil kuruluğu, cilt hassasiyeti ve idrar rengi takibi önemlidir.'
+                  : 'Due to elevated $markers in your $labDateStr report, monitoring dry mouth/tongue, skin sensitivity, and urine color is important.',
+              sourceLabel: isTr ? 'Tahlil • $labDateStr' : 'Lab • $labDateStr',
             ),
           );
         }
@@ -170,12 +194,16 @@ class CrossModuleHealthCorrelator {
             ..sort((a, b) => b.recordedAt.compareTo(a.recordedAt)))
           .first;
       if (latestBp.systolic >= 140 || latestBp.diastolic >= 90) {
+        final bpDate = df.format(latestBp.recordedAt);
         insights.add(
           CrossModuleInsight(
-            title: 'Yüksek Tansiyon Kaydıyla Birlikte Değerlendirin',
-            detail:
-                '${df.format(latestBp.recordedAt)} tarihli son tansiyon ölçümünüz ${latestBp.formatted} (${latestBp.category.label}). Göz kanlanması veya yüzde kızarıklık eşlik ediyorsa tansiyonunuzu tekrar ölçmeniz önerilir.',
-            sourceLabel: 'Tansiyon • ${df.format(latestBp.recordedAt)}',
+            title: isTr
+                ? 'Yüksek Tansiyon Kaydıyla Birlikte Değerlendirin'
+                : 'Review Alongside Elevated Blood Pressure Log',
+            detail: isTr
+                ? '$bpDate tarihli son tansiyon ölçümünüz ${latestBp.formatted} (${latestBp.category.label}). Göz kanlanması veya yüzde kızarıklık eşlik ediyorsa tansiyonunuzu tekrar ölçmeniz önerilir.'
+                : 'Your latest blood pressure log on $bpDate was ${latestBp.formatted} (${_localizedBpCategoryLabel(latestBp.category, isTr)}). If eye redness or facial flushing persists, consider rechecking your blood pressure.',
+            sourceLabel: isTr ? 'Tansiyon • $bpDate' : 'BP • $bpDate',
           ),
         );
       }
@@ -189,12 +217,16 @@ class CrossModuleHealthCorrelator {
             ..sort((a, b) => b.recordedAt.compareTo(a.recordedAt)))
           .first;
       if (latestSugar.valueMgDl >= 180) {
+        final sugarDate = df.format(latestSugar.recordedAt);
         insights.add(
           CrossModuleInsight(
-            title: 'Yüksek Şeker Ölçümüyle İlişki',
-            detail:
-                '${df.format(latestSugar.recordedAt)} tarihli kan şekeri ölçümünüz ${latestSugar.formatted}. Yüksek şeker dönemlerinde ağız kuruluğu ve sıvı ihtiyacı artabilir.',
-            sourceLabel: 'Kan Şekeri • ${df.format(latestSugar.recordedAt)}',
+            title: isTr
+                ? 'Yüksek Şeker Ölçümüyle İlişki'
+                : 'Link with Elevated Blood Sugar Reading',
+            detail: isTr
+                ? '$sugarDate tarihli kan şekeri ölçümünüz ${latestSugar.formatted}. Yüksek şeker dönemlerinde ağız kuruluğu ve sıvı ihtiyacı artabilir.'
+                : 'Your blood sugar reading on $sugarDate was ${latestSugar.formatted}. Dry mouth and hydration needs can increase during high glucose periods.',
+            sourceLabel: isTr ? 'Kan Şekeri • $sugarDate' : 'Blood Sugar • $sugarDate',
           ),
         );
       }
@@ -220,33 +252,37 @@ class CrossModuleHealthCorrelator {
       // 7a. Hepatobiliary / Jaundice Triad: Eye/Face yellow + Dark urine / Clay stool
       final currentJaundiceCue =
           (visualResult.category == CheckCategory.eye &&
-                  hasAnyCue(visualResult, ['sarı', 'jaundice'])) ||
+                  hasAnyCue(visualResult, ['sarı', 'yellow', 'jaundice'])) ||
               (visualResult.category == CheckCategory.urine &&
-                  hasAnyCue(visualResult, ['kehribar', 'çay', 'dark_amber'])) ||
+                  hasAnyCue(visualResult, ['kehribar', 'çay', 'amber', 'dark_amber'])) ||
               (visualResult.category == CheckCategory.stool &&
-                  hasAnyCue(visualResult, ['kil', 'beyaz', 'pale_clay'])) ||
+                  hasAnyCue(visualResult, ['kil', 'beyaz', 'clay', 'pale_clay'])) ||
               (visualResult.category == CheckCategory.face &&
-                  hasAnyCue(visualResult, ['sarı', 'jaundice']));
+                  hasAnyCue(visualResult, ['sarı', 'yellow', 'jaundice']));
       if (currentJaundiceCue) {
         final partner = recentOthers.where((r) {
           if (r.category == CheckCategory.eye || r.category == CheckCategory.face) {
-            return hasAnyCue(r, ['sarı', 'jaundice']);
+            return hasAnyCue(r, ['sarı', 'yellow', 'jaundice']);
           }
           if (r.category == CheckCategory.urine) {
-            return hasAnyCue(r, ['kehribar', 'çay', 'dark_amber']);
+            return hasAnyCue(r, ['kehribar', 'çay', 'amber', 'dark_amber']);
           }
           if (r.category == CheckCategory.stool) {
-            return hasAnyCue(r, ['kil', 'beyaz', 'pale_clay']);
+            return hasAnyCue(r, ['kil', 'beyaz', 'clay', 'pale_clay']);
           }
           return false;
         }).firstOrNull;
         if (partner != null) {
+          final partnerDate = df.format(partner.createdAt);
           insights.add(
             CrossModuleInsight(
-              title: 'Çoklu Modül Sarılık / Safra Yolu Uyarısı',
-              detail:
-                  '${partner.category.title} kaydınızdaki "${partner.summaryTitle}" bulgusu ile bugünkü ${visualResult.category.title} bulgunuz birlikte görüldüğünde karaciğer/safra yolu (bilirubin) değerlendirmesi için gecikmeden Dahiliye uzmanına başvurmanız önerilir.',
-              sourceLabel: 'Çapraz Görsel • ${df.format(partner.createdAt)}',
+              title: isTr
+                  ? 'Çoklu Modül Sarılık / Safra Yolu Uyarısı'
+                  : 'Multi-Module Jaundice / Biliary Awareness Alert',
+              detail: isTr
+                  ? '${partner.category.title} kaydınızdaki "${partner.summaryTitle}" bulgusu ile bugünkü ${visualResult.category.title} bulgunuz birlikte görüldüğünde karaciğer/safra yolu (bilirubin) değerlendirmesi için gecikmeden Dahiliye uzmanına başvurmanız önerilir.'
+                  : 'Seeing a flagged cue in your ${_localizedCategoryTitle(partner.category, isTr)} log alongside today\'s ${_localizedCategoryTitle(visualResult.category, isTr)} finding suggests consulting an internal medicine physician promptly for liver/biliary (bilirubin) evaluation.',
+              sourceLabel: isTr ? 'Çapraz Görsel • $partnerDate' : 'Cross-Check • $partnerDate',
             ),
           );
         }
@@ -261,9 +297,12 @@ class CrossModuleHealthCorrelator {
             'soluk',
             'anemi',
             'pale',
+            'anemia',
             'conjunctiva_pallor',
             'kaşık',
+            'spoon',
             'yarık',
+            'fissure',
           ]);
       if (currentAnemiaCue) {
         final partner = recentOthers.where((r) {
@@ -275,18 +314,25 @@ class CrossModuleHealthCorrelator {
                 'soluk',
                 'anemi',
                 'pale',
+                'anemia',
                 'conjunctiva_pallor',
                 'kaşık',
+                'spoon',
                 'yarık',
+                'fissure',
               ]);
         }).firstOrNull;
         if (partner != null) {
+          final partnerDate = df.format(partner.createdAt);
           insights.add(
             CrossModuleInsight(
-              title: 'Çoklu Bölge Anemi (Kansızlık) Ön Farkındalığı',
-              detail:
-                  'Hem ${partner.category.title} hem de ${visualResult.category.title} taramalarında solukluk/eksiklik ipucu saptandı. Birden fazla bölgede solukluk görülmesi tam kan sayımı (HGB, Ferritin, Demir, B12, Folat) kontrolünü destekler.',
-              sourceLabel: 'Çapraz Görsel • ${df.format(partner.createdAt)}',
+              title: isTr
+                  ? 'Çoklu Bölge Anemi (Kansızlık) Ön Farkındalığı'
+                  : 'Multi-Site Pallor / Anemia Awareness',
+              detail: isTr
+                  ? 'Hem ${partner.category.title} hem de ${visualResult.category.title} taramalarında solukluk/eksiklik ipucu saptandı. Birden fazla bölgede solukluk görülmesi tam kan sayımı (HGB, Ferritin, Demir, B12, Folat) kontrolünü destekler.'
+                  : 'Pallor or deficiency cues appeared across both ${_localizedCategoryTitle(partner.category, isTr)} and ${_localizedCategoryTitle(visualResult.category, isTr)} checks. Multi-site pallor supports discussing a CBC, ferritin, iron, B12, and folate check with your clinician.',
+              sourceLabel: isTr ? 'Çapraz Görsel • $partnerDate' : 'Cross-Check • $partnerDate',
             ),
           );
         }
@@ -296,21 +342,25 @@ class CrossModuleHealthCorrelator {
       final currentCyanosisCue = (visualResult.category == CheckCategory.nail ||
               visualResult.category == CheckCategory.tongue ||
               visualResult.category == CheckCategory.face) &&
-          hasAnyCue(visualResult, ['mor', 'mavi', 'siyanoz', 'cyanot']);
+          hasAnyCue(visualResult, ['mor', 'mavi', 'siyanoz', 'cyanot', 'purple', 'blue']);
       if (currentCyanosisCue) {
         final partner = recentOthers.where((r) {
           return (r.category == CheckCategory.nail ||
                   r.category == CheckCategory.tongue ||
                   r.category == CheckCategory.face) &&
-              hasAnyCue(r, ['mor', 'mavi', 'siyanoz', 'cyanot']);
+              hasAnyCue(r, ['mor', 'mavi', 'siyanoz', 'cyanot', 'purple', 'blue']);
         }).firstOrNull;
         if (partner != null) {
+          final partnerDate = df.format(partner.createdAt);
           insights.add(
             CrossModuleInsight(
-              title: 'Çoklu Bölge Morarma (Oksijenlenme / Dolaşım Uyarısı)',
-              detail:
-                  'Hem ${partner.category.title} hem de ${visualResult.category.title} kayıtlarında mor/mavimsi ton saptandı. Nefes darlığı, çarpıntı veya göğüs rahatsızlığı eşlik ediyorsa acil tıbbi değerlendirme alın.',
-              sourceLabel: 'Çapraz Görsel • ${df.format(partner.createdAt)}',
+              title: isTr
+                  ? 'Çoklu Bölge Morarma (Oksijenlenme / Dolaşım Uyarısı)'
+                  : 'Multi-Site Bluish / Circulation Alert',
+              detail: isTr
+                  ? 'Hem ${partner.category.title} hem de ${visualResult.category.title} kayıtlarında mor/mavimsi ton saptandı. Nefes darlığı, çarpıntı veya göğüs rahatsızlığı eşlik ediyorsa acil tıbbi değerlendirme alın.'
+                  : 'Bluish or purplish tones were detected across both ${_localizedCategoryTitle(partner.category, isTr)} and ${_localizedCategoryTitle(visualResult.category, isTr)} checks. Seek urgent medical care if accompanied by shortness of breath, palpitations, or chest discomfort.',
+              sourceLabel: isTr ? 'Çapraz Görsel • $partnerDate' : 'Cross-Check • $partnerDate',
             ),
           );
         }
@@ -318,5 +368,46 @@ class CrossModuleHealthCorrelator {
     }
 
     return insights;
+  }
+
+  static String _localizedBpCategoryLabel(
+    BloodPressureCategory category,
+    bool isTr,
+  ) {
+    if (isTr) return category.label;
+    switch (category) {
+      case BloodPressureCategory.low:
+        return 'Low Blood Pressure';
+      case BloodPressureCategory.normal:
+        return 'Normal Range';
+      case BloodPressureCategory.elevated:
+        return 'Elevated';
+      case BloodPressureCategory.highStage1:
+        return 'Stage 1 High';
+      case BloodPressureCategory.highStage2:
+        return 'Stage 2 High';
+      case BloodPressureCategory.crisis:
+        return 'Hypertensive Crisis';
+    }
+  }
+
+  static String _localizedCategoryTitle(CheckCategory category, bool isTr) {
+    if (isTr) return category.title;
+    switch (category) {
+      case CheckCategory.eye:
+        return 'Eye (Sclera)';
+      case CheckCategory.nail:
+        return 'Nail';
+      case CheckCategory.tongue:
+        return 'Tongue';
+      case CheckCategory.face:
+        return 'Face & Skin';
+      case CheckCategory.skinCondition:
+        return 'Skin Conditions';
+      case CheckCategory.urine:
+        return 'Urine Color';
+      case CheckCategory.stool:
+        return 'Stool Color';
+    }
   }
 }

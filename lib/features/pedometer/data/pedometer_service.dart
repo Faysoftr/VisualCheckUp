@@ -139,12 +139,17 @@ class PedometerService extends ChangeNotifier {
     } catch (_) {}
   }
 
+  Permission get _motionPermission =>
+      (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS)
+          ? Permission.sensors
+          : Permission.activityRecognition;
+
   Future<bool> requestSensorPermissionIfNeeded() async {
     if (kIsWeb) return true;
     try {
-      var status = await Permission.activityRecognition.status;
+      var status = await _motionPermission.status;
       if (status.isDenied) {
-        status = await Permission.activityRecognition.request();
+        status = await _motionPermission.request();
       }
       _permissionGranted = status.isGranted || status.isLimited;
       _permissionPermanentlyDenied = status.isPermanentlyDenied;
@@ -172,7 +177,7 @@ class PedometerService extends ChangeNotifier {
     var permFlippedToGranted = false;
     if (!kIsWeb) {
       try {
-        final status = await Permission.activityRecognition.status;
+        final status = await _motionPermission.status;
         final granted = status.isGranted || status.isLimited;
         final permanentlyDenied = status.isPermanentlyDenied;
         permFlippedToGranted = !_permissionGranted && granted;

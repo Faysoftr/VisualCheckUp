@@ -1075,12 +1075,12 @@ class FitzpatrickScaleCard extends StatelessWidget {
   const FitzpatrickScaleCard({super.key});
 
   static const _tiers = [
-    (type: 'I', label: 'Çok Açık', ita: '>55°', color: Color(0xFFF6DFCF)),
-    (type: 'II', label: 'Açık', ita: '41–55°', color: Color(0xFFEDCBB1)),
-    (type: 'III', label: 'Buğday', ita: '28–41°', color: Color(0xFFDCAD88)),
-    (type: 'IV', label: 'Esmer', ita: '10–28°', color: Color(0xFFC18B60)),
-    (type: 'V', label: 'Koyu', ita: '-30–10°', color: Color(0xFF8C5A3C)),
-    (type: 'VI', label: 'Çok Koyu', ita: '<-30°', color: Color(0xFF4F3122)),
+    (type: 'I', ita: '>55°', color: Color(0xFFF6DFCF)),
+    (type: 'II', ita: '41–55°', color: Color(0xFFEDCBB1)),
+    (type: 'III', ita: '28–41°', color: Color(0xFFDCAD88)),
+    (type: 'IV', ita: '10–28°', color: Color(0xFFC18B60)),
+    (type: 'V', ita: '-30–10°', color: Color(0xFF8C5A3C)),
+    (type: 'VI', ita: '<-30°', color: Color(0xFF4F3122)),
   ];
 
   @override

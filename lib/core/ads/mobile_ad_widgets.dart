@@ -5,6 +5,7 @@ import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:visualcheckup/core/ads/ad_ids.dart';
 import 'package:visualcheckup/core/l10n/l10n_extensions.dart';
+import 'package:visualcheckup/core/l10n/locale_controller.dart';
 
 /// Ensures [MobileAds.instance.initialize] finishes once before any ad loads.
 class MobileAdsBootstrap {
@@ -141,7 +142,9 @@ class _AdMobBannerWidgetState extends State<AdMobBannerWidget> {
             setState(() {
               _bannerAd = null;
               _loaded = false;
-              _errorMessage = 'Kod ${error.code}: ${error.message}';
+              _errorMessage = LocaleController.isActiveTurkish
+                  ? 'Kod ${error.code}: ${error.message}'
+                  : 'Code ${error.code}: ${error.message}';
             });
             if (!_retried) {
               _retried = true;

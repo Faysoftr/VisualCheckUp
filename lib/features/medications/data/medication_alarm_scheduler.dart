@@ -323,7 +323,7 @@ class LocalMedicationAlarmScheduler implements MedicationAlarmScheduler {
       priority: Priority.max,
       category: AndroidNotificationCategory.alarm,
       audioAttributesUsage: AudioAttributesUsage.alarm,
-      fullScreenIntent: true,
+      fullScreenIntent: false,
       autoCancel: true,
       visibility: NotificationVisibility.public,
       playSound: reminder.soundEnabled,

@@ -164,6 +164,11 @@ void main() {
 
       // Automatically picks English from phone locale (including Follow-Up track!)
       expect(find.text('Hello, Alex'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Personal Follow-Up Plan'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.text('Personal Follow-Up Plan'), findsOneWidget);
       expect(find.text('Weekly Eye (Sclera) Check'), findsOneWidget);
 

@@ -6,7 +6,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:visualcheckup/app.dart';
-import 'package:visualcheckup/core/ads/mobile_ad_widgets.dart';
 import 'package:visualcheckup/features/auth/data/auth_service.dart';
 import 'package:visualcheckup/features/auth/data/firebase_social_auth_adapter.dart';
 
@@ -37,8 +36,6 @@ Future<void> main() async {
       return Firebase.app();
     }),
   );
-
-  unawaited(MobileAdsBootstrap.ensureInitialized());
 
   runApp(
     ProviderScope(

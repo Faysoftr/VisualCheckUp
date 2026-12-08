@@ -1,5 +1,5 @@
 import 'dart:math' as math;
-import 'dart:ui' show ImageFilter, PlatformDispatcher;
+import 'dart:ui' show PlatformDispatcher;
 
 import 'package:flutter/material.dart';
 import 'package:visualcheckup/l10n/generated/app_localizations.dart';
@@ -12,7 +12,7 @@ class SplashScreen extends StatefulWidget {
   const SplashScreen({
     super.key,
     required this.onComplete,
-    this.duration = const Duration(milliseconds: 2200),
+    this.duration = const Duration(milliseconds: 1100),
   });
 
   final VoidCallback onComplete;
@@ -168,87 +168,84 @@ class _SplashScreenState extends State<SplashScreen>
                           borderRadius: const BorderRadius.vertical(
                             top: Radius.circular(28),
                           ),
-                          child: BackdropFilter(
-                            filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-                            child: Container(
-                              key: const Key('splash_tagline_card'),
-                              width: double.infinity,
-                              padding: EdgeInsets.fromLTRB(
-                                20,
-                                18,
-                                20,
-                                math.max(
-                                  20.0,
-                                  MediaQuery.paddingOf(context).bottom + 14.0,
-                                ),
+                          child: Container(
+                            key: const Key('splash_tagline_card'),
+                            width: double.infinity,
+                            padding: EdgeInsets.fromLTRB(
+                              20,
+                              18,
+                              20,
+                              math.max(
+                                20.0,
+                                MediaQuery.paddingOf(context).bottom + 14.0,
                               ),
-                              decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  begin: Alignment.topCenter,
-                                  end: Alignment.bottomCenter,
-                                  colors: [
-                                    const Color(0xFF2B2E33)
-                                        .withValues(alpha: 0.52),
-                                    const Color(0xFF141B20)
-                                        .withValues(alpha: 0.72),
-                                  ],
-                                ),
-                                borderRadius: const BorderRadius.vertical(
-                                  top: Radius.circular(28),
-                                ),
-                                border: Border.all(
-                                  color: Colors.white.withValues(alpha: 0.30),
-                                  width: 1.0,
-                                ),
-                              ),
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  taglineChild!,
-                                  const SizedBox(height: 14),
-                                  ClipRRect(
-                                    borderRadius: BorderRadius.circular(4),
-                                    child: SizedBox(
-                                      height: 3.5,
-                                      width: 140,
-                                      child: Stack(
-                                        children: [
-                                          Container(
-                                            color: Colors.white
-                                                .withValues(alpha: 0.20),
-                                          ),
-                                          FractionallySizedBox(
-                                            alignment: Alignment.centerLeft,
-                                            widthFactor:
-                                                (t / 0.92).clamp(0.0, 1.0),
-                                            child: Container(
-                                              decoration: BoxDecoration(
-                                                gradient: const LinearGradient(
-                                                  colors: [
-                                                    Color(0xFF00F2FE),
-                                                    Color(0xFFFF1E56),
-                                                  ],
-                                                ),
-                                                boxShadow: [
-                                                  BoxShadow(
-                                                    color: const Color(
-                                                            0xFF00F2FE)
-                                                        .withValues(
-                                                            alpha: 0.6 +
-                                                                0.4 * pulse),
-                                                    blurRadius: 8,
-                                                    spreadRadius: 1,
-                                                  ),
-                                                ],
-                                              ),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
+                            ),
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                colors: [
+                                  const Color(0xFF2B2E33)
+                                      .withValues(alpha: 0.76),
+                                  const Color(0xFF141B20)
+                                      .withValues(alpha: 0.88),
                                 ],
                               ),
+                              borderRadius: const BorderRadius.vertical(
+                                top: Radius.circular(28),
+                              ),
+                              border: Border.all(
+                                color: Colors.white.withValues(alpha: 0.30),
+                                width: 1.0,
+                              ),
+                            ),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                taglineChild!,
+                                const SizedBox(height: 14),
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(4),
+                                  child: SizedBox(
+                                    height: 3.5,
+                                    width: 140,
+                                    child: Stack(
+                                      children: [
+                                        Container(
+                                          color: Colors.white
+                                              .withValues(alpha: 0.20),
+                                        ),
+                                        FractionallySizedBox(
+                                          alignment: Alignment.centerLeft,
+                                          widthFactor:
+                                              (t / 0.92).clamp(0.0, 1.0),
+                                          child: Container(
+                                            decoration: BoxDecoration(
+                                              gradient: const LinearGradient(
+                                                colors: [
+                                                  Color(0xFF00F2FE),
+                                                  Color(0xFFFF1E56),
+                                                ],
+                                              ),
+                                              boxShadow: [
+                                                BoxShadow(
+                                                  color:
+                                                      const Color(0xFF00F2FE)
+                                                          .withValues(
+                                                              alpha: 0.6 +
+                                                                  0.4 * pulse),
+                                                  blurRadius: 8,
+                                                  spreadRadius: 1,
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         ),

@@ -2674,63 +2674,63 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get safetyContentBlocked =>
-      'This text contains inappropriate language, insults, or restricted content and cannot be posted.';
+      'इस टेक्स्ट में अनुचित भाषा, अपमान या प्रतिबंधित सामग्री है और इसे पोस्ट नहीं किया जा सकता।';
 
   @override
   String get safetyImageBlocked =>
-      'This image did not pass safety verification and could not be uploaded.';
+      'यह छवि सुरक्षा जांच में पास नहीं हुई और अपलोड नहीं की जा सकी।';
 
   @override
   String get safetyAccountSuspended =>
-      'Your community access is temporarily suspended due to safety policy violations.';
+      'सुरक्षा नीति के उल्लंघन के कारण आपकी कम्युनिटी पहुंच अस्थायी रूप से निलंबित कर दी गई है।';
 
   @override
   String get proMenuTitle => 'VisualCheckUp Pro';
 
   @override
   String get proMenuSubtitle =>
-      'Unlimited lab analyses & ad-free health tracking';
+      'असीमित लैब विश्लेषण और विज्ञापन-मुक्त स्वास्थ्य ट्रैकिंग';
 
   @override
   String get proPaywallTitle => 'Upgrade to VisualCheckUp Pro';
 
   @override
   String get proPaywallSubtitle =>
-      'Unlock unlimited lab report analyses, full health trends, and an ad-free experience.';
+      'असीमित लैब रिपोर्ट विश्लेषण, पूर्ण स्वास्थ्य रुझान और विज्ञापन-मुक्त अनुभव अनलॉक करें।';
 
   @override
-  String get proPlanMonthly => 'Monthly';
+  String get proPlanMonthly => 'मासिक';
 
   @override
-  String get proPlanYearly => 'Yearly';
+  String get proPlanYearly => 'वार्षिक';
 
   @override
-  String get proSaveBadge => 'Best Value • Save 42%';
+  String get proSaveBadge => 'सर्वोत्तम मूल्य • 42% बचाएं';
 
   @override
-  String get proPerMonth => '/ month';
+  String get proPerMonth => '/ माह';
 
   @override
-  String get proPerYear => '/ year';
+  String get proPerYear => '/ वर्ष';
 
   @override
-  String get proBenefitUnlimitedLabs => 'Unlimited blood & lab report analyses';
+  String get proBenefitUnlimitedLabs => 'असीमित रक्त और लैब रिपोर्ट विश्लेषण';
 
   @override
-  String get proBenefitAiInsights => 'Unlimited AI PDF & photo lab extraction';
+  String get proBenefitAiInsights => 'असीमित AI PDF और फोटो लैब निष्कर्षण';
 
   @override
-  String get proBenefitAdFree => 'Completely ad-free experience';
+  String get proBenefitAdFree => 'पूरी तरह विज्ञापन-मुक्त अनुभव';
 
   @override
   String get proBenefitDoctorPriority =>
-      'Priority verified doctor search & follow-up requests';
+      'प्राथमिकता सत्यापित डॉक्टर खोज और फॉलो-अप अनुरोध';
 
   @override
   String get proSubscribeButton => 'Activate VisualCheckUp Pro';
 
   @override
-  String get proRestoreButton => 'Restore Purchases';
+  String get proRestoreButton => 'खरीदारी पुनर्स्थापित करें';
 
   @override
   String get proActiveBadge => 'VisualCheckUp Pro Active';
@@ -2741,7 +2741,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String labFreeQuotaBanner(int remaining, int limit) {
-    return 'Free Lab Analyses This Month: $remaining / $limit';
+    return 'इस माह निःशुल्क लैब विश्लेषण: $remaining / $limit';
   }
 
   @override
@@ -2749,176 +2749,176 @@ class AppLocalizationsHi extends AppLocalizations {
       'VisualCheckUp Pro • Unlimited Lab Analyses';
 
   @override
-  String get labLimitReachedTitle => 'Monthly Free Lab Limit Reached';
+  String get labLimitReachedTitle => 'मासिक निःशुल्क लैब सीमा समाप्त हो गई';
 
   @override
   String get labLimitReachedBody =>
       'Free accounts can analyze up to 3 lab reports per month. Upgrade to VisualCheckUp Pro for unlimited analyses.';
 
   @override
-  String get labUpgradeToProBtn => 'Go Pro (Unlimited)';
+  String get labUpgradeToProBtn => 'Pro पर जाएं (असीमित)';
 
   @override
   String get doctorSearchTitle => 'देश के अनुसार डॉक्टर खोजें';
 
   @override
   String get doctorSearchSubtitle =>
-      'Search licensed doctors by country & specialty for guidance and patient follow-up';
+      'मार्गदर्शन और रोगी फॉलो-अप के लिए देश और विशेषज्ञता के अनुसार लाइसेंस प्राप्त डॉक्टर खोजें';
 
   @override
-  String get doctorSearchHomeCta => 'Search Doctors';
+  String get doctorSearchHomeCta => 'डॉक्टर खोजें';
 
   @override
   String get doctorApplyCta => 'डॉक्टर आवेदन';
 
   @override
   String get doctorSearchHint =>
-      'Search by doctor name, city, clinic, or specialty...';
+      'डॉक्टर का नाम, शहर, क्लिनिक या विशेषज्ञता खोजें...';
 
   @override
-  String get doctorFilterAllSpecialties => 'All Specialties';
+  String get doctorFilterAllSpecialties => 'सभी विशेषज्ञताएं';
 
   @override
-  String get doctorFilterFollowUpOnly => 'Patient Follow-Up Open';
+  String get doctorFilterFollowUpOnly => 'रोगी फॉलो-अप खुला';
 
   @override
   String get doctorEmptyResults =>
-      'No verified doctors match your selected country or specialty yet.';
+      'आपके चुने हुए देश या विशेषज्ञता से मेल खाने वाला कोई सत्यापित डॉक्टर अभी उपलब्ध नहीं है।';
 
   @override
-  String get doctorVerifiedBadge => 'Verified Doctor';
+  String get doctorVerifiedBadge => 'सत्यापित डॉक्टर';
 
   @override
-  String get doctorFollowUpBadge => 'Patient Follow-Up';
+  String get doctorFollowUpBadge => 'रोगी फॉलो-अप';
 
   @override
   String doctorExperienceYears(int years) {
-    return '$years yrs exp.';
+    return '$years वर्ष अनुभव';
   }
 
   @override
-  String get doctorRequestFollowUpBtn => 'Request Follow-Up';
+  String get doctorRequestFollowUpBtn => 'फॉलो-अप का अनुरोध करें';
 
   @override
-  String get doctorFollowUpDialogTitle => 'Request Patient Follow-Up';
+  String get doctorFollowUpDialogTitle => 'रोगी फॉलो-अप का अनुरोध';
 
   @override
   String get doctorFollowUpNoteHint =>
-      'Briefly describe your chronic condition or follow-up goal...';
+      'अपनी दीर्घकालिक स्थिति या फॉलो-अप लक्ष्य संक्षेप में लिखें...';
 
   @override
   String get doctorFollowUpSent =>
-      'Your patient follow-up request has been sent to the doctor!';
+      'आपका रोगी फॉलो-अप अनुरोध डॉक्टर को भेज दिया गया है!';
 
   @override
-  String get doctorApplicationTitle => 'Verified Doctor Application';
+  String get doctorApplicationTitle => 'सत्यापित डॉक्टर आवेदन';
 
   @override
   String get doctorApplicationSubtitle =>
       'Join VisualCheckUp\'s global doctor directory to guide patients and offer structured follow-ups.';
 
   @override
-  String get doctorFieldTitle => 'Medical Title';
+  String get doctorFieldTitle => 'चिकित्सा उपाधि';
 
   @override
-  String get doctorFieldFullName => 'Full Name';
+  String get doctorFieldFullName => 'पूरा नाम';
 
   @override
-  String get doctorFieldSpecialty => 'Medical Specialty';
+  String get doctorFieldSpecialty => 'चिकित्सा विशेषज्ञता';
 
   @override
-  String get doctorFieldClinic => 'Hospital / Clinic Name';
+  String get doctorFieldClinic => 'अस्पताल / क्लिनिक का नाम';
 
   @override
-  String get doctorFieldLicense => 'Medical License / Diploma No';
+  String get doctorFieldLicense => 'मेडिकल लाइसेंस / डिप्लोमा नंबर';
 
   @override
-  String get doctorFieldExperience => 'Years of Experience';
+  String get doctorFieldExperience => 'अनुभव के वर्ष';
 
   @override
-  String get doctorFieldBio => 'Professional Bio & Clinical Focus';
+  String get doctorFieldBio => 'पेशेवर परिचय और नैदानिक फोकस';
 
   @override
-  String get doctorToggleFollowUp => 'Accept Patient Follow-Up Requests';
+  String get doctorToggleFollowUp => 'रोगी फॉलो-अप अनुरोध स्वीकार करें';
 
   @override
-  String get doctorUploadDocBtn => 'Upload Diploma / License Photo (Optional)';
+  String get doctorUploadDocBtn =>
+      'डिप्लोमा / लाइसेंस फोटो अपलोड करें (वैकल्पिक)';
 
   @override
-  String get doctorPlanSectionTitle => 'Doctor Directory Membership Plan';
+  String get doctorPlanSectionTitle => 'डॉक्टर निर्देशिका सदस्यता योजना';
 
   @override
-  String get doctorPlanMonthlyTitle => 'Doctor Standard (Monthly)';
+  String get doctorPlanMonthlyTitle => 'डॉक्टर स्टैंडर्ड (मासिक)';
 
   @override
   String get doctorPlanMonthlyDesc =>
-      'Verified badge, country & specialty listing, direct patient chat';
+      'सत्यापित बैज, देश और विशेषज्ञता सूची, सीधी रोगी चैट';
 
   @override
-  String get doctorPlanYearlyTitle => 'Doctor Pro + Follow-Up (Yearly)';
+  String get doctorPlanYearlyTitle => 'डॉक्टर Pro + फॉलो-अप (वार्षिक)';
 
   @override
   String get doctorPlanYearlyDesc =>
-      'Priority country ranking, structured patient follow-ups, unlimited connections';
+      'देश में प्राथमिकता रैंकिंग, व्यवस्थित रोगी फॉलो-अप, असीमित संपर्क';
 
   @override
-  String get doctorSubmitApplicationBtn => 'Submit Doctor Application';
+  String get doctorSubmitApplicationBtn => 'डॉक्टर आवेदन जमा करें';
 
   @override
   String get doctorApplicationSubmitted =>
-      'Your doctor application has been submitted for admin verification!';
+      'आपका डॉक्टर आवेदन व्यवस्थापक सत्यापन के लिए जमा कर दिया गया है!';
 
   @override
-  String get doctorApplicationPendingBadge =>
-      'Application Pending Verification';
+  String get doctorApplicationPendingBadge => 'आवेदन सत्यापन लंबित है';
 
   @override
   String get adminTabDoctors => 'डॉक्टर';
 
   @override
-  String get adminApproveDoctor => 'Approve';
+  String get adminApproveDoctor => 'स्वीकृत करें';
 
   @override
-  String get adminRejectDoctor => 'Reject';
+  String get adminRejectDoctor => 'अस्वीकार करें';
 
   @override
-  String get adminNoDoctorApps => 'No doctor applications yet.';
+  String get adminNoDoctorApps => 'अभी तक कोई डॉक्टर आवेदन नहीं है।';
 
   @override
-  String get specInternalMedicine => 'Internal Medicine';
+  String get specInternalMedicine => 'आंतरिक चिकित्सा';
 
   @override
-  String get specCardiology => 'Cardiology';
+  String get specCardiology => 'हृदय रोग विज्ञान (कार्डियोलॉजी)';
 
   @override
-  String get specDermatology => 'Dermatology';
+  String get specDermatology => 'चर्म रोग विज्ञान (डर्मेटोलॉजी)';
 
   @override
-  String get specEndocrinology => 'Endocrinology';
+  String get specEndocrinology => 'अंतःस्राविकी (एंडोक्रिनोलॉजी)';
 
   @override
-  String get specNeurology => 'Neurology';
+  String get specNeurology => 'तंत्रिका विज्ञान (न्यूरोलॉजी)';
 
   @override
-  String get specOphthalmology => 'Ophthalmology';
+  String get specOphthalmology => 'नेत्र विज्ञान (ऑप्थल्मोलॉजी)';
 
   @override
-  String get specPediatrics => 'Pediatrics';
+  String get specPediatrics => 'बाल रोग (पीडियाट्रिक्स)';
 
   @override
-  String get specFamilyMedicine => 'Family Medicine';
+  String get specFamilyMedicine => 'पारिवारिक चिकित्सा';
 
   @override
-  String get specNutritionDietetics => 'Nutrition & Dietetics';
+  String get specNutritionDietetics => 'पोषण एवं आहार विज्ञान';
 
   @override
-  String get specPsychiatry => 'Psychiatry';
+  String get specPsychiatry => 'मनोरोग विज्ञान';
 
   @override
-  String get specPulmonology => 'Pulmonology';
+  String get specPulmonology => 'श्वसन रोग विज्ञान (पल्मोनोलॉजी)';
 
   @override
-  String get specNephrology => 'Nephrology';
+  String get specNephrology => 'गुर्दा रोग विज्ञान (नेफ्रोलॉजी)';
 
   @override
   String get dailyHealthTipTitle => 'आज की स्वास्थ्य सलाह';

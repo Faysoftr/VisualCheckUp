@@ -13,65 +13,65 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get disclaimerShort =>
-      'This app does not provide a medical diagnosis; it is for informational and visual self-awareness purposes only.';
+      'Diese App stellt keine medizinische Diagnose; sie dient ausschließlich der Information und visuellen Selbstbeobachtung.';
 
   @override
-  String get disclaimerTitle => 'Important Medical Notice';
+  String get disclaimerTitle => 'Wichtiger medizinischer Hinweis';
 
   @override
   String get disclaimerFull =>
       'VisualCheckUp provides a visual self-awareness pre-assessment based on color and appearance cues. It is not a medical device and never replaces a doctor\'s examination, lab testing, or medical diagnosis.\n\n• Ambient lighting, camera sensors, and screen calibration directly affect color perception.\n• Seek medical attention promptly for severe pain, bleeding, high fever, jaundice, black/clay stools, sudden vision changes, or breathing difficulty.\n• Privacy: Captured images are processed on your device by default.';
 
   @override
-  String get disclaimerAccept => 'I Understand';
+  String get disclaimerAccept => 'Verstanden';
 
   @override
   String get loginTagline =>
-      'Personal visual wellness tracker and doctor visit preparation assistant for skin, moles, and daily signs.';
+      'Persönlicher visueller Gesundheitstracker und Arztbesuch-Assistent für Haut, Muttermale und tägliche Anzeichen.';
 
   @override
-  String get featureColorCalibration => 'Color Calibration';
+  String get featureColorCalibration => 'Farbkalibrierung';
 
   @override
-  String get featurePrivacyFirst => 'Privacy First';
+  String get featurePrivacyFirst => 'Datenschutz zuerst';
 
   @override
-  String get featureOptionalAi => 'Optional AI';
+  String get featureOptionalAi => 'Optionale KI';
 
   @override
-  String get loginCardTitle => 'Continue with your account';
+  String get loginCardTitle => 'Mit Ihrem Konto fortfahren';
 
   @override
   String get loginCardSubtitle =>
-      'Keep your personal color baselines and checkup history organized.';
+      'Behalten Sie Ihre persönlichen Farbwerte und den Checkup-Verlauf übersichtlich im Blick.';
 
   @override
-  String get continueWithApple => 'Continue with Apple';
+  String get continueWithApple => 'Mit Apple fortfahren';
 
   @override
-  String get continueWithGoogle => 'Continue with Google';
+  String get continueWithGoogle => 'Mit Google fortfahren';
 
   @override
   String get orDivider => 'or';
 
   @override
-  String get continueAsGuest => 'Continue as Guest';
+  String get continueAsGuest => 'Als Gast fortfahren';
 
   @override
-  String get guestGreeting => 'Skin & Visual Wellness Tracking';
+  String get guestGreeting => 'Haut- & Visuelle Gesundheitskontrolle';
 
   @override
   String userGreeting(String name) {
-    return 'Hello, $name';
+    return 'Hallo, $name';
   }
 
   @override
   String accountTypeLabel(String provider) {
-    return '$provider Account';
+    return '$provider-Konto';
   }
 
   @override
-  String get localOnlyLabel => 'Stored on this device only';
+  String get localOnlyLabel => 'Nur auf diesem Gerät gespeichert';
 
   @override
   String get menuHome => 'Startseite';
@@ -80,16 +80,16 @@ class AppLocalizationsDe extends AppLocalizations {
   String get menuSectionVisualChecks => 'Visuelle Kontrollen';
 
   @override
-  String get menuSkinGroup => 'Skin (Mole, Wart, Bruise, Spot)';
+  String get menuSkinGroup => 'Haut (Muttermal, Warze, Bluterguss, Fleck)';
 
   @override
-  String get menuSkinGeneral => 'General Skin & Rash';
+  String get menuSkinGeneral => 'Allgemeine Haut & Ausschlag';
 
   @override
   String get menuSectionTracking => 'Tracking, Labor & Vitalwerte';
 
   @override
-  String get menuFollowUpPlan => 'Personal Follow-Up Plan';
+  String get menuFollowUpPlan => 'Persönlicher Verlaufsplan';
 
   @override
   String get menuVitalsTracker => 'Blutdruck & Blutzucker';
@@ -104,16 +104,16 @@ class AppLocalizationsDe extends AppLocalizations {
   String get menuHistory => 'Verlauf';
 
   @override
-  String get menuReferenceGuide => 'Visual Reference Guide';
+  String get menuReferenceGuide => 'Visueller Referenzleitfaden';
 
   @override
   String get menuSectionSettings => 'Einstellungen & Datenschutz';
 
   @override
-  String get menuAiSettings => 'AI & Privacy';
+  String get menuAiSettings => 'KI & Datenschutz';
 
   @override
-  String get menuDisclaimer => 'Medical Disclaimer';
+  String get menuDisclaimer => 'Medizinischer Hinweis';
 
   @override
   String get menuTheme => 'Design';
@@ -122,7 +122,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get themeSystem => 'System';
 
   @override
-  String get themeLight => 'Light';
+  String get themeLight => 'Hell';
 
   @override
   String get themeDark => 'Dark';
@@ -131,35 +131,35 @@ class AppLocalizationsDe extends AppLocalizations {
   String get menuLanguage => 'Sprache';
 
   @override
-  String get languageSystem => 'System Default';
+  String get languageSystem => 'Systemsprache';
 
   @override
-  String get signInGoogleOrApple => 'Sign in with Google or Apple';
+  String get signInGoogleOrApple => 'Mit Google oder Apple anmelden';
 
   @override
   String get signOut => 'Abmelden';
 
   @override
-  String get deleteAccount => 'Delete Account';
+  String get deleteAccount => 'Konto löschen';
 
   @override
-  String get deleteAccountTitle => 'Delete Account and Local Data';
+  String get deleteAccountTitle => 'Konto & lokale Daten löschen';
 
   @override
   String get deleteAccountBody =>
-      'You will be signed out and your checkup history and personal color baselines on this device will be permanently deleted. Continue?';
+      'Sie werden abgemeldet und Ihr Verlauf sowie persönliche Farbreferenzen auf diesem Gerät werden dauerhaft gelöscht. Fortfahren?';
 
   @override
   String get cancel => 'Abbrechen';
 
   @override
-  String get followUpCardTitle => 'Personal Follow-Up Plan';
+  String get followUpCardTitle => 'Persönlicher Verlaufsplan';
 
   @override
-  String get followUpSelectEdit => 'Select / Edit';
+  String get followUpSelectEdit => 'Auswählen / Bearbeiten';
 
   @override
-  String get followUpStart => 'Start';
+  String get followUpStart => 'Starten';
 
   @override
   String get followUpEmptyHint =>
@@ -182,14 +182,14 @@ class AppLocalizationsDe extends AppLocalizations {
       'Track visual changes with camera calibration or camera-free color cards.';
 
   @override
-  String get homeLabsVitalsTitle => 'Labs, Blood Pressure & Sugar';
+  String get homeLabsVitalsTitle => 'Labor, Blutdruck & Blutzucker';
 
   @override
   String get homeLabsVitalsSubtitle =>
       'Read hospital/blood test reports and track blood pressure & glucose trends.';
 
   @override
-  String get homeLabsCardTitle => 'Labs & Reports';
+  String get homeLabsCardTitle => 'Labor & Befunde';
 
   @override
   String get homeLabsCardEmpty => 'Read & review blood tests';
@@ -200,7 +200,7 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String get homeVitalsCardTitle => 'Blood Pressure & Sugar';
+  String get homeVitalsCardTitle => 'Blutdruck & Blutzucker';
 
   @override
   String get homeVitalsCardEmpty => 'Log readings & view trends';
@@ -211,13 +211,13 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String get homeRecentChecks => 'Recent Checks';
+  String get homeRecentChecks => 'Letzte Kontrollen';
 
   @override
-  String get seeAll => 'See All';
+  String get seeAll => 'Alle anzeigen';
 
   @override
-  String get catEyeTitle => 'Eye (Sclera)';
+  String get catEyeTitle => 'Auge (Sklera)';
 
   @override
   String get catEyeSubtitle => 'Redness, yellowing, and sclera tone';
@@ -229,95 +229,95 @@ class AppLocalizationsDe extends AppLocalizations {
   String get catNailSubtitle => 'Pallor, cyanosis, yellowing & shape';
 
   @override
-  String get catTongueTitle => 'Tongue';
+  String get catTongueTitle => 'Zunge';
 
   @override
   String get catTongueSubtitle => 'Color, white/yellow coating & texture';
 
   @override
-  String get catFaceTitle => 'Face & Skin';
+  String get catFaceTitle => 'Gesicht & Haut';
 
   @override
   String get catFaceSubtitle => 'Skin tone, pallor, and redness';
 
   @override
-  String get catSkinTitle => 'Skin Conditions';
+  String get catSkinTitle => 'Hauterkrankungen';
 
   @override
   String get catSkinSubtitle => 'Mole, wart, bruise, facial spot & rash';
 
   @override
-  String get catUrineTitle => 'Urine Color';
+  String get catUrineTitle => 'Urinfarbe';
 
   @override
   String get catUrineSubtitle => 'Hydration and color scale check';
 
   @override
-  String get catStoolTitle => 'Stool Color';
+  String get catStoolTitle => 'Stuhlfarbe';
 
   @override
   String get catStoolSubtitle => 'Digestion and color warning check';
 
   @override
-  String get tooltipHistory => 'History';
+  String get tooltipHistory => 'Verlauf';
 
   @override
-  String get tooltipAccountMenu => 'Account & Menu';
+  String get tooltipAccountMenu => 'Konto & Menü';
 
   @override
   String get menuSettings => 'Einstellungen';
 
   @override
-  String get settingsTitle => 'Settings';
+  String get settingsTitle => 'Einstellungen';
 
   @override
   String get settingsLanguageDesc =>
-      'Your phone language is used automatically by default. You can choose any language below.';
+      'Standardmäßig wird Ihre Gerätesprache verwendet. Unten können Sie eine andere Sprache wählen.';
 
   @override
-  String get settingsPermissionsTitle => 'App Permissions';
+  String get settingsPermissionsTitle => 'App-Berechtigungen';
 
   @override
   String get settingsPermissionsDesc =>
-      'Check and manage camera and gallery/photo permissions here.';
+      'Kamera- und Fotoberechtigungen hier prüfen und verwalten.';
 
   @override
-  String get settingsCameraPermission => 'Camera Permission';
+  String get settingsCameraPermission => 'Kameraberechtigung';
 
   @override
   String get settingsCameraPermissionDesc =>
       'Used for eye, tongue, nail, and skin captures';
 
   @override
-  String get settingsPhotosPermission => 'Gallery & Photos Permission';
+  String get settingsPhotosPermission => 'Galerie- & Fotoberechtigung';
 
   @override
   String get settingsPhotosPermissionDesc =>
       'Used to upload photos and lab report images';
 
   @override
-  String get settingsOpenSystemPermissions => 'Open Phone App Permissions';
+  String get settingsOpenSystemPermissions => 'Geräteberechtigungen öffnen';
 
   @override
-  String get permChecking => 'Checking...';
+  String get permChecking => 'Wird geprüft...';
 
   @override
-  String get permGranted => 'Granted';
+  String get permGranted => 'Erteilt';
 
   @override
-  String get permDenied => 'Permission Needed';
+  String get permDenied => 'Berechtigung erforderlich';
 
   @override
-  String get permPermanent => 'Enable in System Settings';
+  String get permPermanent => 'In Systemeinstellungen aktivieren';
 
   @override
-  String get permUnavailable => 'Managed by Device';
+  String get permUnavailable => 'Vom Gerät verwaltet';
 
   @override
-  String get permGrantBtn => 'Allow';
+  String get permGrantBtn => 'Erlauben';
 
   @override
-  String get permOpenSettingsBtn => 'Open Settings';
+  String get permOpenSettingsBtn => 'Einstellungen öffnen';
 
   @override
   String get skinCancerRisk => 'Mole & Skin Cancer Risk';
@@ -459,13 +459,13 @@ class AppLocalizationsDe extends AppLocalizations {
   String get filterAll => 'All';
 
   @override
-  String get aiSettingsTitle => 'AI & Privacy Settings';
+  String get aiSettingsTitle => 'KI- & Datenschutzeinstellungen';
 
   @override
-  String get vitalsBpTab => 'Blood Pressure';
+  String get vitalsBpTab => 'Blutdruck';
 
   @override
-  String get vitalsSugarTab => 'Blood Sugar';
+  String get vitalsSugarTab => 'Blutzucker';
 
   @override
   String get skinScreenTitle => 'Skin Conditions Pre-Check';
@@ -2698,29 +2698,29 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get safetyContentBlocked =>
-      'Dieser Text enthält unangemessene Sprache, Beleidigungen oder verbotene Inhalte.';
+      'Dieser Text enthält unangemessene Sprache oder eingeschränkte Inhalte und kann nicht gepostet werden.';
 
   @override
   String get safetyImageBlocked =>
-      'Dieses Bild hat die Sicherheitsprüfung nicht bestanden.';
+      'Dieses Bild hat die Sicherheitsprüfung nicht bestanden und konnte nicht hochgeladen werden.';
 
   @override
   String get safetyAccountSuspended =>
-      'Ihr Community-Zugang wurde wegen Sicherheitsverstößen vorübergehend gesperrt.';
+      'Ihr Community-Zugang wurde wegen Richtlinienverstößen vorübergehend gesperrt.';
 
   @override
   String get proMenuTitle => 'VisualCheckUp Pro';
 
   @override
   String get proMenuSubtitle =>
-      'Unbegrenzte Laboranalysen & werbefreies Gesundheits-Tracking';
+      'Unbegrenzte Laboranalysen & werbefreies Tracking';
 
   @override
   String get proPaywallTitle => 'Auf VisualCheckUp Pro upgraden';
 
   @override
   String get proPaywallSubtitle =>
-      'Schalten Sie unbegrenzte Laboranalysen, Trends und eine werbefreie Nutzung frei.';
+      'Schalten Sie unbegrenzte Laborberichtsanalysen, vollständige Trends und eine werbefreie Nutzung frei.';
 
   @override
   String get proPlanMonthly => 'Monatlich';
@@ -2729,7 +2729,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get proPlanYearly => 'Jährlich';
 
   @override
-  String get proSaveBadge => 'Bester Wert • 42 % sparen';
+  String get proSaveBadge => 'Bestes Angebot • 42% sparen';
 
   @override
   String get proPerMonth => '/ Monat';
@@ -2738,18 +2738,17 @@ class AppLocalizationsDe extends AppLocalizations {
   String get proPerYear => '/ Jahr';
 
   @override
-  String get proBenefitUnlimitedLabs =>
-      'Unbegrenzte Blut- und Laborwert-Analysen';
+  String get proBenefitUnlimitedLabs => 'Unbegrenzte Blut- & Laboranalysen';
 
   @override
-  String get proBenefitAiInsights => 'Unbegrenzte KI-PDF- und Foto-Auswertung';
+  String get proBenefitAiInsights => 'Unbegrenzte KI-PDF- & Foto-Auswertung';
 
   @override
   String get proBenefitAdFree => 'Komplett werbefreie Nutzung';
 
   @override
   String get proBenefitDoctorPriority =>
-      'Bevorzugte Arztsuche & Patientenbegleitung';
+      'Priorisierte Arztsuche & Verlaufsanfragen';
 
   @override
   String get proSubscribeButton => 'VisualCheckUp Pro aktivieren';
@@ -2774,55 +2773,55 @@ class AppLocalizationsDe extends AppLocalizations {
       'VisualCheckUp Pro • Unbegrenzte Laboranalysen';
 
   @override
-  String get labLimitReachedTitle => 'Monatliches Gratis-Limit erreicht';
+  String get labLimitReachedTitle => 'Monatliches Freikontingent erreicht';
 
   @override
   String get labLimitReachedBody =>
       'Kostenlose Konten können bis zu 3 Laborberichte pro Monat analysieren. Upgraden Sie auf Pro für unbegrenzte Analysen.';
 
   @override
-  String get labUpgradeToProBtn => 'Pro holen (Unbegrenzt)';
+  String get labUpgradeToProBtn => 'Auf Pro upgraden (Unbegrenzt)';
 
   @override
   String get doctorSearchTitle => 'Ärzte nach Land suchen';
 
   @override
   String get doctorSearchSubtitle =>
-      'Finden Sie verifizierte Ärzte nach Land & Fachrichtung für Begleitung';
+      'Approbierte Ärzte nach Land und Fachrichtung finden';
 
   @override
-  String get doctorSearchHomeCta => 'Arzt suchen';
+  String get doctorSearchHomeCta => 'Ärzte suchen';
 
   @override
   String get doctorApplyCta => 'Arzt-Bewerbung';
 
   @override
   String get doctorSearchHint =>
-      'Nach Name, Stadt, Praxis oder Fachrichtung suchen...';
+      'Nach Arztname, Stadt, Klinik oder Fachrichtung suchen...';
 
   @override
   String get doctorFilterAllSpecialties => 'Alle Fachrichtungen';
 
   @override
-  String get doctorFilterFollowUpOnly => 'Patientenbegleitung offen';
+  String get doctorFilterFollowUpOnly => 'Patientenbetreuung aktiv';
 
   @override
   String get doctorEmptyResults =>
-      'Noch keine verifizierten Ärzte für diese Auswahl gefunden.';
+      'Noch keine verifizierten Ärzte für dieses Land oder Fachgebiet.';
 
   @override
   String get doctorVerifiedBadge => 'Verifizierter Arzt';
 
   @override
-  String get doctorFollowUpBadge => 'Patientenbegleitung';
+  String get doctorFollowUpBadge => 'Patientenbetreuung';
 
   @override
   String doctorExperienceYears(int years) {
-    return '$years J. Erfahrung';
+    return '$years Jahre Erf.';
   }
 
   @override
-  String get doctorRequestFollowUpBtn => 'Begleitung anfragen';
+  String get doctorRequestFollowUpBtn => 'Betreuung anfragen';
 
   @override
   String get doctorFollowUpDialogTitle => 'Patientenbegleitung anfragen';
@@ -2836,7 +2835,7 @@ class AppLocalizationsDe extends AppLocalizations {
       'Ihre Begleitungsanfrage wurde an den Arzt gesendet!';
 
   @override
-  String get doctorApplicationTitle => 'Bewerbung als verifizierter Arzt';
+  String get doctorApplicationTitle => 'Antrag für verifizierte Ärzte';
 
   @override
   String get doctorApplicationSubtitle =>
@@ -2888,7 +2887,7 @@ class AppLocalizationsDe extends AppLocalizations {
       'Prioritäts-Ranking, strukturierte Patientenbegleitung, unbegrenzte Kontakte';
 
   @override
-  String get doctorSubmitApplicationBtn => 'Arzt-Bewerbung einreichen';
+  String get doctorSubmitApplicationBtn => 'Arztantrag absenden';
 
   @override
   String get doctorApplicationSubmitted =>
@@ -2934,7 +2933,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get specFamilyMedicine => 'Allgemeinmedizin';
 
   @override
-  String get specNutritionDietetics => 'Ernährungsmedizin';
+  String get specNutritionDietetics => 'Ernährungsmedizin & Diätetik';
 
   @override
   String get specPsychiatry => 'Psychiatrie';
