@@ -77,7 +77,7 @@ class AppLocalizationsSv extends AppLocalizations {
   String get menuHome => 'Hem';
 
   @override
-  String get menuSectionVisualChecks => 'VISUAL CHECKS';
+  String get menuSectionVisualChecks => 'Visuella Kontroller';
 
   @override
   String get menuSkinGroup => 'Skin (Mole, Wart, Bruise, Spot)';
@@ -86,7 +86,7 @@ class AppLocalizationsSv extends AppLocalizations {
   String get menuSkinGeneral => 'General Skin & Rash';
 
   @override
-  String get menuSectionTracking => 'TRACKING, LABS & VITALS';
+  String get menuSectionTracking => 'Uppföljning, Labb & Vitalvärden';
 
   @override
   String get menuFollowUpPlan => 'Personal Follow-Up Plan';
@@ -107,7 +107,7 @@ class AppLocalizationsSv extends AppLocalizations {
   String get menuReferenceGuide => 'Visual Reference Guide';
 
   @override
-  String get menuSectionSettings => 'SETTINGS & PRIVACY';
+  String get menuSectionSettings => 'Inställningar & Integritet';
 
   @override
   String get menuAiSettings => 'AI & Privacy';

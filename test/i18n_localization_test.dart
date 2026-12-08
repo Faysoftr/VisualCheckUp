@@ -885,5 +885,133 @@ void main() {
         controller.dispose();
       },
     );
+
+    testWidgets(
+      'AppDrawer section headers and sub-group labels use consistent Title Case (no ALL CAPS) in EN and TR',
+      (tester) async {
+        tester.view.physicalSize = const Size(430, 932);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+        SharedPreferences.setMockInitialValues({
+          'visualcheckup_disclaimer_v1': true,
+        });
+
+        Future<void> verifyLocaleDrawer(
+          Locale locale, {
+          required List<String> expectedHeaders,
+          required List<String> forbiddenAllCaps,
+          required String expectedSubHeader,
+          required String forbiddenSubHeaderCaps,
+        }) async {
+          final localeController = LocaleController();
+          await localeController.setLocale(locale);
+
+          await tester.pumpWidget(
+            VisualCheckUpApp(
+              key: ValueKey('drawer_case_${locale.languageCode}'),
+              localeController: localeController,
+              initialUser: const AuthUser(
+                id: 'u_drawer_case_1',
+                displayName: 'Alex Morgan',
+                email: 'alex@example.com',
+                provider: AuthProviderType.google,
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          await tester.tap(find.byIcon(Icons.menu_rounded));
+          await tester.pumpAndSettle();
+
+          final drawerScrollable = find
+              .descendant(
+                of: find.byType(Drawer),
+                matching: find.byType(Scrollable),
+              )
+              .first;
+
+          for (final forbidden in forbiddenAllCaps) {
+            expect(find.text(forbidden), findsNothing);
+          }
+          for (final expected in expectedHeaders) {
+            final finder = find.descendant(
+              of: find.byType(Drawer),
+              matching: find.text(expected),
+            );
+            await tester.scrollUntilVisible(
+              finder.first,
+              150,
+              scrollable: drawerScrollable,
+            );
+            expect(finder, findsWidgets, reason: 'Expected drawer header $expected');
+          }
+
+          final trackingAccordion =
+              find.byKey(const Key('drawer_group_tracking'));
+          await tester.scrollUntilVisible(
+            trackingAccordion,
+            150,
+            scrollable: drawerScrollable,
+          );
+          await tester.ensureVisible(trackingAccordion);
+          await tester.pumpAndSettle();
+          await tester.tap(trackingAccordion);
+          await tester.pumpAndSettle();
+
+          final subHeaderFinder = find.descendant(
+            of: find.byType(Drawer),
+            matching: find.text(expectedSubHeader),
+          );
+          await tester.scrollUntilVisible(
+            subHeaderFinder,
+            150,
+            scrollable: drawerScrollable,
+          );
+          expect(subHeaderFinder, findsOneWidget);
+          expect(find.text(forbiddenSubHeaderCaps), findsNothing);
+
+          Navigator.of(tester.element(find.byType(Drawer))).pop();
+          await tester.pumpAndSettle();
+          localeController.dispose();
+        }
+
+        await verifyLocaleDrawer(
+          const Locale('en'),
+          expectedHeaders: const [
+            'Visual Checks',
+            'Health Community',
+            'Tracking, Labs & Vitals',
+            'Settings & Privacy',
+          ],
+          forbiddenAllCaps: const [
+            'VISUAL CHECKS',
+            'TRACKING, LABS & VITALS',
+            'SETTINGS & PRIVACY',
+          ],
+          expectedSubHeader: 'Clinical & Labs',
+          forbiddenSubHeaderCaps: 'CLINICAL & LABS',
+        );
+
+        await verifyLocaleDrawer(
+          const Locale('tr'),
+          expectedHeaders: const [
+            'Görsel Kontroller',
+            'Sağlık Topluluğu',
+            'Takip, Tahlil & Vital',
+            'Ayarlar & Gizlilik',
+          ],
+          forbiddenAllCaps: const [
+            'GÖRSEL KONTROLLER',
+            'TAKİP, TAHLİL & VİTAL',
+            'AYARLAR & GİZLİLİK',
+          ],
+          expectedSubHeader: 'Klinik & Tahlil',
+          forbiddenSubHeaderCaps: 'KLİNİK & TAHLİL',
+        );
+      },
+    );
   });
 }

@@ -247,7 +247,7 @@ abstract class AppLocalizations {
   /// No description provided for @menuSectionVisualChecks.
   ///
   /// In en, this message translates to:
-  /// **'VISUAL CHECKS'**
+  /// **'Visual Checks'**
   String get menuSectionVisualChecks;
 
   /// No description provided for @menuSkinGroup.
@@ -265,7 +265,7 @@ abstract class AppLocalizations {
   /// No description provided for @menuSectionTracking.
   ///
   /// In en, this message translates to:
-  /// **'TRACKING, LABS & VITALS'**
+  /// **'Tracking, Labs & Vitals'**
   String get menuSectionTracking;
 
   /// No description provided for @menuFollowUpPlan.
@@ -307,7 +307,7 @@ abstract class AppLocalizations {
   /// No description provided for @menuSectionSettings.
   ///
   /// In en, this message translates to:
-  /// **'SETTINGS & PRIVACY'**
+  /// **'Settings & Privacy'**
   String get menuSectionSettings;
 
   /// No description provided for @menuAiSettings.

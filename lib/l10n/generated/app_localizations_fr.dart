@@ -77,7 +77,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get menuHome => 'Accueil';
 
   @override
-  String get menuSectionVisualChecks => 'CONTRÔLES VISUELS';
+  String get menuSectionVisualChecks => 'Contrôles Visuels';
 
   @override
   String get menuSkinGroup => 'Peau (Grain de beauté, Verrue)';
@@ -86,7 +86,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get menuSkinGeneral => 'Peau Générale & Éruptions';
 
   @override
-  String get menuSectionTracking => 'SUIVI, ANALYSES & CONSTANTES';
+  String get menuSectionTracking => 'Suivi, Analyses & Constantes';
 
   @override
   String get menuFollowUpPlan => 'Plan de Suivi Personnel';
@@ -107,7 +107,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get menuReferenceGuide => 'Guide Visuel de Référence';
 
   @override
-  String get menuSectionSettings => 'PARAMÈTRES & CONFIDENTIALITÉ';
+  String get menuSectionSettings => 'Paramètres & Confidentialité';
 
   @override
   String get menuAiSettings => 'IA & Confidentialité';

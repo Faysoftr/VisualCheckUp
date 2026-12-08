@@ -77,7 +77,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get menuHome => 'Главная';
 
   @override
-  String get menuSectionVisualChecks => 'ВИЗУАЛЬНЫЕ ПРОВЕРКИ';
+  String get menuSectionVisualChecks => 'Визуальные проверки';
 
   @override
   String get menuSkinGroup => 'Кожа (Родинки, Бородавки, Синяки)';
@@ -86,7 +86,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get menuSkinGeneral => 'Общая кожа и сыпь';
 
   @override
-  String get menuSectionTracking => 'ПЛАН, АНАЛИЗЫ И ПОКАЗАТЕЛИ';
+  String get menuSectionTracking => 'План, анализы и показатели';
 
   @override
   String get menuFollowUpPlan => 'Личный план наблюдения';
@@ -107,7 +107,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get menuReferenceGuide => 'Визуальный справочник';
 
   @override
-  String get menuSectionSettings => 'НАСТРОЙКИ И ПРИВАТНОСТЬ';
+  String get menuSectionSettings => 'Настройки и приватность';
 
   @override
   String get menuAiSettings => 'ИИ и приватность';

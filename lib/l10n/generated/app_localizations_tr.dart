@@ -77,7 +77,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get menuHome => 'Ana Ekran';
 
   @override
-  String get menuSectionVisualChecks => 'GÖRSEL KONTROLLER';
+  String get menuSectionVisualChecks => 'Görsel Kontroller';
 
   @override
   String get menuSkinGroup => 'Cilt (Ben, Siğil, Morluk, Leke)';
@@ -86,7 +86,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get menuSkinGeneral => 'Genel Cilt & Döküntü';
 
   @override
-  String get menuSectionTracking => 'TAKİP, TAHLİL & VİTAL';
+  String get menuSectionTracking => 'Takip, Tahlil & Vital';
 
   @override
   String get menuFollowUpPlan => 'Kişisel Takip Planı';
@@ -107,7 +107,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get menuReferenceGuide => 'Görsel Referans Rehberi';
 
   @override
-  String get menuSectionSettings => 'AYARLAR & GİZLİLİK';
+  String get menuSectionSettings => 'Ayarlar & Gizlilik';
 
   @override
   String get menuAiSettings => 'Yapay Zeka & Gizlilik';
