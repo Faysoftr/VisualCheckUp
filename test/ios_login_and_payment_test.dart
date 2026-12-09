@@ -40,20 +40,24 @@ void main() {
       expect(content, contains('<string>Default</string>'));
     });
 
-    test('Info.plist contains CFBundleURLTypes for iOS Google Sign In callback', () {
+    test('Info.plist contains CFBundleURLTypes and GIDClientID for iOS Google Sign In callback', () {
       final file = File('ios/Runner/Info.plist');
       expect(file.existsSync(), isTrue);
       final content = file.readAsStringSync();
       expect(content, contains('CFBundleURLTypes'));
       expect(content, contains('com.googleusercontent.apps.913513035294-j8khu3gljmh61fe5kbup2b1jkbt2u9ab'));
+      expect(content, contains('GIDClientID'));
+      expect(content, contains('913513035294-j8khu3gljmh61fe5kbup2b1jkbt2u9ab.apps.googleusercontent.com'));
     });
 
-    test('project.pbxproj configures CODE_SIGN_ENTITLEMENTS for Debug, Release, Profile', () {
+    test('project.pbxproj configures CODE_SIGN_ENTITLEMENTS and links Firebase & Privacy resources', () {
       final file = File('ios/Runner.xcodeproj/project.pbxproj');
       expect(file.existsSync(), isTrue);
       final content = file.readAsStringSync();
       expect(content, contains('CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;'));
       expect(content, contains('IPHONEOS_DEPLOYMENT_TARGET = 15.0;'));
+      expect(content, contains('GoogleService-Info.plist in Resources'));
+      expect(content, contains('PrivacyInfo.xcprivacy in Resources'));
     });
 
     test('Podfile targets iOS 15.0 and enables modular headers', () {

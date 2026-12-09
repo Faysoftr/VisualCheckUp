@@ -28,13 +28,14 @@ Future<void> main() async {
   // Initialize Firebase asynchronously with a safety timeout so it never blocks
   // runApp or causes the native splash screen to hang/freeze.
   unawaited(
-    Firebase.initializeApp().timeout(const Duration(seconds: 4)).catchError((
-      Object error,
-      StackTrace stackTrace,
-    ) {
-      debugPrint('Firebase initialization skipped/failed: $error');
-      return Firebase.app();
-    }),
+    Firebase.initializeApp()
+        .timeout(const Duration(seconds: 8))
+        .then<void>(
+          (_) {},
+          onError: (Object error, StackTrace stackTrace) {
+            debugPrint('Firebase initialization skipped/failed: $error');
+          },
+        ),
   );
 
   runApp(
@@ -44,6 +45,8 @@ Future<void> main() async {
           socialAdapter: FirebaseSocialAuthAdapter(
             serverClientId:
                 '913513035294-j15rpm5rsldng6rm60gse2cf660ighmb.apps.googleusercontent.com',
+            iosClientId:
+                '913513035294-j8khu3gljmh61fe5kbup2b1jkbt2u9ab.apps.googleusercontent.com',
           ),
         ),
       ),

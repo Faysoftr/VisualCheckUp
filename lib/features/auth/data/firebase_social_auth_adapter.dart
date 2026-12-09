@@ -18,16 +18,24 @@ import 'package:visualcheckup/features/auth/domain/auth_user.dart';
 /// Also fetches user birthday/age & gender from Google People API (ported from
 /// Social Formül Bank) when granted by the account.
 class FirebaseSocialAuthAdapter implements SocialAuthAdapter {
-  FirebaseSocialAuthAdapter({this.serverClientId});
+  FirebaseSocialAuthAdapter({this.serverClientId, this.iosClientId});
 
   final String? serverClientId;
+  final String? iosClientId;
   bool _googleInitialized = false;
 
-  bool get _firebaseReady => Firebase.apps.isNotEmpty;
+  Future<bool> _ensureFirebaseReady() async {
+    if (Firebase.apps.isNotEmpty) return true;
+    try {
+      await Firebase.initializeApp().timeout(const Duration(seconds: 5));
+    } catch (_) {}
+    return Firebase.apps.isNotEmpty;
+  }
 
   Future<void> _ensureGoogleInitialized() async {
     if (_googleInitialized) return;
     await GoogleSignIn.instance.initialize(
+      clientId: (!kIsWeb && Platform.isIOS) ? iosClientId : null,
       serverClientId: serverClientId,
     );
     _googleInitialized = true;
@@ -111,13 +119,7 @@ class FirebaseSocialAuthAdapter implements SocialAuthAdapter {
 
     final idToken = account.authentication.idToken;
     String? accessToken;
-    final scopes = (!kIsWeb && Platform.isIOS)
-        ? const ['email', 'profile']
-        : const [
-            'email',
-            'profile',
-            'https://www.googleapis.com/auth/user.birthday.read',
-          ];
+    const scopes = ['email', 'profile'];
 
     try {
       final authz =
@@ -139,7 +141,8 @@ class FirebaseSocialAuthAdapter implements SocialAuthAdapter {
       googleGender = demo.gender;
     }
 
-    if (_firebaseReady && idToken != null && idToken.isNotEmpty) {
+    final firebaseReady = await _ensureFirebaseReady();
+    if (firebaseReady && idToken != null && idToken.isNotEmpty) {
       final credential = fb.GoogleAuthProvider.credential(
         idToken: idToken,
         accessToken: accessToken,
@@ -200,7 +203,8 @@ class FirebaseSocialAuthAdapter implements SocialAuthAdapter {
         .join(' ')
         .trim();
 
-    if (_firebaseReady &&
+    final firebaseReady = await _ensureFirebaseReady();
+    if (firebaseReady &&
         appleCred.identityToken != null &&
         appleCred.identityToken!.isNotEmpty) {
       final oauthCred = fb.OAuthProvider('apple.com').credential(
@@ -251,7 +255,7 @@ class FirebaseSocialAuthAdapter implements SocialAuthAdapter {
       }
     } catch (_) {}
     try {
-      if (_firebaseReady) {
+      if (Firebase.apps.isNotEmpty) {
         await fb.FirebaseAuth.instance.signOut();
       }
     } catch (_) {}

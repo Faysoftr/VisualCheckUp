@@ -14,6 +14,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "913513035294-h0dvv6haeqggkuubp6bpb6r5jame2les.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.faysoft.visualcheckup",
+            "certificate_hash": "f096b801da6d23a4fdd8ace3c59d6ed622262173"
+          }
+        },
+        {
           "client_id": "913513035294-lkrrtqqbjiekhc6ed8mllcdpegu89bcq.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {

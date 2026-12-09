@@ -47,7 +47,7 @@ class MedicationLeafletService {
   Future<List<MedicationLeafletCandidate>> search(String medicationName) async {
     final response = await _functions
         .httpsCallable('reviewMedicationLeaflet')
-        .call<Map<String, dynamic>>({'medicationName': medicationName});
+        .call<Map<dynamic, dynamic>>({'medicationName': medicationName});
     final data = response.data['candidates'];
     if (data is! List) {
       throw const FormatException('Invalid medication leaflet search result.');
@@ -68,7 +68,7 @@ class MedicationLeafletService {
   }) async {
     final response = await _functions
         .httpsCallable('reviewMedicationLeaflet')
-        .call<Map<String, dynamic>>({
+        .call<Map<dynamic, dynamic>>({
           'setId': candidate.setId,
           'languageCode': languageCode,
         });
