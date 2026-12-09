@@ -82,6 +82,7 @@ jobs:
       - name: Build Signed Release AAB
         run: |
           sed -i '/^org\.gradle\.java\./d' android/gradle.properties
+          sed -i 's/^org\.gradle\.jvmargs=.*/org.gradle.jvmargs=-Xmx4G -XX:MaxMetaspaceSize=1G -XX:+HeapDumpOnOutOfMemoryError/' android/gradle.properties
           BUILD_NUMBER=$((GITHUB_RUN_NUMBER + 10))
           echo "Building release AAB with build-number=$BUILD_NUMBER"
           flutter build appbundle --release --build-number=$BUILD_NUMBER
