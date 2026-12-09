@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 
-/// Official Google AdMob identifiers for VisualCheckUp (synchronized with Social Formul Bank).
+/// Official Google AdMob identifiers for VisualCheckUp (dedicated Android & iOS apps).
 class AdIds {
   AdIds._();
 
@@ -32,28 +32,28 @@ class AdIds {
   static const String _testIosAppOpenId =
       'ca-app-pub-3940256099942544/5575463023';
 
-  // Production Android AdMob IDs
-  static const String _androidAppId = 'ca-app-pub-7020995238802429~2988869493';
+  // Production Android AdMob IDs (VisualCheckUp Android)
+  static const String _androidAppId = 'ca-app-pub-7020995238802429~3809772433';
   static const String _androidBannerId =
-      'ca-app-pub-7020995238802429/8084433449';
+      'ca-app-pub-7020995238802429/1151819504';
   static const String _androidNativeId =
-      'ca-app-pub-7020995238802429/8235524990';
+      'ca-app-pub-7020995238802429/4893295950';
   static const String _androidInterstitialId =
-      'ca-app-pub-7020995238802429/1619947507';
+      'ca-app-pub-7020995238802429/2249278759';
   static const String _androidRewardedId =
-      'ca-app-pub-7020995238802429/1874498958';
+      'ca-app-pub-7020995238802429/9954050944';
   static const String _androidAppOpenId =
-      'ca-app-pub-7020995238802429/5110785742';
+      'ca-app-pub-7020995238802429/9744625390';
 
-  // Production iOS AdMob IDs
-  static const String _iosAppId = 'ca-app-pub-7020995238802429~2988869493';
-  static const String _iosBannerId = 'ca-app-pub-7020995238802429/8084433449';
-  static const String _iosNativeId = 'ca-app-pub-7020995238802429/8235524990';
+  // Production iOS AdMob IDs (VisualCheckUp iOS)
+  static const String _iosAppId = 'ca-app-pub-7020995238802429~8295812350';
+  static const String _iosBannerId = 'ca-app-pub-7020995238802429/6121462198';
+  static const String _iosNativeId = 'ca-app-pub-7020995238802429/1883989239';
   static const String _iosInterstitialId =
-      'ca-app-pub-7020995238802429/1619947507';
+      'ca-app-pub-7020995238802429/6394079889';
   static const String _iosRewardedId =
-      'ca-app-pub-7020995238802429/1874498958';
-  static const String _iosAppOpenId = 'ca-app-pub-7020995238802429/5110785742';
+      'ca-app-pub-7020995238802429/5637859429';
+  static const String _iosAppOpenId = 'ca-app-pub-7020995238802429/4819601775';
 
   static bool get _isIos => !kIsWeb && Platform.isIOS;
 

@@ -20,13 +20,14 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
-  group('AdMob & AppOpenAdManager (Formül Bank Entegrasyonu)', () {
-    test('AdMob Unit IDs exactly match Social Formul Bank official values', () {
-      expect(AdIds.appId, contains('ca-app-pub-7020995238802429'));
-      expect(AdIds.bannerId, equals('ca-app-pub-7020995238802429/8084433449'));
-      expect(AdIds.nativeId, equals('ca-app-pub-7020995238802429/8235524990'));
-      expect(AdIds.interstitialId, equals('ca-app-pub-7020995238802429/1619947507'));
-      expect(AdIds.appOpenId, equals('ca-app-pub-7020995238802429/5110785742'));
+  group('AdMob & AppOpenAdManager (VisualCheckUp Entegrasyonu)', () {
+    test('AdMob Unit IDs match dedicated VisualCheckUp Android production values', () {
+      expect(AdIds.appId, equals('ca-app-pub-7020995238802429~3809772433'));
+      expect(AdIds.productionBannerId, equals('ca-app-pub-7020995238802429/1151819504'));
+      expect(AdIds.productionNativeId, equals('ca-app-pub-7020995238802429/4893295950'));
+      expect(AdIds.productionInterstitialId, equals('ca-app-pub-7020995238802429/2249278759'));
+      expect(AdIds.productionRewardedId, equals('ca-app-pub-7020995238802429/9954050944'));
+      expect(AdIds.productionAppOpenId, equals('ca-app-pub-7020995238802429/9744625390'));
     });
 
     test('AppOpenAdManager respects admin switch, interval cooldown, and PRO/Admin suppression', () async {

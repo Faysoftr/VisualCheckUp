@@ -9,7 +9,7 @@
 	<key>CFBundleDisplayName</key>
 	<string>VisualCheckUp</string>
 	<key>GADApplicationIdentifier</key>
-	<string>ca-app-pub-7020995238802429~2988869493</string>
+	<string>ca-app-pub-7020995238802429~8295812350</string>
 	<key>NSCameraUsageDescription</key>
 	<string>VisualCheckUp uses your camera to capture photos for visual wellness self-checks (eye, tongue, nail, face, skin, vein, urine, and stool awareness), meal calorie estimation, and lab report scanning. Images are processed on-device by default and are only sent for encrypted AI analysis if you choose to enable it.</string>
 	<key>NSMicrophoneUsageDescription</key>
